@@ -27,7 +27,8 @@ export async function prerenderPages(directory) {
     if (response.status !== 200) throw new Error(`Prerender ${route}: ${response.status}`);
     const html = await response.text();
     if (!html.includes('</html>')) throw new Error(`Incomplete HTML: ${route}`);
-    const htmlPath = resolve(directory, route === '/' ? 'index.html' : `.${route}/index.html`);
+    // Pages serves route.html at /route and directory index files at /route/.
+    const htmlPath = resolve(directory, route === '/' ? 'index.html' : `.${route}.html`);
     await mkdir(dirname(htmlPath), { recursive: true });
     await writeFile(htmlPath, html);
     const rscRoute = route === '/' ? '/index.rsc' : `${route}.rsc`;

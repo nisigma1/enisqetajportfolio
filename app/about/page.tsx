@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionMark } from "@/components/ui/ActionMark";
-import { buildCapabilities, cryptoEducation, hixhameProject, identity, malera, marketInterests, nisigmaOnChain } from "@/data/site";
+import { additionalWebsites, barberProject, besianaProject, buildCapabilities, cryptoEducation, hixhameProject, identity, malera, marketInterests, nisigmaOnChain } from "@/data/site";
 import { duoBarProject } from "@/data/duo-bar";
 import { StructuredData } from "@/components/seo/StructuredData";
 import { baseStructuredData, routeSeo } from "@/lib/seo";
@@ -36,22 +36,30 @@ export default function AboutPage() {
       <main id="main" className="route-page about-route">
         <header className={styles.intro}>
           <h1>Enis Qetaj</h1>
-          <p>Enis Qetaj, known online as Nisigma (<a href={identity.social.find((profile) => profile.label === "X")?.href}>@N1sigma</a>), is the founder of <a href={malera.url}>Malera Studio</a> in Kosovo. He builds websites, applications and AI automations and researches financial markets using on-chain data.</p>
+          <p>Enis Qetaj uses the alias Nisigma (<a href={identity.social.find((profile) => profile.label === "X")?.href}>@N1sigma</a>) and founded <a href={malera.url}>Malera Studio</a> in Kosovo. He builds websites and AI automations through the studio and created <Link href={nisigmaOnChain.path}>Nisigma OnChain</Link>, a CryptoQuant dashboard for his market research.</p>
+          <Link className={`portfolio-text-link ${styles.demoLink}`} href="/build#booking-message-demo">Test two Albanian booking requests on a sample calendar</Link>
         </header>
 
         <section className={styles.proofs} aria-labelledby="about-proofs">
-          <h2 id="about-proofs">Selected projects</h2>
+          <h2 id="about-proofs">Projects and research</h2>
+          <nav className={styles.proofNav} aria-label="Explore the projects">
+            <Link href="/work#la-sicilia">La Sicilia restaurant order</Link>
+            <Link href="/work/duo-bar">DUO Bar terminal photos</Link>
+            <Link href="/work/besiana-photography">Besiana’s photography website</Link>
+            <Link href={nisigmaOnChain.path}>On-chain research method</Link>
+          </nav>
           <div className={styles.grid}>
-            <article className={styles.proof}>
+            <article className={styles.proof} id="barber-brothers">
               <h3>Barber Brothers</h3>
-              <p>Clients needed a way to book online, from choosing a service and barber to picking a date and available time.</p>
-              <p>I helped build the booking flow as part of the Malera Studio team.</p>
-              <a className="portfolio-text-link" href="https://barberbrothers.style/booking">Try the live booking flow</a>
+              <p>Barber Brothers needed online booking where customers could choose a service, barber, date and available time without calling.</p>
+              <p>Enis Qetaj worked on the website with Malera Studio, the team credited on the booking page.</p>
+              <a className="portfolio-text-link" href={barberProject.bookingUrl}>See the live booking flow</a>
+              <Link className="portfolio-text-link" href={`/work/${barberProject.slug}`}>Read the Barber Brothers case study</Link>
             </article>
-            <article className={styles.proof}>
+            <article className={styles.proof} id="duo-bar">
               <h3>DUO Bar POS</h3>
-              <p>DUO Bar needed a way to track tables and orders during service, including when offline.</p>
-              <p>I worked on the DUO Bar application built on Malera POS.</p>
+              <p>DUO Bar needed a way to see which tables had open orders during service.</p>
+              <p>{duoBarProject.contribution}</p>
               <Link className="portfolio-text-link" href={`/work/${duoBarProject.slug}`}>See the system at DUO Bar</Link>
               <figure>
                 {/* Use the existing optimized venue photo without the image optimizer. */}
@@ -60,10 +68,10 @@ export default function AboutPage() {
                 <figcaption>The floor plan and order panel on the DUO Bar terminal.</figcaption>
               </figure>
             </article>
-            <article className={styles.proof}>
+            <article className={styles.proof} id="nisigma-onchain">
               <h3>Nisigma OnChain</h3>
-              <p>I wanted one place to see how active blockchain networks are, how investors behave and where capital is moving.</p>
-              <p>I built a public CryptoQuant dashboard that brings those metrics together.</p>
+              <p>I wanted to follow where crypto capital is moving and how investors behave using data recorded on blockchains.</p>
+              <p>I built Nisigma OnChain on CryptoQuant to bring those measures together in one dashboard.</p>
               <a className="portfolio-text-link" href={nisigmaOnChain.dashboardUrl}>Open the dashboard on CryptoQuant</a>
               <Link className="portfolio-text-link" href={nisigmaOnChain.path}>Read my methodology</Link>
             </article>
@@ -77,10 +85,34 @@ export default function AboutPage() {
         </section>
 
         <section className="case-study__chapter">
-          <div><p>02 / Practice</p><h2>Malera Studio connects the build side.</h2></div>
+          <div><h2>Web applications and AI automation</h2></div>
           <div>
-            <p>Enis also builds websites, AI applications, automation systems, bots, AI agents and digital products through Malera Studio.</p>
-            <p><a className="button button--quiet" href={malera.url} target="_blank" rel="noopener noreferrer">Visit Malera Studio <ActionMark direction="external" /></a></p>
+            <p><Link className="portfolio-text-link" href="/build">See the applications and workflows I work on</Link></p>
+            <p><Link className="button button--quiet" href="/companies">See Malera Studio’s work <ActionMark direction="forward" /></Link></p>
+          </div>
+        </section>
+
+        <section className="case-study__chapter" aria-labelledby="about-websites">
+          <div><h2 id="about-websites">Websites Enis Qetaj worked on</h2></div>
+          <div>
+            <ul>
+              <li><a href={barberProject.url}>Barber Brothers</a></li>
+              <li><a href={hixhameProject.url}>Hixhame Tina</a></li>
+              <li><a href={besianaProject.url}>Besiana Photography</a></li>
+              {additionalWebsites.map((project) => (
+                <li key={project.slug}><a href={project.url}>{project.name}</a>{project.slug === "leonita-bajrami" && <> · <Link href="/work#leonita-bajrami-title">View the gallery screenshot</Link></>}</li>
+              ))}
+              <li><Link href="/">Enis Qetaj’s portfolio</Link></li>
+            </ul>
+            <Link className="portfolio-text-link" href="/work">See case studies and project screenshots</Link>
+          </div>
+        </section>
+
+        <section className="case-study__chapter" aria-labelledby="about-writing-title">
+          <div><h2 id="about-writing-title">Research and writing</h2></div>
+          <div>
+            <p>I write about how capital moves on-chain, how issuance and fee burning affect Ethereum’s supply, and what puts pressure on crypto exchanges.</p>
+            <Link className="portfolio-text-link" href="/research#published-writing">Read my published writing</Link>
           </div>
         </section>
 
@@ -112,7 +144,7 @@ export default function AboutPage() {
           <div className="education-profile__degrees">
             <ul aria-label="Formal education">
               {identity.education.map((item) => (
-                <li key={`${item.degree}-${item.subject}`}>{item.degree} in {item.subject} — {item.status}</li>
+                <li key={`${item.degree}-${item.subject}`}>{item.degree} in {item.subject} - {item.status}</li>
               ))}
             </ul>
             <article className="education-profile__credential">
@@ -127,6 +159,7 @@ export default function AboutPage() {
               </ul>
             </article>
           </div>
+          <Link className="portfolio-text-link" href="/background#ai-social-media-marketing">Marketing background and AI social media training</Link>
         </section>
 
         <section className="case-study__close">

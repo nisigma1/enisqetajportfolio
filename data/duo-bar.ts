@@ -5,7 +5,8 @@ export const duoBarProject = {
   title: "DUO Bar",
   category: "Hospitality / POS software",
   description:
-    "I built this application for day-to-day service at DUO Bar. It runs on Malera POS, a point-of-sale system for bars and restaurants available by monthly subscription.",
+    "DUO Bar uses Malera POS to manage table orders during service. Staff can select a table, add products and close the bill, even when the internet is down.",
+  contribution: "I worked on the DUO Bar application built on Malera POS.",
   photos: {
     terminal: {
       src: `${mediaRoot}/terminal.webp`,

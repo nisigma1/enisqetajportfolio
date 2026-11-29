@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
-import { buildCapabilities, problems } from "@/data/site";
+import Link from "next/link";
+import { barberProject, buildCapabilities, problems } from "@/data/site";
+import { duoBarProject } from "@/data/duo-bar";
 import { StructuredData } from "@/components/seo/StructuredData";
+import { BookingMessageDemo } from "@/components/showcase/BookingMessageDemo";
 import { baseStructuredData, ogImage, routeSeo } from "@/lib/seo";
 
 export const dynamic = "force-static";
@@ -21,10 +24,20 @@ export default function BuildPage() {
         <p>Build / Digital products</p>
         <h1>AI products, websites and automation</h1>
         <div>
-          <p>Enis Qetaj builds AI applications, websites, web applications, automation, bots, AI agents and research interfaces through Malera Studio.</p>
+          <p>This prototype shows how a salon message can become appointment options. The demo takes saved interpretations of Albanian requests and filters a fictional calendar by date and time.</p>
           <span>Context / Product / System</span>
         </div>
       </header>
+
+      <BookingMessageDemo />
+
+      <section className="case-study__chapter" aria-labelledby="build-examples">
+        <div><h2 id="build-examples">See the work</h2></div>
+        <div>
+          <p>Malera Studio built the online booking flow for Barber Brothers in Fushë Kosovë. Customers can choose a service, barber, date and time on the <a className="portfolio-text-link" href={barberProject.bookingUrl}>live Barber Brothers booking page</a>. <Link className="portfolio-text-link" href={`/work/${barberProject.slug}`}>Read the case study</Link>.</p>
+          <p><Link className="portfolio-text-link" href={`/work/${duoBarProject.slug}`}>DUO Bar POS</Link> shows the table plan and order panel staff use during service.</p>
+        </div>
+      </section>
 
       <section className="route-section route-build-matrix" aria-labelledby="build-matrix-title">
         <div>

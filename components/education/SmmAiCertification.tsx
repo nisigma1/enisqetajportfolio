@@ -5,14 +5,14 @@ import styles from "./SmmAiCertification.module.css";
 // photograph, credential number and signature are intentionally not published.
 export function SmmAiCertification() {
   return (
-    <li className={`journey-field ${styles.certification}`}>
+    <li id="ai-social-media-marketing" className={`journey-field ${styles.certification}`}>
       <div className="journey-field__identity">
         <span className="journey-field__number">04</span>
         <h3>SMM + AI</h3>
       </div>
 
       <div className={`journey-field__education ${styles.education}`}>
-        <a className={styles.provider} href="https://hallakate.com/" target="_blank" rel="noopener noreferrer" aria-label="Hallakate — training provider">
+        <a className={styles.provider} href="https://hallakate.com/behu-ai-smm/" target="_blank" rel="noopener noreferrer" aria-label="Hallakate AI social media marketing program">
           <img src="/images/education/hallakate-logo.svg" width="183" height="39" alt="Hallakate" loading="lazy" decoding="async" />
         </a>
         <div>

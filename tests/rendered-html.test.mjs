@@ -38,12 +38,12 @@ test("server-renders the complete identity homepage", async () => {
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
 
   const html = await response.text();
-  assert.match(html, /Enis Qetaj \(NISIGMA\) \| Markets Research &amp; AI Automation/);
+  assert.match(html, /Enis Qetaj \(Nisigma\) \| Malera Studio &amp; Crypto Research/);
   assert.match(
     html,
     new RegExp(`rel="canonical" href="${publicOrigin.replaceAll(".", "\\.")}/"`),
   );
-  assert.match(html, /Enis Qetaj \(NISIGMA\) researches crypto and financial markets/);
+  assert.match(html, /Enis Qetaj founded Malera Studio in Kosovo and created Nisigma OnChain on CryptoQuant/);
   assert.equal((html.match(/alt="Portrait of Enis Qetaj"/g) ?? []).length, 1);
   assert.match(html, /<source media="\(max-width: 479px\)" srcSet="\/images\/enis\/enis-portrait-purple-compact\.webp"/i);
   assert.match(html, /--pixel-source-compact:url\([^)]*\/images\/enis\/enis-portrait-purple-compact\.webp[^)]*\)/);
@@ -61,14 +61,15 @@ test("server-renders the complete identity homepage", async () => {
   assert.doesNotMatch(html, /data-text-repel=""[^>]*aria-label=/);
   const main = html.match(/<main\b[\s\S]*?<\/main>/)?.[0];
   assert.ok(main);
-  assert.match(main, /From booking a chair to closing a tab\./);
-  assert.match(main, /Through Malera Studio, I build websites, booking systems, and offline point-of-sale software for businesses\./);
-  assert.match(main, /href="\/work"[^>]*>View selected work/);
+  assert.match(main, /Software for businesses\. On-chain research for markets\./);
+  assert.match(main, /also known as Nisigma[\s\S]*?href="\/companies"[^>]*>Malera Studio[\s\S]*?href="\/research\/nisigma-onchain"[^>]*>Nisigma OnChain/);
+  assert.match(main, /href="#selected-projects"[^>]*>See projects and demo/);
   assert.match(main, /href="\/pricing"[^>]*>Crypto Analysis/);
   assert.match(main, /href="\/research"[^>]*>Read my research approach/);
   assert.match(main, /href="\/contact"[^>]*>Contact Enis/);
   assert.match(main, /href="\/work\/barber-brothers"[^>]*>Barber Brothers booking case study/);
   assert.match(main, /href="\/work\/duo-bar"[^>]*>Malera POS at DUO Bar/);
+  assert.match(main, /href="\/build#booking-message-demo"[^>]*>Try the salon-message automation demo/);
   assert.match(main, /href="\/research\/nisigma-onchain"[^>]*>Nisigma OnChain dashboard and methodology/);
   assert.doesNotMatch(main, /<form\b|home-practice-tabs|dispatch-hero__proof/);
   assert.doesNotMatch(html, /Context first\. Then build\.|Portfolio index/);
@@ -85,10 +86,13 @@ test("server-renders the complete identity homepage", async () => {
   assert.match(html, /application\/ld\+json/);
   const structuredData = JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);
   const person = structuredData["@graph"].find((entry) => entry["@type"] === "Person");
-  const profile = structuredData["@graph"].find((entry) => entry["@type"] === "ProfilePage");
+  const page = structuredData["@graph"].find((entry) => entry["@type"] === "WebPage");
+  assert.ok(structuredData["@graph"].every((entry) => entry["@type"] !== "ProfilePage"));
+  assert.equal(page.about["@id"], person["@id"]);
   assert.equal(person.alternateName, "NISIGMA");
   assert.ok(person.sameAs.includes("https://www.linkedin.com/in/enis-qetaj/"));
-  assert.equal(profile.mainEntity["@id"], person["@id"]);
+  assert.equal(person.url, `${publicOrigin}/about`);
+  assert.match(main, /href="\/about"[^>]*>About Enis Qetaj/);
   assert.match(html, /click-spark__canvas/);
   assert.doesNotMatch(html, /class="meteors/);
   assert.match(html, /history\.scrollRestoration='manual'/);
@@ -109,6 +113,32 @@ test("server-renders the complete identity homepage", async () => {
     assert.match(primaryNavigation, new RegExp(`>${label}<`));
   }
   assert.doesNotMatch(primaryNavigation, />Research<|>Companies<|>Pricing<|>Index</);
+});
+
+test("About connects the primary profile, documented work and public writing", async () => {
+  const worker = await getWorker();
+  const response = await worker.fetch(new Request("http://localhost/about"), env, ctx);
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  const structuredData = JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);
+  const profile = structuredData["@graph"].find((entry) => entry["@type"] === "ProfilePage");
+  const person = structuredData["@graph"].find((entry) => entry["@type"] === "Person");
+  assert.equal(profile.url, `${publicOrigin}/about`);
+  assert.equal(profile.mainEntity["@id"], person["@id"]);
+  for (const id of ["barber-brothers", "duo-bar", "nisigma-onchain"]) {
+    assert.ok(html.includes(`id="${id}"`), id);
+  }
+  const projectLinks = html.match(/<nav[^>]+aria-label="Explore the projects"[^>]*>[\s\S]*?<\/nav>/)?.[0];
+  assert.ok(projectLinks);
+  for (const path of ["/work#la-sicilia", "/work/duo-bar", "/work/besiana-photography", "/research/nisigma-onchain"]) {
+    assert.ok(projectLinks.includes(`href="${path}"`), path);
+  }
+    assert.ok(html.includes('href="/build"'));
+    assert.ok(html.includes('href="/background#ai-social-media-marketing"'));
+    for (const url of person.sameAs) assert.ok(html.includes(`href="${url}"`), url);
+  assert.match(html, /href="\/work\/barber-brothers"/);
+  assert.match(html, /I worked on the DUO Bar application built on Malera POS/);
+  assert.match(html, /href="\/research#published-writing"/);
 });
 
 test("publishes the Nisigma OnChain case study with a canonical URL and original source", async () => {
@@ -193,6 +223,7 @@ test("Barber Brothers uses the correct headings in its case study and standalone
   assert.equal(caseStudy.status, 200);
   assert.equal(cover.status, 200);
   const caseHtml = await caseStudy.text();
+  assert.match(caseHtml, /href="\/about"[^>]*>Enis Qetaj<\/a> worked on the website with <a[^>]+href="\/companies"[^>]*>Malera Studio<\/a>/);
   const coverHtml = await cover.text();
   assert.match(caseHtml, /<h2 id="barber-brothers-showcase-title"/);
   assert.match(caseHtml, /<h3 class="bb-showcase__card-title">Book Online<\/h3>/);
@@ -246,6 +277,13 @@ test("companies leads with real studio work and preserves the two-card founder r
   const main = html.match(/<main\b[\s\S]*?<\/main>/)?.[0];
   assert.ok(main);
   assert.match(main, /<h1>Malera Studio<\/h1>/);
+  assert.match(main, /href="\/about"[^>]*>Enis Qetaj<\/a> founded Malera Studio in Kosovo/);
+  assert.match(main, /href="https:\/\/malera\.studio\/"[^>]*>Visit the studio website/);
+  const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1])["@graph"];
+  const studio = graph.find((node) => node["@type"] === "Organization");
+  const studioPage = graph.find((node) => node["@type"] === "WebPage");
+  assert.equal(studioPage.mainEntity["@id"], studio["@id"]);
+  assert.equal(studio.founder["@id"], graph.find((node) => node["@type"] === "Person")["@id"]);
   assert.match(main, /Online booking\. Offline POS\./);
   assert.match(main, /href="\/contact\?service=digital-project#contact-form"[^>]*>Discuss a project/);
   assert.match(main, /href="#build"[^>]*>Explore services/);
@@ -289,7 +327,11 @@ test("work keeps all four real project proofs on the dedicated work route", asyn
   }
   const websites = main.match(/<section[^>]+id="more-websites"[\s\S]*?<\/section>/)?.[0];
   assert.ok(websites, "supplementary websites are separate from the existing case studies");
-  assert.equal([...main.slice(0, main.indexOf(websites)).matchAll(/<img\b/g)].length, 4, "one authentic cover per case study");
+  const gallery = main.match(/<ul[^>]+aria-label="Project case studies"[\s\S]*?<\/ul>/)?.[0];
+  assert.ok(gallery);
+  assert.equal([...gallery.matchAll(/<img\b/g)].length, 4, "one authentic cover per case study");
+  const restaurant = main.match(/<section[^>]+id="la-sicilia"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(restaurant?.includes("table-t4-test-detail.webp") && restaurant.includes("Desktop test with sample items"));
   assert.doesNotMatch(main, /project-index|class="meteors/);
   assert.match(html, /besiana-interface-1440\.webp/);
   assert.doesNotMatch(html, /besiana-artwork__phone/);
@@ -404,7 +446,11 @@ test("publishes project metadata and correct intrinsic media dimensions", async 
   );
   assert.equal(response.status, 200);
   const html = await response.text();
-  assert.match(html, /Barber Brothers Case Study \| Enis Qetaj/);
+  assert.match(html, /Barber Brothers Online Booking in Kosovo \| Enis Qetaj/);
+  assert.ok(html.includes('href="https://barberbrothers.style/booking"'));
+  assert.match(html, /href="#booking-for-your-business"/);
+  assert.match(html, /id="booking-for-your-business"/);
+  assert.match(html, /href="https:\/\/malera\.studio\/sq\/sherbime\/aplikacione-web\/"[^>]*>Discuss a booking website with Malera Studio/);
   assert.match(
     html,
     new RegExp(
@@ -446,7 +492,7 @@ test("publishes the complete responsive Hixhame Tina case study", async () => {
   assert.match(html, /application\/ld\+json/);
 });
 
-test("publishes the research framework without inventing research notes", async () => {
+test("publishes the research framework and links to original writing", async () => {
   const worker = await getWorker();
   const research = await worker.fetch(
     new Request("http://localhost/research", { headers: { accept: "text/html" } }),
@@ -457,6 +503,11 @@ test("publishes the research framework without inventing research notes", async 
   const researchHtml = await research.text();
   assert.match(researchHtml, /name="robots" content="index, follow"/);
   assert.match(researchHtml, /Evidence before narrative/);
+  assert.ok(researchHtml.includes('id="published-writing"'));
+  for (const activity of ["7505997268227989504", "7347670279529107456", "7505988987610726402"]) {
+    assert.match(researchHtml, new RegExp(`href="https://www\\.linkedin\\.com/posts/[^"]+activity-${activity}-[^"]+"`));
+  }
+  assert.ok(researchHtml.includes('href="https://ethereum.org/roadmap/merge/issuance/"'));
   assert.match(researchHtml, /Research and educational content only/);
   assert.doesNotMatch(researchHtml, /No live notes are listed yet/);
 

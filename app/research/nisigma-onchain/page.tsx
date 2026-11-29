@@ -5,6 +5,8 @@ import { identity, nisigmaOnChain } from "@/data/site";
 import { absoluteUrl, baseStructuredData, canonicalOrigin, ogImage, routeSeo } from "@/lib/seo";
 
 const page = routeSeo.nisigmaOnChain;
+const netflowDefinition = "https://userguide.cryptoquant.com/cryptoquant-metrics/exchange/exchange-in-outflow-and-netflow";
+const netflowChart = "https://cryptoquant.com/asset/btc/chart/exchange-flows/exchange-netflow-total?exchange=all_exchange&window=BLOCK";
 
 export const dynamic = "force-static";
 
@@ -32,8 +34,8 @@ export default function NisigmaOnChainPage() {
           <p>Dashboard case study</p>
           <h1>{nisigmaOnChain.name}</h1>
           <div>
-            <p>Nisigma OnChain is a public CryptoQuant dashboard I built to compare blockchain activity, investor behavior and capital flows with moves in the crypto market.</p>
-            <span>By <Link href="/about">{identity.name}</Link></span>
+            <p><Link href="/about">{identity.name}</Link>, who publishes as Nisigma, created the <a href={nisigmaOnChain.dashboardUrl}>Nisigma OnChain dashboard on CryptoQuant</a> to compare blockchain activity, investor behavior and capital flows with moves in the crypto market.</p>
+            <p><a href={nisigmaOnChain.announcementUrl}>Read Enis Qetaj’s dashboard announcement</a></p>
           </div>
         </header>
 
@@ -54,11 +56,19 @@ export default function NisigmaOnChainPage() {
           </div>
         </section>
 
+        <section className="case-study__chapter" aria-labelledby="netflow-example">
+          <div><h2 id="netflow-example">How to read Bitcoin exchange netflow</h2></div>
+          <div>
+            <p><a href={netflowDefinition}>CryptoQuant defines Bitcoin exchange netflow</a> as BTC entering tracked exchanges minus BTC leaving them during the same interval. In an example with 1,200 BTC in and 900 BTC out, netflow is +300 BTC. The value measures transfers.</p>
+            <p>In a second example, 500 BTC in and 200 BTC out also gives +300 BTC, with fewer BTC moving in both directions. Both examples use invented numbers. Compare deposits and withdrawals separately over matching time windows before explaining what changed. To determine whether deposited BTC was sold or caused a price move, you need evidence beyond the transfer.</p>
+            <p><a className="portfolio-text-link" href={netflowChart}>Open the Bitcoin exchange netflow chart on CryptoQuant</a></p>
+          </div>
+        </section>
+
         <section className="case-study__chapter" aria-labelledby="dashboard-limits">
           <div><h2 id="dashboard-limits">Limits of the data</h2></div>
           <div>
             <p>Interpretation depends on the metric definition, source coverage and time window. A transfer can have several explanations, and a single indicator cannot establish why the market moved.</p>
-            <a className="portfolio-text-link" href={nisigmaOnChain.announcementUrl}>Read the original LinkedIn post</a>
           </div>
         </section>
       </main>
@@ -76,7 +86,7 @@ export default function NisigmaOnChainPage() {
               author: { "@id": `${canonicalOrigin}/#person` },
               publisher: { "@id": `${canonicalOrigin}/#person` },
               inLanguage: "en",
-              citation: [nisigmaOnChain.dashboardUrl, nisigmaOnChain.announcementUrl],
+              citation: [nisigmaOnChain.dashboardUrl, nisigmaOnChain.announcementUrl, netflowDefinition, netflowChart],
             },
           ],
         }}

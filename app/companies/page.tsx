@@ -2,9 +2,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { InnerPageStyles } from "@/components/layout/InnerPageStyles";
+import { StructuredData } from "@/components/seo/StructuredData";
 import { Malera } from "@/components/sections/DefinitiveSections";
 import { duoBarProject } from "@/data/duo-bar";
-import { barberProject } from "@/data/site";
+import { barberProject, identity, malera } from "@/data/site";
 import { baseStructuredData, routeSeo } from "@/lib/seo";
 import styles from "./StudioPage.module.css";
 
@@ -66,10 +67,11 @@ export default function CompaniesPage() {
             </div>
             <h1>Malera Studio</h1>
             <p className={styles.lede}>Online booking. Offline POS.</p>
-            <p className={styles.summary}>I build websites, business software and automations that fit how a team works.</p>
+            <p className={styles.summary}><Link className="portfolio-text-link" href="/about">{identity.name}</Link> founded Malera Studio in Kosovo. The studio builds websites, business software and AI automations.</p>
             <div className={styles.actions}>
               <Link className="button button--primary" href={inquiry}>Discuss a project</Link>
               <a className="portfolio-text-link" href="#build">Explore services</a>
+              <a className="portfolio-text-link" href={malera.url}>Visit the studio website</a>
             </div>
           </div>
 
@@ -120,7 +122,7 @@ export default function CompaniesPage() {
           <Link className="button button--primary" href={inquiry}>Tell me about it</Link>
         </section>
       </main>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(baseStructuredData(routeSeo.companies)).replace(/</g, "\\u003c") }} />
+      <StructuredData data={baseStructuredData(routeSeo.companies)} />
     </>
   );
 }

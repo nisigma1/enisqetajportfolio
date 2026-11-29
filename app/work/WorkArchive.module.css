@@ -6,6 +6,20 @@
   grid-column: 1 / -1;
 }
 
+.restaurantProof {
+  margin: 1rem 0;
+}
+
+.restaurantProof img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.restaurantProof figcaption {
+  margin-top: .5rem;
+}
+
 .feature:global(.work-entry) {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);

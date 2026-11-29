@@ -47,10 +47,12 @@ export function DuoBarCaseStudy() {
         <div>
           <p className="portfolio-kicker">Selected work / Malera POS</p>
           <h1>{project.title}</h1>
-          <p className={styles.lede}>I built the point-of-sale app used at DUO Bar. Staff select a table, take an order and close the bill, even without an internet connection.</p>
+          <p className={styles.lede}>{project.description}</p>
+          <p>{project.contribution}</p>
+          <a className="portfolio-text-link" href="#duo-shift">See the order workflow and photos from DUO Bar</a>
         </div>
         <dl className={styles.credits}>
-          <div><dt>Role</dt><dd>Application development</dd></div>
+          <div><dt>Contributor</dt><dd><Link className="portfolio-text-link" href="/about">Enis Qetaj</Link> · Application development</dd></div>
           <div><dt>Product</dt><dd>Malera POS</dd></div>
         </dl>
       </header>
@@ -80,7 +82,7 @@ export function DuoBarCaseStudy() {
 
           <DuoPhoto photo={project.photos.terminal} className={styles.terminal} sizes={detailSizes}>
             <h3><span className={styles.step}>01</span> Select a table</h3>
-            <p>Staff tap a table on the visual floor plan to open its order. I kept the floor plan and order panel side by side so staff can still see the room.</p>
+            <p>Staff tap a table on the visual floor plan to open its order. The floor plan and order panel sit side by side so staff can still see the room.</p>
           </DuoPhoto>
         </div>
 
@@ -101,7 +103,7 @@ export function DuoBarCaseStudy() {
       <section className={styles.operations} aria-labelledby="duo-operations-title">
         <header>
           <p className="portfolio-kicker">02 / How it works</p>
-          <h2 id="duo-operations-title">Built to run offline.</h2>
+          <h2 id="duo-operations-title">Which parts of Malera POS work offline?</h2>
         </header>
         <dl>
           <div><dt>Local operation</dt><dd>The app works without internet, stores data locally in SQLite and receives updates through GitHub.</dd></div>
@@ -113,7 +115,8 @@ export function DuoBarCaseStudy() {
       <section className={styles.close} aria-labelledby="duo-contact-title">
         <div>
           <p className="portfolio-kicker">03 / Malera POS</p>
-          <h2 id="duo-contact-title">Interested in Malera POS for your venue?</h2>
+          <h2 id="duo-contact-title">Could Malera POS fit your bar or restaurant?</h2>
+          <p>Send us your table layout, the devices staff use for orders, and one example of how you open and close a bill. We can use that workflow to discuss what your venue needs.</p>
           <p>Malera POS is available to bars and restaurants by monthly subscription.</p>
         </div>
         <Link className="button button--primary" href="/contact?service=digital-project#contact-form">Ask about Malera POS</Link>

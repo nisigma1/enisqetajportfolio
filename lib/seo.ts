@@ -13,7 +13,7 @@ export const routeSeo = {
     path: "/about",
     title: "About Enis Qetaj (Nisigma) | Malera Studio & On-Chain Research",
     description:
-      "Meet Enis Qetaj (Nisigma), founder of Malera Studio in Kosovo. Explore his work on Barber Brothers, Malera POS at DUO Bar and Nisigma OnChain.",
+      "Enis Qetaj uses the alias Nisigma (@N1sigma), founded Malera Studio in Kosovo and created the Nisigma OnChain dashboard on CryptoQuant.",
   },
   background: {
     path: "/background",
@@ -22,15 +22,15 @@ export const routeSeo = {
   },
   research: {
     path: "/research",
-    title: "Research | Enis Qetaj",
+    title: "Research by Enis Qetaj | On-Chain Data & Crypto Markets",
     description:
-      "Explore Enis Qetaj's research approach across crypto markets, macroeconomics, liquidity, geopolitics, monetary policy and on-chain activity.",
+      "Explore Nisigma OnChain, Enis Qetaj’s research method and his published writing on Ethereum supply, crypto exchanges and on-chain capital flows.",
   },
   nisigmaOnChain: {
     path: nisigmaOnChain.path,
     title: "Nisigma OnChain | CryptoQuant Dashboard by Enis Qetaj",
     description:
-      "How Enis Qetaj uses the Nisigma OnChain dashboard on CryptoQuant to interpret network activity, investor behavior and capital flows.",
+      "Explore Enis Qetaj’s CryptoQuant dashboard, how he reads on-chain data and what Bitcoin exchange netflow can measure.",
   },
   markets: {
     path: "/markets",
@@ -42,12 +42,12 @@ export const routeSeo = {
     path: "/work",
     title: "Selected Work | Enis Qetaj",
     description:
-      "Selected digital work by Enis Qetaj, including Barber Brothers, Hixhame Tina, Besiana Photography and the Malera POS installation at DUO Bar.",
+      "Explore Enis Qetaj’s web and POS projects, including a La Sicilia restaurant order example, photos of Malera POS at DUO Bar and Besiana’s photography portfolio.",
   },
   barber: {
     path: `/work/${barberProject.slug}`,
-    title: "Barber Brothers Case Study | Enis Qetaj",
-    description: barberProject.description,
+    title: "Barber Brothers Online Booking in Kosovo | Enis Qetaj",
+    description: "See how Barber Brothers customers in Fushë Kosovë choose a service, barber, date and available time. Built by Malera Studio.",
   },
   hixhame: {
     path: `/work/${hixhameProject.slug}`,
@@ -72,14 +72,14 @@ export const routeSeo = {
   },
   duoBar: {
     path: `/work/${duoBarProject.slug}`,
-    title: "DUO Bar — Malera POS Case Study | Enis Qetaj",
-    description: "An offline point-of-sale system built for DUO Bar, with a visual floor plan, table orders, stock management and business reports.",
+    title: "DUO Bar: Offline Table Orders with Malera POS | Enis Qetaj",
+    description: "See how staff at DUO Bar use Malera POS to select tables, add orders and close bills. The case study includes photos of the setup in the venue.",
   },
   build: {
     path: "/build",
-    title: "AI Products, Websites & Automation | Enis Qetaj",
+    title: "Salon Booking Automation Demo | Enis Qetaj",
     description:
-      "Enis Qetaj builds AI applications, websites, web applications, automation, bots, AI agents and research interfaces through Malera Studio.",
+      "Try Enis Qetaj’s salon-message prototype with prepared Albanian examples and a test calendar. See website and automation projects from Malera Studio.",
   },
   contact: {
     path: "/contact",
@@ -109,7 +109,7 @@ export function personJsonLd() {
     name: identity.name,
     alternateName: identity.alternateName,
     description: siteConfig.description,
-    url: `${canonicalOrigin}/`,
+    url: absoluteUrl(routeSeo.about.path),
     image: {
       "@type": "ImageObject",
       "@id": `${canonicalOrigin}/#portrait`,
@@ -131,13 +131,18 @@ export function personJsonLd() {
       "Automation",
     ],
     worksFor: { "@id": `${canonicalOrigin}/#organization` },
-    sameAs: [...identity.social.map((profile) => profile.href), identity.githubUrl],
+    sameAs: [
+      ...identity.social.filter((profile) => profile.label === "LinkedIn" || profile.label === "X").map((profile) => profile.href),
+      identity.githubUrl,
+    ],
   };
 }
 
 export function baseStructuredData(page?: { path: string; title: string; description: string }) {
   const selectedPage = page ?? routeSeo.home;
-  const isProfile = selectedPage.path === routeSeo.home.path || selectedPage.path === routeSeo.about.path;
+  const isProfile = selectedPage.path === routeSeo.about.path;
+  const isStudio = selectedPage.path === routeSeo.companies.path;
+  const subject = { "@id": `${canonicalOrigin}/#${isStudio ? "organization" : "person"}` };
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -164,8 +169,8 @@ export function baseStructuredData(page?: { path: string; title: string; descrip
         name: selectedPage.title,
         description: selectedPage.description,
         isPartOf: { "@id": `${canonicalOrigin}/#website` },
-        about: { "@id": `${canonicalOrigin}/#person` },
-        ...(isProfile && { mainEntity: { "@id": `${canonicalOrigin}/#person` } }),
+        about: subject,
+        ...((isProfile || isStudio) && { mainEntity: subject }),
         primaryImageOfPage: { "@id": `${canonicalOrigin}/#portrait` },
         inLanguage: "en",
       },

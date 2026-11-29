@@ -1,0 +1,83 @@
+.demo {
+  max-width: 60rem;
+  margin-block: 1rem 4rem;
+  padding: clamp(1rem, 4vw, 2rem);
+  border: 1px solid var(--border-strong, #b6af9f);
+  border-radius: .75rem;
+  scroll-margin-block-start: 6rem;
+}
+
+.header h2 {
+  margin: 0 0 .75rem;
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: clamp(1.65rem, 4vw, 2.65rem);
+  line-height: 1.1;
+}
+
+.header p,
+.fixture,
+.note {
+  max-width: 66ch;
+  margin-block: .75rem;
+}
+
+.note {
+  font-weight: 650;
+}
+
+.cases {
+  display: grid;
+  gap: .5rem;
+  margin-block: 1.25rem;
+}
+
+.experiment {
+  margin: 1rem 0;
+  padding: .75rem 1rem;
+  min-width: 0;
+}
+
+.experiment label {
+  display: flex;
+  gap: .5rem;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.demo [data-calendar="booked"],
+.demo:has([data-book-slot]:checked) [data-calendar="starting"] {
+  display: none;
+}
+
+.demo:has([data-book-slot]:checked) [data-calendar="booked"] {
+  display: inline;
+}
+
+.example {
+  padding-inline: .85rem;
+  border: 1px solid var(--border, #d4cfc1);
+  border-radius: .4rem;
+}
+
+.example summary {
+  min-height: 2.75rem;
+  padding-block: .65rem;
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.example dl {
+  margin: 0 0 .85rem;
+}
+
+.example dt {
+  margin-block-start: .65rem;
+  color: var(--text-secondary, #554f44);
+  font-size: .875rem;
+}
+
+.example dd {
+  margin-inline: 0;
+  overflow-wrap: anywhere;
+}

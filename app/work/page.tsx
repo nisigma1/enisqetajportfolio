@@ -43,7 +43,7 @@ const projects: WorkEntry[] = [
   {
     project: hixhameProject,
     category: "Wellness website",
-    summary: "A multilingual site with direct booking for a women-only hijama service in Prishtina.",
+    summary: "A multilingual site where visitors can read about the service and contact Hixhame Tina to discuss an appointment.",
     image: { src: "/projects/hixhame-tina/hixhame-tina-case-study.webp", avif: "/projects/hixhame-tina/hixhame-tina-case-study.avif", width: 1672, height: 941, alt: "The Hixhame Tina website on desktop and mobile" },
   },
   {
@@ -65,7 +65,7 @@ export default function WorkArchive() {
       <InnerPageShell
         variant="work"
         title="Selected work"
-        summary="Websites, online booking and point-of-sale software I built for businesses in Kosovo."
+        summary="Websites, online booking systems and point-of-sale software Enis Qetaj worked on for businesses in Kosovo."
       >
         <ul className={`work-gallery ${styles.gallery}`} aria-label="Project case studies">
           <li id={duoBarProject.slug} className={styles.featureItem}>
@@ -73,7 +73,7 @@ export default function WorkArchive() {
               <div className={styles.featureInfo}>
                 <p className="portfolio-kicker">Featured case study / Hospitality software</p>
                 <h2 id="duo-bar-title">{duoBarProject.title}</h2>
-                <p className={styles.featureSummary}>Staff use Malera POS to take orders, close bills and track stock, even when the internet is down.</p>
+                <p className={styles.featureSummary}>In this photo from DUO Bar, table J10 is selected on the floor plan. Its order panel is open on the right. I worked on the DUO Bar application built on Malera POS.</p>
                 <Link className="button button--primary" href={`/work/${duoBarProject.slug}`}>View DUO Bar case study</Link>
               </div>
               <picture className={styles.cover}>
@@ -117,6 +117,28 @@ export default function WorkArchive() {
             </li>
           ))}
         </ul>
+        <section id="la-sicilia" className="case-study__chapter" aria-labelledby="la-sicilia-title">
+          <div><h2 id="la-sicilia-title">From pizza menu to table order in La Sicilia’s POS</h2></div>
+          <div>
+            <p>La Sicilia is the restaurant edition of Malera POS. In the desktop test below, the operator opens table T4 and adds a Margherita to the draft.</p>
+            <figure className={styles.restaurantProof}>
+              <a href="/projects/la-sicilia/table-t4-test.webp" aria-label="Open the full La Sicilia test screenshot">
+                <picture>
+                  <source media="(max-width: 639px)" srcSet="/projects/la-sicilia/table-t4-test-detail.webp" width={522} height={916} />
+                  <img src="/projects/la-sicilia/table-t4-test.webp" width={1920} height={1012} alt="La Sicilia test screen with table T4 selected, Margherita on the menu and items in the order draft" loading="lazy" decoding="async" />
+                </picture>
+              </a>
+              <figcaption>Desktop test with sample items. The menu is above “Drafti i porosisë”, the list of items waiting to be sent. Open the image to see the full floor plan.</figcaption>
+            </figure>
+            <ol>
+              <li>Select a table, open the pizza category and choose Margherita.</li>
+              <li>The pizza appears in the draft for that table. Change the quantity there before sending the order.</li>
+              <li>Submit the draft. The scenario checks that the saved order contains the item and its quantity, and that the draft is empty.</li>
+            </ol>
+            <p>The example uses test data. For a view of the software in a venue, <a className="portfolio-text-link" href="#duo-bar">see the terminal photographed at DUO Bar</a>.</p>
+            <a className="portfolio-text-link" href="https://malera.studio/#contact">Discuss your restaurant’s ordering process with Malera Studio</a>
+          </div>
+        </section>
         <LiveProjects />
       </InnerPageShell>
       <StructuredData data={baseStructuredData(routeSeo.work)} />

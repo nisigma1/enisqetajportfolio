@@ -1,51 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- Optimized local captures of the public websites. */
+import { additionalWebsites } from "@/data/site";
 import styles from "./LiveProjects.module.css";
-
-const projects = [
-  {
-    slug: "gramoz-shala",
-    name: "Gramoz Shala",
-    type: "Engineering portfolio",
-    description: "Gramoz’s studies, experience and certifications come together around three ideas: sense, control and apply.",
-    url: "https://gramozshala.com/",
-    domain: "gramozshala.com",
-    cover: "gramoz-shala-hero",
-    alt: "Gramoz Shala’s engineering portfolio with his student role, name and portrait",
-    mobile: { width: 860, height: 1044 },
-  },
-  {
-    slug: "besastore",
-    name: "BesaStore",
-    type: "Secondhand fashion",
-    description: "A secondhand catalog for a Prishtina shop. Browse by category, open an item and ask about it on Instagram.",
-    url: "https://besastore.site/",
-    domain: "besastore.site",
-    cover: "besastore-home",
-    alt: "Four garments against a dark backdrop in BesaStore’s interactive homepage showcase",
-    mobile: { width: 780, height: 800 },
-  },
-  {
-    slug: "leonita-bajrami",
-    name: "Leonita Bajrami",
-    type: "Artist website",
-    description: "Visitors can explore Leonita’s paintings across three gallery rooms, browse the collection and ask about a commission.",
-    url: "https://leonita.art/",
-    domain: "leonita.art",
-    cover: "leonita-bajrami-gallery",
-    alt: "A waterfall landscape and other paintings on the walls of Leonita Bajrami’s virtual gallery room",
-    mobile: { width: 780, height: 585 },
-  },
-  {
-    slug: "albion-selmanaj",
-    name: "Albion Selmanaj",
-    type: "Finance portfolio",
-    description: "Albion’s accounting and finance experience, areas of expertise and education, organized in one professional portfolio.",
-    url: "https://www.albionselmanaj.com/",
-    domain: "albionselmanaj.com",
-    alt: "Albion Selmanaj’s portrait in his dark green finance portfolio",
-    mobile: { width: 390, height: 440 },
-  },
-] as const;
 
 export function LiveProjects() {
   return (
@@ -58,7 +13,7 @@ export function LiveProjects() {
         <p>An artist’s gallery, a secondhand shop, and two personal portfolios.</p>
       </header>
       <ul className={styles.projects} role="list">
-        {projects.map((project) => (
+        {additionalWebsites.map((project) => (
           <li key={project.slug}>
             <article className={styles.project} data-project={project.slug} aria-labelledby={`${project.slug}-title`}>
               <div className={styles.copy}>

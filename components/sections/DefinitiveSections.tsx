@@ -52,11 +52,11 @@ export function Hero() {
             />
           </h1>
           <div className="dispatch-hero__proposition">
-            <p className="dispatch-hero__line">From booking a chair to closing a tab.</p>
-            <p className="dispatch-hero__entity-copy">Through Malera Studio, I build websites, booking systems, and offline point-of-sale software for businesses.</p>
+            <p className="dispatch-hero__line">Software for businesses. On-chain research for markets.</p>
+            <p className="dispatch-hero__entity-copy">I’m Enis Qetaj, also known as Nisigma. I founded <Link className="portfolio-text-link" href="/companies">Malera Studio</Link> in Kosovo, where I build websites, apps and AI automations. I study crypto markets with <Link className="portfolio-text-link" href={nisigmaOnChain.path}>Nisigma OnChain</Link>, my dashboard on CryptoQuant.</p>
           </div>
           <div className="dispatch-hero__actions" id="work">
-            <Link className="button button--primary" href="/work">View selected work</Link>
+            <a className="button button--primary" href="#selected-projects">See projects and demo</a>
             <Link className="portfolio-text-link dispatch-hero__research-link" href="/pricing">Crypto Analysis</Link>
           </div>
         </div>
@@ -183,7 +183,7 @@ export function LegacyWork() {
               <li key={step}><span>{String(index + 1).padStart(2, "0")}</span>{step}</li>
             ))}
           </ol>
-          <a className="button button--primary" href={`${barberProject.url}booking`} target="_blank" rel="noreferrer">
+          <a className="button button--primary" href={barberProject.bookingUrl} target="_blank" rel="noreferrer">
             Open live booking <ActionMark direction="external" />
             <span className="visually-hidden"> (opens in a new tab)</span>
           </a>
@@ -297,11 +297,12 @@ export function HomePortfolioLinks() {
   return (
     <div className="home-portfolio-links">
       <section id="selected-projects" aria-labelledby="home-projects-title">
-        <h2 id="home-projects-title">Projects built at Malera Studio</h2>
-        <p>Online booking for Barber Brothers and offline table and order management for DUO Bar.</p>
+        <h2 id="home-projects-title">Client projects and an automation demo</h2>
         <ul className="home-portfolio-link-list">
-          <li><Link className="portfolio-text-link" href={`/work/${barberProject.slug}`}>Barber Brothers booking case study</Link></li>
-          <li><Link className="portfolio-text-link" href={`/work/${duoBarProject.slug}`}>Malera POS at DUO Bar</Link></li>
+          <li><Link className="portfolio-text-link" href={`/work/${barberProject.slug}`}>Barber Brothers booking case study</Link> · Choose a service, barber, date and time.</li>
+          <li><Link className="portfolio-text-link" href={`/work/${duoBarProject.slug}`}>Malera POS at DUO Bar</Link> · See the table plan and order panel in use.</li>
+          <li><Link className="portfolio-text-link" href="/build#booking-message-demo">Try the salon-message automation demo</Link> · Compare a request for an exact time with a request for a later slot.</li>
+          <li><Link className="portfolio-text-link" href="/work">Browse all case studies</Link></li>
         </ul>
       </section>
       <section id="research" aria-labelledby="home-research-title">
@@ -315,7 +316,10 @@ export function HomePortfolioLinks() {
       <section id="contact" aria-labelledby="home-contact-title">
         <h2 id="home-contact-title">Get in touch</h2>
         <p>Have a project in mind or a question about the research?</p>
-        <Link className="portfolio-text-link" href="/contact">Contact Enis</Link>
+        <ul className="home-portfolio-link-list">
+          <li><Link className="portfolio-text-link" href="/contact">Contact Enis</Link></li>
+          <li><Link className="portfolio-text-link" href="/about">About Enis Qetaj (Nisigma)</Link></li>
+        </ul>
       </section>
     </div>
   );

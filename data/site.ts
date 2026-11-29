@@ -1,9 +1,9 @@
 export const siteConfig = {
   name: "Enis Qetaj",
   url: "https://enisqetaj.com",
-  title: "Enis Qetaj (NISIGMA) | Markets Research & AI Automation",
+  title: "Enis Qetaj (Nisigma) | Malera Studio & Crypto Research",
   description:
-    "Enis Qetaj (NISIGMA) researches crypto and financial markets and builds AI automations and web applications through Malera Studio in Kosovo.",
+    "Enis Qetaj founded Malera Studio in Kosovo and created Nisigma OnChain on CryptoQuant. See his work on booking websites, business apps and AI automation.",
 } as const;
 
 export const navigation = [
@@ -57,8 +57,54 @@ export const nisigmaOnChain = {
   name: "Nisigma OnChain",
   path: "/research/nisigma-onchain",
   dashboardUrl: "https://cryptoquant.com/community/dashboard/682b36d9f5db9e6f926617c2",
-  announcementUrl: "https://www.linkedin.com/feed/update/urn:li:activity:7505997268227989504/",
+  announcementUrl: "https://www.linkedin.com/posts/enis-qetaj-47a847308_nisigma-onchain-cryptoquant-activity-7505997268227989504-6Z5a",
 } as const;
+
+export const additionalWebsites = [
+  {
+    slug: "gramoz-shala",
+    name: "Gramoz Shala",
+    type: "Engineering portfolio",
+    description: "Gramoz’s studies, experience and certifications come together around three ideas: sense, control and apply.",
+    url: "https://gramozshala.com/",
+    domain: "gramozshala.com",
+    cover: "gramoz-shala-hero",
+    alt: "Gramoz Shala’s engineering portfolio with his student role, name and portrait",
+    mobile: { width: 860, height: 1044 },
+  },
+  {
+    slug: "besastore",
+    name: "BesaStore",
+    type: "Secondhand fashion",
+    description: "A secondhand catalog for a Prishtina shop. Browse by category, open an item and ask about it on Instagram.",
+    url: "https://besastore.site/",
+    domain: "besastore.site",
+    cover: "besastore-home",
+    alt: "Four garments against a dark backdrop in BesaStore’s interactive homepage showcase",
+    mobile: { width: 780, height: 800 },
+  },
+  {
+    slug: "leonita-bajrami",
+    name: "Leonita Bajrami",
+    type: "Artist website",
+    description: "Leonita Bajrami painted the works. The project screenshot shows how the website displays them on the walls of a virtual gallery.",
+    url: "https://leonita.art/",
+    domain: "leonita.art",
+    cover: "leonita-bajrami-gallery",
+    alt: "A waterfall landscape and other paintings on the walls of Leonita Bajrami’s virtual gallery room",
+    mobile: { width: 780, height: 585 },
+  },
+  {
+    slug: "albion-selmanaj",
+    name: "Albion Selmanaj",
+    type: "Finance portfolio",
+    description: "Albion’s accounting and finance experience, areas of expertise and education, organized in one professional portfolio.",
+    url: "https://www.albionselmanaj.com/",
+    domain: "albionselmanaj.com",
+    alt: "Albion Selmanaj’s portrait in his dark green finance portfolio",
+    mobile: { width: 390, height: 440 },
+  },
+] as const;
 
 export const cryptoEducation = {
   provider: "Crypto School",
@@ -334,6 +380,7 @@ export const barberProject = {
   slug: "barber-brothers",
   category: "Web experience / booking",
   url: "https://www.barberbrothers.style/",
+  bookingUrl: "https://barberbrothers.style/booking",
   location: "Fushë Kosovë",
   description:
     "A bilingual customer-facing web experience for a barber business in Fushë Kosovë, connecting brand information with a direct booking journey.",
@@ -386,7 +433,7 @@ export const besianaProject = {
   url: "https://besianaphotography.com/",
   location: "Kosovo",
   description:
-    "A warm, story-led photography website for Besiana Photography, designed to make real moments, services and contact paths feel easy to explore.",
+    "Besiana Photography’s website by Malera Studio lets visitors browse portraits, weddings and business photography, then prepare a session inquiry on WhatsApp.",
   knownFeatures: [
     "Wedding, engagement and event photography",
     "Portrait, family and business sessions",

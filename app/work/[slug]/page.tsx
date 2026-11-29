@@ -68,7 +68,7 @@ export async function generateMetadata({ params }: ProjectPageProps): Promise<Me
   const socialDescription = slug === hixhameProject.slug
     ? "A women-focused wellness website combining calm visual direction, responsive design and direct appointment booking."
     : slug === besianaProject.slug
-      ? "A story-led photography website for weddings, portraits, events and businesses in Kosovo."
+      ? besianaProject.description
       : project.seo.description;
   return {
     title: project.seo.title,
@@ -99,21 +99,24 @@ function BarberCaseStudy() {
           <h1>Barber<br />Brothers</h1>
         </div>
         <div>
-          <p>{barberProject.description}</p>
-          <a className="button button--primary" href={barberProject.url} target="_blank" rel="noopener noreferrer">
-            Visit Barber Brothers <ActionMark direction="external" />
+          <p>At Barber Brothers in Fushë Kosovë, customers choose a service, barber, date and available time online before entering their contact details. Visitors can try those steps without an account.</p>
+          <p><Link className="portfolio-text-link" href="/about">Enis Qetaj</Link> worked on the website with <Link className="portfolio-text-link" href="/companies">Malera Studio</Link>.</p>
+          <a className="button button--primary" href={barberProject.bookingUrl} target="_blank" rel="noopener noreferrer">
+            Try the live booking flow <ActionMark direction="external" />
             <span className="visually-hidden"> (opens in a new tab)</span>
           </a>
+          <p><a className="portfolio-text-link" href="#booking-for-your-business">Planning a booking system for your salon?</a></p>
         </div>
       </header>
 
       <BarberBrothersShowcase priority />
 
       <section className="case-study__chapter">
-        <div><p>02 / Product idea</p><h2>A clearer path from interest to booking.</h2></div>
+          <div><h2>How online booking works at Barber Brothers</h2></div>
         <div>
-          <p>The digital experience connects the Barber Brothers identity, real work and space with an understandable appointment journey.</p>
+          <p>The booking page credits Malera Studio. To see the flow, choose a service and a barber, then pick a date to view the times. You can stop before submitting the appointment.</p>
           <ul>{barberProject.knownFeatures.map((item) => <li key={item}>{item}</li>)}</ul>
+            <p>For an example of handling a request received by message, <Link className="portfolio-text-link" href="/build#booking-message-demo">try the salon-message prototype with a fictional calendar</Link>.</p>
         </div>
       </section>
 
@@ -150,16 +153,13 @@ function BarberCaseStudy() {
         />
       </section>
 
-      <section className="case-study__close">
+      <section className="case-study__close" id="booking-for-your-business" aria-labelledby="booking-owner-title">
         <div>
-          <p>08 / Live product</p>
-          <h2>The product is available to use—not presented as a concept.</h2>
+          <h2 id="booking-owner-title">Plan online booking for your salon</h2>
         </div>
         <div>
-          <a className="button button--primary" href={barberProject.url} target="_blank" rel="noopener noreferrer">
-            Visit Barber Brothers <ActionMark direction="external" />
-          </a>
-          <Link className="button button--quiet" href="/contact">Start a conversation <ActionMark direction="forward" /></Link>
+          <p>List your services and their durations, which staff can take each appointment, and when each person is available. Those details determine the times a customer can book.</p>
+          <a className="button button--primary" href="https://malera.studio/sq/sherbime/aplikacione-web/">Discuss a booking website with Malera Studio <ActionMark direction="external" /></a>
         </div>
       </section>
     </main>
@@ -175,7 +175,8 @@ function BesianaCaseStudy() {
           <h1>Besiana<br />Photography</h1>
         </div>
         <div>
-          <p>{besianaProject.description}</p>
+          <p>Besiana Photography lets visitors browse photo sessions by category and prepare a WhatsApp inquiry for the photographer. Besiana arranges the date directly with the client.</p>
+          <p>The photographs are Besiana’s work. <Link className="portfolio-text-link" href="/about">Enis Qetaj</Link> worked on the website with Malera Studio, the team credited in the live site’s footer.</p>
           <a className="button button--primary" href={besianaProject.url} target="_blank" rel="noopener noreferrer">
             Visit Besiana Photography <ActionMark direction="external" />
             <span className="visually-hidden"> (opens in a new tab)</span>
@@ -194,12 +195,12 @@ function BesianaCaseStudy() {
         </figure>
       </div>
       <section className="case-study__chapter">
-        <div><p>02 / Website direction</p><h2>Let the work lead the story.</h2></div>
-        <div><p>The experience gives photography room to breathe while keeping services and contact paths clear across devices.</p><ul>{besianaProject.knownFeatures.map((item) => <li key={item}>{item}</li>)}</ul></div>
+        <div><h2>From a portrait to a session inquiry</h2></div>
+        <div><p>Open the portfolio and choose portraits or business photography. A prospective client can see examples of that kind of work before choosing a session and preparing a message for Besiana.</p><ul>{besianaProject.knownFeatures.map((item) => <li key={item}>{item}</li>)}</ul></div>
       </section>
       <section className="case-study__close">
-        <div><p>03 / Live product</p><h2>A real photography website, ready to explore.</h2></div>
-        <div><a className="button button--primary" href={besianaProject.url} target="_blank" rel="noopener noreferrer">Visit live website <ActionMark direction="external" /></a><Link className="button button--quiet" href="/contact">Start a conversation <ActionMark direction="forward" /></Link></div>
+        <div><h2>Planning a portfolio for your own work?</h2></div>
+        <div><p>Tell Malera Studio which collections visitors should see and how you want to receive inquiries.</p><a className="button button--primary" href={besianaProject.url} target="_blank" rel="noopener noreferrer">Explore Besiana’s portfolio <ActionMark direction="external" /></a><a className="button button--quiet" href="https://malera.studio/#contact">Discuss your portfolio with Malera Studio <ActionMark direction="external" /></a></div>
       </section>
     </main>
   );
