@@ -13,7 +13,7 @@ export const routeSeo = {
     path: "/about",
     title: "About Enis Qetaj (Nisigma) | Malera Studio & On-Chain Research",
     description:
-      "Enis Qetaj uses the alias Nisigma (@N1sigma), founded Malera Studio in Kosovo and created the Nisigma OnChain dashboard on CryptoQuant.",
+      "Enis Qetaj (Nisigma) builds websites, apps and AI automations at Malera Studio in Kosovo. Explore his projects and his Bitcoin research with Nisigma OnChain.",
   },
   background: {
     path: "/background",

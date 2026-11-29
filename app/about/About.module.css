@@ -75,6 +75,13 @@
   line-height: 1.5;
 }
 
+.proof p .sourceLink {
+  display: inline;
+  margin: 0;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+
 .proof a {
   display: table;
   margin-block: 0.5rem;

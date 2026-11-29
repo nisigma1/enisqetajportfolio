@@ -36,7 +36,7 @@ export default function AboutPage() {
       <main id="main" className="route-page about-route">
         <header className={styles.intro}>
           <h1>Enis Qetaj</h1>
-          <p>Enis Qetaj uses the alias Nisigma (<a href={identity.social.find((profile) => profile.label === "X")?.href}>@N1sigma</a>) and founded <a href={malera.url}>Malera Studio</a> in Kosovo. He builds websites and AI automations through the studio and created <Link href={nisigmaOnChain.path}>Nisigma OnChain</Link>, a CryptoQuant dashboard for his market research.</p>
+          <p>Enis Qetaj, known online as Nisigma (<a href={identity.social.find((profile) => profile.label === "X")?.href}>@N1sigma</a>), builds websites, applications and AI automations at <a href={malera.url}>Malera Studio</a>, which he founded in Kosovo. He created <Link href={nisigmaOnChain.path}>Nisigma OnChain</Link> on CryptoQuant to study how capital moves through crypto markets.</p>
           <Link className={`portfolio-text-link ${styles.demoLink}`} href="/build#booking-message-demo">Test two Albanian booking requests on a sample calendar</Link>
         </header>
 
@@ -46,7 +46,7 @@ export default function AboutPage() {
             <Link href="/work#la-sicilia">La Sicilia restaurant order</Link>
             <Link href="/work/duo-bar">DUO Bar terminal photos</Link>
             <Link href="/work/besiana-photography">Besiana’s photography website</Link>
-            <Link href={nisigmaOnChain.path}>On-chain research method</Link>
+            <Link href={`${nisigmaOnChain.path}#netflow-example`}>Compare two Bitcoin flows that both net +300 BTC</Link>
           </nav>
           <div className={styles.grid}>
             <article className={styles.proof} id="barber-brothers">
@@ -70,10 +70,9 @@ export default function AboutPage() {
             </article>
             <article className={styles.proof} id="nisigma-onchain">
               <h3>Nisigma OnChain</h3>
-              <p>I wanted to follow where crypto capital is moving and how investors behave using data recorded on blockchains.</p>
-              <p>I built Nisigma OnChain on CryptoQuant to bring those measures together in one dashboard.</p>
+              <p>Enis Qetaj built Nisigma OnChain to compare investor behavior and capital flows with activity on the network, a choice he explains in <a href={nisigmaOnChain.announcementUrl} className={styles.sourceLink}>his original dashboard announcement</a>.</p>
+              <p>In <Link href={`${nisigmaOnChain.path}#netflow-example`} className={styles.sourceLink}>his Bitcoin example</Link>, compare two sets of illustrative deposits and withdrawals that both net +300 BTC. The total alone cannot tell you how much was deposited or whether anyone sold.</p>
               <a className="portfolio-text-link" href={nisigmaOnChain.dashboardUrl}>Open the dashboard on CryptoQuant</a>
-              <Link className="portfolio-text-link" href={nisigmaOnChain.path}>Read my methodology</Link>
             </article>
           </div>
           <ul className={styles.profiles} aria-label="Enis Qetaj profiles">

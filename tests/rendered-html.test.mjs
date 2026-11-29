@@ -130,7 +130,7 @@ test("About connects the primary profile, documented work and public writing", a
   }
   const projectLinks = html.match(/<nav[^>]+aria-label="Explore the projects"[^>]*>[\s\S]*?<\/nav>/)?.[0];
   assert.ok(projectLinks);
-  for (const path of ["/work#la-sicilia", "/work/duo-bar", "/work/besiana-photography", "/research/nisigma-onchain"]) {
+  for (const path of ["/work#la-sicilia", "/work/duo-bar", "/work/besiana-photography", "/research/nisigma-onchain#netflow-example"]) {
     assert.ok(projectLinks.includes(`href="${path}"`), path);
   }
     assert.ok(html.includes('href="/build"'));
