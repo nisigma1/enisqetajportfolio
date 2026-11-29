@@ -62,14 +62,10 @@ export async function generateMetadata({ params }: ProjectPageProps): Promise<Me
           : [ogImage()];
   const socialTitle = slug === hixhameProject.slug
     ? "Hixhame Tina — Website Case Study"
-    : slug === besianaProject.slug
-      ? "Besiana Photography — Website Case Study"
-      : project.seo.title;
+    : project.seo.title;
   const socialDescription = slug === hixhameProject.slug
     ? "A women-focused wellness website combining calm visual direction, responsive design and direct appointment booking."
-    : slug === besianaProject.slug
-      ? besianaProject.description
-      : project.seo.description;
+    : project.seo.description;
   return {
     title: project.seo.title,
     description: project.seo.description,
@@ -175,10 +171,9 @@ function BesianaCaseStudy() {
           <h1>Besiana<br />Photography</h1>
         </div>
         <div>
-          <p>Besiana Photography lets visitors browse photo sessions by category and prepare a WhatsApp inquiry for the photographer. Besiana arranges the date directly with the client.</p>
-          <p>The photographs are Besiana’s work. <Link className="portfolio-text-link" href="/about">Enis Qetaj</Link> worked on the website with Malera Studio, the team credited in the live site’s footer.</p>
-          <a className="button button--primary" href={besianaProject.url} target="_blank" rel="noopener noreferrer">
-            Visit Besiana Photography <ActionMark direction="external" />
+          <p>Malera Studio built the portfolio website for Besiana Photography in Kosovo. <Link className="portfolio-text-link" href="/about">Enis Qetaj</Link> worked on the website with the studio. Besiana took the photographs and credits Malera Studio in the footer of <a className="portfolio-text-link" href={besianaProject.url}>her website</a>.</p>
+          <a className="button button--primary" href={`${besianaProject.url}#portofoli`} target="_blank" rel="noopener noreferrer">
+            Browse Besiana’s photo galleries <ActionMark direction="external" />
             <span className="visually-hidden"> (opens in a new tab)</span>
           </a>
         </div>
@@ -196,11 +191,17 @@ function BesianaCaseStudy() {
       </div>
       <section className="case-study__chapter">
         <div><h2>From a portrait to a session inquiry</h2></div>
-        <div><p>Open the portfolio and choose portraits or business photography. A prospective client can see examples of that kind of work before choosing a session and preparing a message for Besiana.</p><ul>{besianaProject.knownFeatures.map((item) => <li key={item}>{item}</li>)}</ul></div>
+        <div>
+          <p>In the gallery, choose <span lang="sq">Portrete</span> for portraits or <span lang="sq">Biznese &amp; Produkte</span> for business and product photos. A shop owner can look through the commercial work before deciding whether to ask Besiana about a shoot.</p>
+          <p>The <a className="portfolio-text-link" href={`${besianaProject.url}#rezervo`}>session inquiry on Besiana’s site</a> prepares a WhatsApp message. Besiana and the client agree on the date in conversation.</p>
+        </div>
       </section>
       <section className="case-study__close">
         <div><h2>Planning a portfolio for your own work?</h2></div>
-        <div><p>Tell Malera Studio which collections visitors should see and how you want to receive inquiries.</p><a className="button button--primary" href={besianaProject.url} target="_blank" rel="noopener noreferrer">Explore Besiana’s portfolio <ActionMark direction="external" /></a><a className="button button--quiet" href="https://malera.studio/#contact">Discuss your portfolio with Malera Studio <ActionMark direction="external" /></a></div>
+        <div>
+          <p>Send Malera Studio one collection you want to show first and tell the team how clients reach you today. The studio’s website service page explains the work and includes a WhatsApp contact.</p>
+          <a className="button button--primary" href="https://www.malera.studio/sq/sherbime/webfaqe/">Discuss a portfolio website with Malera Studio <ActionMark direction="external" /></a>
+        </div>
       </section>
     </main>
   );

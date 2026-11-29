@@ -67,7 +67,7 @@ export const routeSeo = {
   },
   besiana: {
     path: `/work/${besianaProject.slug}`,
-    title: "Besiana Photography Website | Enis Qetaj",
+    title: "Besiana Photography: A Photographer’s Portfolio in Kosovo | Enis Qetaj",
     description: besianaProject.description,
   },
   duoBar: {
