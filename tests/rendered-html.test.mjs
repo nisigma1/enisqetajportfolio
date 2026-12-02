@@ -332,6 +332,9 @@ test("work keeps all four real project proofs on the dedicated work route", asyn
   assert.equal([...gallery.matchAll(/<img\b/g)].length, 4, "one authentic cover per case study");
   const restaurant = main.match(/<section[^>]+id="la-sicilia"[\s\S]*?<\/section>/)?.[0];
   assert.ok(restaurant?.includes("table-t4-test-detail.webp") && restaurant.includes("Desktop test with sample items"));
+  assert.match(restaurant, /pos-at-the-counter-640\.webp 640w/);
+  assert.match(restaurant, /Photographed at La Sicilia/);
+  assert.ok(restaurant.indexOf("pos-at-the-counter.webp") < restaurant.indexOf("table-t4-test.webp"));
   assert.doesNotMatch(main, /project-index|class="meteors/);
   assert.match(html, /besiana-interface-1440\.webp/);
   assert.doesNotMatch(html, /besiana-artwork__phone/);

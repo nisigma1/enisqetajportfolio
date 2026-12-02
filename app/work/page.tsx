@@ -120,7 +120,20 @@ export default function WorkArchive() {
         <section id="la-sicilia" className="case-study__chapter" aria-labelledby="la-sicilia-title">
           <div><h2 id="la-sicilia-title">From pizza menu to table order in La Sicilia’s POS</h2></div>
           <div>
-            <p>La Sicilia is the restaurant edition of Malera POS. In the desktop test below, the operator opens table T4 and adds a Margherita to the draft.</p>
+            <p>I built a restaurant edition of Malera POS for La Sicilia. The floor plan and menu sit side by side, so staff can select a table and build its order in the same view.</p>
+            <figure className={styles.restaurantProof}>
+              <img
+                src="/projects/la-sicilia/pos-at-the-counter.webp"
+                srcSet="/projects/la-sicilia/pos-at-the-counter-640.webp 640w, /projects/la-sicilia/pos-at-the-counter.webp 1200w"
+                sizes="(max-width: 767px) calc(100vw - 48px), (max-width: 1440px) 56vw, 850px"
+                width={1200}
+                height={1127}
+                alt="La Sicilia’s counter with Malera POS open on a laptop, showing the restaurant floor plan next to the menu and order panel"
+                loading="lazy"
+                decoding="async"
+              />
+              <figcaption>Photographed at La Sicilia. Table B6 is selected on the counter terminal.</figcaption>
+            </figure>
             <figure className={styles.restaurantProof}>
               <a href="/projects/la-sicilia/table-t4-test.webp" aria-label="Open the full La Sicilia test screenshot">
                 <picture>
@@ -135,7 +148,6 @@ export default function WorkArchive() {
               <li>The pizza appears in the draft for that table. Change the quantity there before sending the order.</li>
               <li>Submit the draft. The scenario checks that the saved order contains the item and its quantity, and that the draft is empty.</li>
             </ol>
-            <p>The example uses test data. For a view of the software in a venue, <a className="portfolio-text-link" href="#duo-bar">see the terminal photographed at DUO Bar</a>.</p>
             <a className="portfolio-text-link" href="https://malera.studio/#contact">Discuss your restaurant’s ordering process with Malera Studio</a>
           </div>
         </section>
