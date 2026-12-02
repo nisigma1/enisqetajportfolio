@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 export default function MarketsPage() {
   return (
     <>
-      <main id="main" className="route-page markets-route">
+      <main id="main" tabIndex={-1} className="route-page markets-route">
       <header className="route-hero">
         <p>Markets / Evidence ladder</p>
         <h1>Crypto markets, macro and geopolitics</h1>

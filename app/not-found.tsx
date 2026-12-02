@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <main id="main" className="route-page not-found">
+    <main id="main" tabIndex={-1} className="route-page not-found">
       <p>404 / Wrong turn</p>
       <h1>Nothing lives<br />on this page.</h1>
       <Link className="button button--primary" href="/">Return to the index <ActionMark direction="forward" /></Link>

@@ -265,7 +265,7 @@ test("renders indexed public routes with route-specific canonicals", async () =>
   }
 });
 
-test("companies leads with real studio work and preserves the two-card founder relationship", async () => {
+test("companies explains the studio and keeps client case studies on Work", async () => {
   const worker = await getWorker();
   const response = await worker.fetch(
     new Request("http://localhost/companies", { headers: { accept: "text/html" } }),
@@ -284,12 +284,13 @@ test("companies leads with real studio work and preserves the two-card founder r
   const studioPage = graph.find((node) => node["@type"] === "WebPage");
   assert.equal(studioPage.mainEntity["@id"], studio["@id"]);
   assert.equal(studio.founder["@id"], graph.find((node) => node["@type"] === "Person")["@id"]);
-  assert.match(main, /Online booking\. Offline POS\./);
+  assert.match(main, /Websites, business apps and automation\./);
+  assert.match(main, /How the studio works/);
+  assert.match(main, /Understand the workflow.*Design and build.*Test and launch/);
   assert.match(main, /href="\/contact\?service=digital-project#contact-form"[^>]*>Discuss a project/);
   assert.match(main, /href="#build"[^>]*>Explore services/);
-  assert.equal(main.match(/<img\b/g)?.length, 2, "brand mark and one real project photograph");
+  assert.equal(main.match(/<img\b/g)?.length, 1, "studio brand mark only");
   assert.match(main, /\/images\/education\/malera-studio-logo\.webp/);
-  assert.match(main, /\/projects\/duo-bar\/malera-pos-at-duo-720\.avif/);
   assert.match(html, /What Malera builds/);
   const founder = main.match(/<section id="malera"[\s\S]*?<\/section>/)?.[0];
   assert.ok(founder);
@@ -302,11 +303,8 @@ test("companies leads with real studio work and preserves the two-card founder r
   assert.match(founder, /href="https:\/\/malera\.studio\/"[^>]*>Visit malera\.studio/);
   assert.match(html, /Websites/);
   assert.match(html, /AI and automation/);
-  assert.match(html, /href="\/work"[^>]*>See the case studies/);
-  assert.match(html, /href="\/build"[^>]*>How I build AI products and automations/);
-  assert.match(html, /href="\/work\/barber-brothers"[^>]*>Barber Brothers(?:<!-- -->)? case study/);
-  assert.match(html, /href="\/work\/duo-bar"[^>]*>DUO Bar(?:<!-- -->)? case study/);
-  assert.doesNotMatch(main, /\/projects\/(barber-brothers|hixhame-tina|besiana-photography)\//);
+  assert.match(main, /href="\/work"[^>]*>View selected work/);
+  assert.doesNotMatch(main, /DUO Bar|Barber Brothers|\/projects\//);
 });
 
 test("work keeps all four real project proofs on the dedicated work route", async () => {
@@ -321,15 +319,21 @@ test("work keeps all four real project proofs on the dedicated work route", asyn
   const main = html.match(/<main\b[\s\S]*?<\/main>/)?.[0];
   assert.ok(main);
   for (const [title, slug] of [["Barber Brothers", "barber-brothers"], ["Hixhame Tina", "hixhame-tina"], ["Besiana Photography", "besiana-photography"], ["DUO Bar", "duo-bar"]]) {
-    assert.equal([...main.matchAll(new RegExp(`<h2 id="${slug}-title">${title}<\\/h2>`, "g"))].length, 1, title);
+    assert.equal([...main.matchAll(new RegExp(`<h3 id="${slug}-title">${title}<\\/h3>`, "g"))].length, 1, title);
     assert.equal([...main.matchAll(new RegExp(`href="/work/${slug}"`, "g"))].length, 1, slug);
     assert.match(main, new RegExp(`id="${slug}"`));
   }
   const websites = main.match(/<section[^>]+id="more-websites"[\s\S]*?<\/section>/)?.[0];
   assert.ok(websites, "supplementary websites are separate from the existing case studies");
-  const gallery = main.match(/<ul[^>]+aria-label="Project case studies"[\s\S]*?<\/ul>/)?.[0];
+  const gallery = main.match(/<ul[^>]+aria-label="Website case studies"[\s\S]*?<\/ul>/)?.[0];
   assert.ok(gallery);
-  assert.equal([...gallery.matchAll(/<img\b/g)].length, 4, "one authentic cover per case study");
+  assert.equal([...gallery.matchAll(/<img\b/g)].length, 3, "one authentic cover per website case study");
+  for (const id of ["hospitality", "website-case-studies", "more-websites"]) {
+    assert.ok(main.includes(`href="#${id}"`) && main.includes(`id="${id}"`));
+  }
+  assert.ok(main.indexOf('id="duo-bar"') < main.indexOf('id="la-sicilia"'));
+  assert.ok(main.indexOf('id="la-sicilia"') < main.indexOf('id="website-case-studies"'));
+  assert.ok(main.indexOf('id="website-case-studies"') < main.indexOf('id="more-websites"'));
   const restaurant = main.match(/<section[^>]+id="la-sicilia"[\s\S]*?<\/section>/)?.[0];
   assert.ok(restaurant?.includes("table-t4-test.webp") && restaurant.includes("Desktop test with sample items"));
   assert.match(restaurant, /pos-at-the-counter-640\.webp 640w/);

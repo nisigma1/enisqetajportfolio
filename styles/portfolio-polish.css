@@ -120,7 +120,7 @@
 .home-portfolio-links h2,
 .studio-services h2,
 .studio-inquiry h2,
-.work-entry h2,
+.work-entry :is(h2, h3),
 .contact-conversion .contact-details h2,
 .contact-conversion .contact-form h2,
 .malera-practice__intro h2,

@@ -30,7 +30,7 @@ export default function Home() {
 
   return (
     <>
-      <main id="main" className="portfolio-pixel-host">
+      <main id="main" tabIndex={-1} className="portfolio-pixel-host">
         <PortfolioPixelField />
         <Hero />
         <HomePortfolioLinks />

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function BarberBrothersCover() {
   return (
-    <main id="main" className="bb-cover-route">
+    <main id="main" tabIndex={-1} className="bb-cover-route">
       <BarberBrothersShowcase priority variant="cover" />
     </main>
   );

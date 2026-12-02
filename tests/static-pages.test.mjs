@@ -9,7 +9,7 @@ test('public pages bypass Functions and retain HTML plus client navigation paylo
   for (const match of sitemap.matchAll(/<loc>(.*?)<\/loc>/g)) {
     const route = new URL(match[1]).pathname;
     const html = await readFile(`dist/${route === '/' ? 'index.html' : route.slice(1) + '.html'}`, 'utf8');
-    assert.match(html, /<main\b/);
+    assert.match(html, /<main id="main" tabindex="-1"/, `${route} needs a focusable skip-link target`);
     assert.equal(html.match(/<link rel="canonical" href="([^"]+)"/)?.[1], match[1], route);
     if (route !== '/') await assert.rejects(access(`dist${route}/index.html`), { code: 'ENOENT' });
     assert.match(html, /<\/html>/);

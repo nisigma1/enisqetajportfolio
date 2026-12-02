@@ -4,8 +4,7 @@ import Link from "next/link";
 import { InnerPageStyles } from "@/components/layout/InnerPageStyles";
 import { StructuredData } from "@/components/seo/StructuredData";
 import { Malera } from "@/components/sections/DefinitiveSections";
-import { duoBarProject } from "@/data/duo-bar";
-import { barberProject, identity, malera } from "@/data/site";
+import { identity, malera } from "@/data/site";
 import { baseStructuredData, routeSeo } from "@/lib/seo";
 import styles from "./StudioPage.module.css";
 
@@ -22,27 +21,27 @@ export const metadata: Metadata = {
 const capabilities = [
   {
     name: "Websites and booking",
-    description: "Clients choose a service, barber and time online, in Albanian or English.",
+    description: "Websites that explain what you offer, let customers explore your work and make it easy to book or get in touch.",
     mark: "calendar",
-    project: barberProject,
   },
   {
     name: "Business software",
-    description: "DUO Bar staff take table orders and track stock, even when the internet is down.",
+    description: "Apps that fit how your team works, including point-of-sale systems, dashboards and tools for managing orders and stock.",
     mark: "terminal",
-    project: duoBarProject,
   },
   {
     name: "AI and automation",
-    description: "I build tools and AI agents that sort inquiries or move information between apps.",
+    description: "Workflows and AI tools that sort inquiries, move information between apps or take repetitive steps off your team’s plate.",
     mark: "workflow",
-    project: null,
   },
 ] as const;
 
 const inquiry = "/contact?service=digital-project#contact-form";
-const feature = "/projects/duo-bar/malera-pos-at-duo";
-const featureSizes = "(max-width: 767px) calc(100vw - 2rem), (max-width: 1312px) 48vw, 36rem";
+const process = [
+  ["Understand the workflow", "Start with what your customers or staff need to do."],
+  ["Design and build", "Turn the main task into a website, app or automation."],
+  ["Test and launch", "Check the workflow with the people who will use it."],
+] as const;
 
 function ServiceMark({ mark }: { mark: (typeof capabilities)[number]["mark"] }) {
   return (
@@ -57,7 +56,7 @@ function ServiceMark({ mark }: { mark: (typeof capabilities)[number]["mark"] }) 
 export default function CompaniesPage() {
   return (
     <>
-      <main id="main" className={`inner-page ${styles.page}`}>
+      <main id="main" tabIndex={-1} className={`inner-page ${styles.page}`}>
         <InnerPageStyles />
         <header className={styles.hero}>
           <div className={styles.intro}>
@@ -66,28 +65,22 @@ export default function CompaniesPage() {
               <p className="portfolio-kicker">Independent digital product studio</p>
             </div>
             <h1>Malera Studio</h1>
-            <p className={styles.lede}>Online booking. Offline POS.</p>
-            <p className={styles.summary}><Link className="portfolio-text-link" href="/about">{identity.name}</Link> founded Malera Studio in Kosovo. The studio builds websites, business software and AI automations.</p>
+            <p className={styles.lede}>Websites, business apps and automation.</p>
+            <p className={styles.summary}><Link className="portfolio-text-link" href="/about">{identity.name}</Link> founded Malera Studio in Kosovo. I work with businesses to make it easier for customers to book, for staff to handle orders, and for teams to spend less time on repetitive work.</p>
             <div className={styles.actions}>
               <Link className="button button--primary" href={inquiry}>Discuss a project</Link>
               <a className="portfolio-text-link" href="#build">Explore services</a>
-              <a className="portfolio-text-link" href={malera.url}>Visit the studio website</a>
             </div>
           </div>
 
-          <figure className={styles.feature}>
-            <picture className={styles.featurePhoto}>
-              <source type="image/avif" srcSet={`${feature}-720.avif 720w, ${feature}-1440.avif 1440w`} sizes={featureSizes} />
-              <img src={`${feature}-720.webp`} srcSet={`${feature}-720.webp 720w, ${feature}-1440.webp 1440w`} sizes={featureSizes} width={720} height={520} alt="Malera POS terminal at DUO Bar with a visual floor plan and order panel" fetchPriority="high" decoding="async" />
-            </picture>
-            <figcaption className={styles.featureCaption}>
-              <div>
-                <p className={styles.featureKicker}>Built for DUO Bar</p>
-                <p className={styles.featureName}>Malera POS</p>
-              </div>
-              <Link className="portfolio-text-link" href={`/work/${duoBarProject.slug}`} aria-label="See it in use at DUO Bar">See it in use</Link>
-            </figcaption>
-          </figure>
+          <section className={styles.process} aria-labelledby="studio-process">
+            <h2 id="studio-process">How the studio works</h2>
+            <ol>
+              {process.map(([title, description]) => (
+                <li key={title}><h3>{title}</h3><p>{description}</p></li>
+              ))}
+            </ol>
+          </section>
         </header>
 
         <section id="build" className={styles.services} aria-labelledby="malera-services-title">
@@ -95,19 +88,20 @@ export default function CompaniesPage() {
             <h2 id="malera-services-title">What Malera builds</h2>
           </header>
           <ul className={styles.serviceList}>
-            {capabilities.map(({ name, description, mark, project }) => (
+            {capabilities.map(({ name, description, mark }) => (
               <li className={styles.service} key={name}>
                 <span className={styles.serviceMark}><ServiceMark mark={mark} /></span>
                 <div>
                   <h3>{name}</h3>
                   <p>{description}</p>
-                  {project && <Link className="portfolio-text-link" href={`/work/${project.slug}`}>{project.title} case study</Link>}
                 </div>
               </li>
             ))}
           </ul>
-          <p><Link className="portfolio-text-link" href={routeSeo.build.path}>How I build AI products and automations</Link></p>
-          <Link className="portfolio-text-link" href="/work">See the case studies</Link>
+          <div className={styles.serviceActions}>
+            <Link className="portfolio-text-link" href="/work">View selected work</Link>
+            <a className="portfolio-text-link" href={malera.url}>Visit the studio website</a>
+          </div>
         </section>
 
         <div className={`inner-page inner-page--malera ${styles.founderRelationship}`}>

@@ -53,7 +53,8 @@ try{
   await page.goto(origin,{waitUntil:'networkidle'});
   const main=page.getByRole('main');
   assert.equal(await main.locator('form').count(),0);
-  assert.equal(await main.getByRole('link',{name:'View selected work',exact:true}).getAttribute('href'),'/work');
+  assert.equal(await main.getByRole('link',{name:'See projects and demo',exact:true}).getAttribute('href'),'#selected-projects');
+  assert.equal(await main.getByRole('link',{name:'Browse all case studies',exact:true}).getAttribute('href'),'/work');
   assert.equal(await main.getByRole('link',{name:'Crypto Analysis',exact:true}).getAttribute('href'),'/pricing');
   assert.equal(await main.getByRole('link',{name:'Contact Enis',exact:true}).getAttribute('href'),'/contact');
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));

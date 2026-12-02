@@ -88,7 +88,7 @@ function HixhameCaseStudy() {
 
 function BarberCaseStudy() {
   return (
-    <main id="main" className="route-page case-study">
+    <main id="main" tabIndex={-1} className="route-page case-study">
       <header className="case-study__hero">
         <div>
           <p>Selected work / 01</p>
@@ -164,7 +164,7 @@ function BarberCaseStudy() {
 
 function BesianaCaseStudy() {
   return (
-    <main id="main" className="route-page case-study case-study--besiana">
+    <main id="main" tabIndex={-1} className="route-page case-study case-study--besiana">
       <header className="case-study__hero">
         <div>
           <p>Selected work / 03</p>

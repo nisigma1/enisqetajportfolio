@@ -66,7 +66,7 @@
 
 .summary,
 .inquiry p {
-  max-width: 43ch;
+  max-width: 49ch;
   margin-top: 0.65rem;
   color: var(--text-secondary);
   font-size: clamp(1rem, 1.35vw, 1.15rem);
@@ -80,46 +80,33 @@
   margin-top: clamp(1rem, 2.3vw, 1.75rem);
 }
 
-.feature {
-  --accent: #aec5ff;
-  --focus-ring: #aec5ff;
+.process {
   min-width: 0;
-  border: 1px solid #465a8b;
-  background: #10192e;
-  color: #f1f4fa;
+  padding: clamp(1.1rem, 3vw, 2.3rem);
+  border-block-start: 2px solid var(--accent);
+  background: var(--surface-elevated);
 }
 
-.featurePhoto,
-.featurePhoto img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 18 / 13;
+.page .process h2:not(:where(.founderRelationship *)) {
+  font-size: clamp(1.8rem, 3vw, 2.8rem);
+  margin-block-end: 1rem;
 }
 
-.featureCaption {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.3rem 0.85rem;
-  padding: clamp(0.8rem, 1.8vw, 1.3rem);
-  border-top: 1px solid #465a8b;
+.process ol { padding: 0; list-style: none; counter-reset: studio-step; }
+.process li {
+  position: relative;
+  padding: .85rem 0 .85rem 2rem;
+  border-block-start: 1px solid var(--border);
+  counter-increment: studio-step;
 }
-
-.featureKicker {
-  color: #bbcdf8;
-  font-size: 0.875rem;
-  font-weight: 720;
-  line-height: 1.4;
+.process li::before {
+  position: absolute;
+  inset-inline-start: 0;
+  content: counter(studio-step, decimal-leading-zero);
+  color: var(--text-secondary);
 }
-
-.featureName {
-  margin-top: 0.1rem;
-  font-family: var(--font-editorial);
-  font-size: clamp(1.45rem, 2.5vw, 2.2rem);
-  line-height: 1.05;
-}
+.process h3 { font-weight: 730; }
+.process p { color: var(--text-secondary); margin-block-start: .2rem; }
 
 .services,
 .inquiry {
@@ -175,12 +162,11 @@
   font-size: 1rem;
 }
 
-.service :global(.portfolio-text-link) {
-  margin-top: 0.2rem;
-}
-
-.services > :global(.portfolio-text-link) {
-  margin-top: 0.65rem;
+.serviceActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1.25rem;
+  margin-top: .8rem;
 }
 
 .founderRelationship {

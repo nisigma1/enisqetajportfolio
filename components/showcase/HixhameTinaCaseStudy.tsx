@@ -38,7 +38,7 @@ const features = [
 
 export function HixhameTinaCaseStudy() {
   return (
-    <main id="main" className="route-page hixhame-study">
+    <main id="main" tabIndex={-1} className="route-page hixhame-study">
       <header className="hixhame-study__hero">
         <div>
           <p>Selected work / 02</p>

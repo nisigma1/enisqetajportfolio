@@ -67,13 +67,23 @@ export default function WorkArchive() {
         title="Selected work"
         summary="Websites, online booking systems and point-of-sale software Enis Qetaj worked on for businesses in Kosovo."
       >
-        <ul className={`work-gallery ${styles.gallery}`} aria-label="Project case studies">
+        <nav className={styles.jumpLinks} aria-label="Browse projects by category">
+          <a href="#hospitality">Hospitality software</a>
+          <a href="#website-case-studies">Website case studies</a>
+          <a href="#more-websites">More live websites</a>
+        </nav>
+        <section id="hospitality" className={styles.workGroup} aria-labelledby="hospitality-title">
+          <header className={styles.groupHeading}>
+            <h2 id="hospitality-title">Hospitality software</h2>
+            <p>Two restaurant and bar workflows built with Malera POS.</p>
+          </header>
+          <ul className={`work-gallery ${styles.gallery}`} aria-label="Hospitality case study">
           <li id={duoBarProject.slug} className={styles.featureItem}>
             <article className={`work-entry ${styles.feature}`} aria-labelledby="duo-bar-title">
               <div className={styles.featureInfo}>
-                <p className="portfolio-kicker">Featured case study / Hospitality software</p>
-                <h2 id="duo-bar-title">{duoBarProject.title}</h2>
-                <p className={styles.featureSummary}>In this photo from DUO Bar, table J10 is selected on the floor plan. Its order panel is open on the right. I worked on the DUO Bar application built on Malera POS.</p>
+                <p className="portfolio-kicker">Featured case study</p>
+                <h3 id="duo-bar-title">{duoBarProject.title}</h3>
+                <p className={styles.featureSummary}>An offline point-of-sale app that keeps the floor plan and each table’s order in the same view. The photo shows table J10 with its order panel open.</p>
                 <Link className="button button--primary" href={`/work/${duoBarProject.slug}`}>View DUO Bar case study</Link>
               </div>
               <picture className={styles.cover}>
@@ -91,37 +101,12 @@ export default function WorkArchive() {
               </picture>
             </article>
           </li>
-          {projects.map(({ project, category, summary, image }) => (
-            <li key={project.slug} id={project.slug}>
-              <article className="work-entry" aria-labelledby={`${project.slug}-title`}>
-                <picture className="work-entry__image">
-                  {image.avif && <source type="image/avif" srcSet={image.avif} />}
-                  <img
-                    src={image.src}
-                    srcSet={image.srcSet}
-                    sizes={image.srcSet ? "(max-width: 639px) calc(100vw - 2rem), (max-width: 959px) 46vw, (max-width: 1792px) 31vw, 34rem" : undefined}
-                    width={image.width}
-                    height={image.height}
-                    alt={image.alt}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </picture>
-                <div className="work-entry__copy">
-                  <p className="portfolio-kicker">{category}</p>
-                  <h2 id={`${project.slug}-title`}>{project.title}</h2>
-                  <p>{summary}</p>
-                  <Link className="portfolio-text-link" href={`/work/${project.slug}`} aria-label={`View case study: ${project.title}`}>View case study</Link>
-                </div>
-              </article>
-            </li>
-          ))}
-        </ul>
+          </ul>
         <section id="la-sicilia" className={styles.restaurant} aria-labelledby="la-sicilia-title">
           <header className={styles.restaurantIntro}>
             <div>
               <p className="portfolio-kicker">Restaurant automation / Malera POS</p>
-              <h2 id="la-sicilia-title">La Sicilia</h2>
+              <h3 id="la-sicilia-title">La Sicilia</h3>
             </div>
             <p>I built the restaurant edition of Malera POS so staff can pick a table, add items from the menu and send the order without leaving the floor plan.</p>
           </header>
@@ -152,6 +137,40 @@ export default function WorkArchive() {
             <li><strong>Send the draft</strong><span>The items are saved to that table’s order.</span></li>
           </ol>
           <a className="portfolio-text-link" href="https://malera.studio/#contact">Discuss your restaurant’s ordering process with Malera Studio</a>
+        </section>
+        </section>
+        <section id="website-case-studies" className={styles.workGroup} aria-labelledby="website-case-studies-title">
+          <header className={styles.groupHeading}>
+            <h2 id="website-case-studies-title">Website case studies</h2>
+            <p>How each website helps visitors book, explore or get in touch.</p>
+          </header>
+          <ul className={`work-gallery ${styles.gallery}`} aria-label="Website case studies">
+          {projects.map(({ project, category, summary, image }) => (
+            <li key={project.slug} id={project.slug}>
+              <article className="work-entry" aria-labelledby={`${project.slug}-title`}>
+                <picture className="work-entry__image">
+                  {image.avif && <source type="image/avif" srcSet={image.avif} />}
+                  <img
+                    src={image.src}
+                    srcSet={image.srcSet}
+                    sizes={image.srcSet ? "(max-width: 639px) calc(100vw - 2rem), (max-width: 959px) 46vw, (max-width: 1792px) 31vw, 34rem" : undefined}
+                    width={image.width}
+                    height={image.height}
+                    alt={image.alt}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </picture>
+                <div className="work-entry__copy">
+                  <p className="portfolio-kicker">{category}</p>
+                  <h3 id={`${project.slug}-title`}>{project.title}</h3>
+                  <p>{summary}</p>
+                  <Link className="portfolio-text-link" href={`/work/${project.slug}`} aria-label={`View case study: ${project.title}`}>View case study</Link>
+                </div>
+              </article>
+            </li>
+          ))}
+          </ul>
         </section>
         <LiveProjects />
       </InnerPageShell>

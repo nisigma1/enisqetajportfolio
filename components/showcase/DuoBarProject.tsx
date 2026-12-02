@@ -42,7 +42,7 @@ const detailSizes = "(max-width: 767px) calc(100vw - 2rem), (max-width: 1792px) 
 
 export function DuoBarCaseStudy() {
   return (
-    <main id="main" className="route-page case-study">
+    <main id="main" tabIndex={-1} className="route-page case-study">
       <header className={styles.masthead}>
         <div>
           <p className="portfolio-kicker">Selected work / Malera POS</p>

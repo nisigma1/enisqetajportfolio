@@ -29,7 +29,7 @@ export default function NisigmaOnChainPage() {
 
   return (
     <>
-      <main id="main" className="route-page research-route">
+      <main id="main" tabIndex={-1} className="route-page research-route">
         <header className="route-hero">
           <p>Dashboard case study</p>
           <h1>{nisigmaOnChain.name}</h1>

@@ -21,7 +21,7 @@ export function InnerPageShell({
   children,
 }: InnerPageShellProps) {
   return (
-    <main id="main" className={`inner-page inner-page--${variant}`}>
+    <main id="main" tabIndex={-1} className={`inner-page inner-page--${variant}`}>
       <InnerPageStyles />
       <header className="inner-masthead">
         {mastheadDecoration}

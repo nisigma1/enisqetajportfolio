@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 export default function BuildPage() {
   return (
     <>
-      <main id="main" className="route-page build-route">
+      <main id="main" tabIndex={-1} className="route-page build-route">
       <header className="route-hero">
         <p>Build / Digital products</p>
         <h1>AI products, websites and automation</h1>

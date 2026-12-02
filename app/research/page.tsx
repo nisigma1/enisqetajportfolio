@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 export default function ResearchPage() {
   return (
     <>
-      <main id="main" className="route-page research-route">
+      <main id="main" tabIndex={-1} className="route-page research-route">
       <header className="route-hero">
         <p>Research practice / Enis Qetaj</p>
         <h1>Research by Enis Qetaj</h1>

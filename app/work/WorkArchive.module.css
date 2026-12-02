@@ -2,6 +2,35 @@
   row-gap: clamp(2rem, 4vw, 4.5rem);
 }
 
+.jumpLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem 1.35rem;
+  margin-block: 0 clamp(2rem, 5vw, 4.25rem);
+  padding-block: .4rem;
+  border-block: 1px solid var(--border);
+}
+
+.jumpLinks a {
+  display: inline-flex;
+  min-block-size: 2.75rem;
+  align-items: center;
+  font-weight: 680;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+
+.workGroup + .workGroup { margin-block-start: clamp(3.75rem, 7vw, 7rem); }
+.groupHeading { margin-block-end: clamp(1.25rem, 3vw, 2.25rem); }
+.groupHeading h2 {
+  font-family: var(--font-editorial);
+  font-size: clamp(2.35rem, 4.8vw, 4.6rem);
+  line-height: 1.02;
+  font-weight: 520;
+  letter-spacing: -.04em;
+}
+.groupHeading p { margin-block-start: .5rem; color: var(--text-secondary); }
+
 .featureItem {
   grid-column: 1 / -1;
 }
@@ -26,7 +55,7 @@
   margin-block-end: 1.5rem;
 }
 
-.restaurantIntro h2 {
+.restaurantIntro h3 {
   margin-block-start: .35rem;
   font-family: var(--font-editorial);
   font-size: clamp(2.7rem, 6vw, 5rem);
@@ -127,7 +156,7 @@
   padding: clamp(1rem, 3vw, 3.5rem);
 }
 
-.featureInfo h2 {
+.featureInfo h3 {
   margin-block-start: 0.12em;
   font-size: clamp(2.85rem, 5.7vw, 6rem);
   line-height: 0.96;

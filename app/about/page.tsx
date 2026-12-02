@@ -33,7 +33,7 @@ export default function AboutPage() {
 
   return (
     <>
-      <main id="main" className="route-page about-route">
+      <main id="main" tabIndex={-1} className="route-page about-route">
         <header className={styles.intro}>
           <h1>Enis Qetaj</h1>
           <p>Enis Qetaj, known online as Nisigma (<a href={identity.social.find((profile) => profile.label === "X")?.href}>@N1sigma</a>), builds websites, applications and AI automations at <a href={malera.url}>Malera Studio</a>, which he founded in Kosovo. He created <Link href={nisigmaOnChain.path}>Nisigma OnChain</Link> on CryptoQuant to study how capital moves through crypto markets.</p>
