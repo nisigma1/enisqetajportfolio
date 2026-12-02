@@ -104,6 +104,16 @@ export const additionalWebsites = [
     alt: "Albion Selmanaj’s portrait in his dark green finance portfolio",
     mobile: { width: 390, height: 440 },
   },
+  {
+    slug: "alvento",
+    name: "ALVENTO",
+    type: "Website for a façade specialist",
+    description: "A website that explains ALVENTO’s ventilated façade services, from material supply to certification and installation, with an architectural reference gallery.",
+    url: "https://alvento.net/",
+    domain: "alvento.net",
+    alt: "ALVENTO homepage with the Ventilated façades headline, View projects button and an architectural reference at dusk",
+    mobile: { width: 780, height: 1280 },
+  },
 ] as const;
 
 export const cryptoEducation = {

@@ -10,7 +10,7 @@ export function LiveProjects() {
           <p className="portfolio-kicker">More work</p>
           <h2 id="live-projects-title">Websites in use</h2>
         </div>
-        <p>An artist’s gallery, a secondhand shop, and two personal portfolios.</p>
+        <p>Websites for a façade specialist, an artist, a secondhand shop and two personal portfolios.</p>
       </header>
       <ul className={styles.projects} role="list">
         {additionalWebsites.map((project) => (
