@@ -6,18 +6,91 @@
   grid-column: 1 / -1;
 }
 
-.restaurantProof {
-  margin: 1rem 0;
+.restaurant {
+  margin-block-start: clamp(3.5rem, 7vw, 7rem);
+  padding-block-start: clamp(1.4rem, 3vw, 2.5rem);
+  border-block-start: 1px solid var(--border-strong);
+  scroll-margin-block-start: 6rem;
 }
 
+.restaurantIntro,
+.restaurantMedia,
+.restaurantSteps {
+  display: grid;
+  gap: 1rem clamp(1rem, 2vw, 2rem);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.restaurantIntro {
+  align-items: end;
+  margin-block-end: 1.5rem;
+}
+
+.restaurantIntro h2 {
+  margin-block-start: .35rem;
+  font-family: var(--font-editorial);
+  font-size: clamp(2.7rem, 6vw, 5rem);
+  font-weight: 520;
+  line-height: .98;
+  letter-spacing: -.043em;
+}
+
+.restaurantIntro > p { max-width: 52ch; color: var(--text-secondary); }
+.restaurantProof { margin: 0; min-width: 0; }
+.restaurantProof > a { display: block; }
 .restaurantProof img {
   display: block;
-  max-width: 100%;
+  width: 100%;
   height: auto;
 }
 
+.restaurantProof:nth-child(2) img {
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: center 92%;
+}
+
+.restaurantProof figcaption,
+.restaurantSteps li { display: grid; gap: .25rem; }
 .restaurantProof figcaption {
-  margin-top: .5rem;
+  margin-block-start: .55rem;
+  font-size: .9375rem;
+}
+
+.restaurantProof figcaption span,
+.restaurantSteps span { color: var(--text-secondary); }
+
+.restaurantSteps {
+  padding: 0;
+  margin: 1.5rem 0 1.15rem;
+  list-style: none;
+  counter-reset: restaurant-step;
+}
+
+.restaurantSteps li {
+  position: relative;
+  counter-increment: restaurant-step;
+  padding: .75rem 0 .25rem 2.25rem;
+  border-block-start: 1px solid var(--border);
+}
+
+.restaurantSteps li::before {
+  position: absolute;
+  inset-block-start: .75rem;
+  inset-inline-start: 0;
+  content: counter(restaurant-step, decimal-leading-zero);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 760px) {
+  .restaurantIntro { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .restaurantMedia { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .restaurantProof:nth-child(2) img {
+    aspect-ratio: 960 / 1012;
+    object-position: left bottom;
+  }
+  .restaurantSteps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 .feature:global(.work-entry) {

@@ -107,11 +107,11 @@ export const additionalWebsites = [
   {
     slug: "alvento",
     name: "ALVENTO",
-    type: "Website for a façade specialist",
-    description: "A website that explains ALVENTO’s ventilated façade services, from material supply to certification and installation, with an architectural reference gallery.",
+    type: "Façade specialist website",
+    description: "I built ALVENTO’s site to explain its ventilated façade services and give visitors a direct route to an architectural reference gallery.",
     url: "https://alvento.net/",
     domain: "alvento.net",
-    alt: "ALVENTO homepage with the Ventilated façades headline, View projects button and an architectural reference at dusk",
+    alt: "ALVENTO’s Ventilated façades homepage section with a View projects button and an architectural reference at dusk",
     mobile: { width: 780, height: 1280 },
   },
 ] as const;

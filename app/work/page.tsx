@@ -117,10 +117,21 @@ export default function WorkArchive() {
             </li>
           ))}
         </ul>
-        <section id="la-sicilia" className="case-study__chapter" aria-labelledby="la-sicilia-title">
-          <div><h2 id="la-sicilia-title">From pizza menu to table order in La Sicilia’s POS</h2></div>
-          <div>
-            <p>I built a restaurant edition of Malera POS for La Sicilia. The floor plan and menu sit side by side, so staff can select a table and build its order in the same view.</p>
+        <section id="la-sicilia" className={styles.restaurant} aria-labelledby="la-sicilia-title">
+          <header className={styles.restaurantIntro}>
+            <div>
+              <p className="portfolio-kicker">Restaurant automation / Malera POS</p>
+              <h2 id="la-sicilia-title">La Sicilia</h2>
+            </div>
+            <p>I built the restaurant edition of Malera POS so staff can pick a table, add items from the menu and send the order without leaving the floor plan.</p>
+          </header>
+          <div className={styles.restaurantMedia}>
+            <figure className={styles.restaurantProof}>
+              <a href="/projects/la-sicilia/table-t4-test.webp" aria-label="Open the full La Sicilia test screenshot">
+                <img src="/projects/la-sicilia/table-t4-test.webp" width={1920} height={1012} alt="La Sicilia test screen with table T4 selected, Margherita on the menu and items in the order draft" loading="lazy" decoding="async" />
+              </a>
+              <figcaption><strong>From menu to order</strong><span>Desktop test with sample items. Open the image to see the full floor plan.</span></figcaption>
+            </figure>
             <figure className={styles.restaurantProof}>
               <img
                 src="/projects/la-sicilia/pos-at-the-counter.webp"
@@ -132,24 +143,15 @@ export default function WorkArchive() {
                 loading="lazy"
                 decoding="async"
               />
-              <figcaption>Photographed at La Sicilia. Table B6 is selected on the counter terminal.</figcaption>
+              <figcaption><strong>At the restaurant</strong><span>Photographed at La Sicilia with table B6 selected.</span></figcaption>
             </figure>
-            <figure className={styles.restaurantProof}>
-              <a href="/projects/la-sicilia/table-t4-test.webp" aria-label="Open the full La Sicilia test screenshot">
-                <picture>
-                  <source media="(max-width: 639px)" srcSet="/projects/la-sicilia/table-t4-test-detail.webp" width={522} height={916} />
-                  <img src="/projects/la-sicilia/table-t4-test.webp" width={1920} height={1012} alt="La Sicilia test screen with table T4 selected, Margherita on the menu and items in the order draft" loading="lazy" decoding="async" />
-                </picture>
-              </a>
-              <figcaption>Desktop test with sample items. The menu is above “Drafti i porosisë”, the list of items waiting to be sent. Open the image to see the full floor plan.</figcaption>
-            </figure>
-            <ol>
-              <li>Select a table, open the pizza category and choose Margherita.</li>
-              <li>The pizza appears in the draft for that table. Change the quantity there before sending the order.</li>
-              <li>Submit the draft. The scenario checks that the saved order contains the item and its quantity, and that the draft is empty.</li>
-            </ol>
-            <a className="portfolio-text-link" href="https://malera.studio/#contact">Discuss your restaurant’s ordering process with Malera Studio</a>
           </div>
+          <ol className={styles.restaurantSteps}>
+            <li><strong>Pick a table</strong><span>Open its menu from the floor plan.</span></li>
+            <li><strong>Build the order</strong><span>Add items and adjust quantities in the draft.</span></li>
+            <li><strong>Send the draft</strong><span>The items are saved to that table’s order.</span></li>
+          </ol>
+          <a className="portfolio-text-link" href="https://malera.studio/#contact">Discuss your restaurant’s ordering process with Malera Studio</a>
         </section>
         <LiveProjects />
       </InnerPageShell>

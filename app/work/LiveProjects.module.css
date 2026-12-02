@@ -77,6 +77,23 @@
 .preview { min-width: 0; }
 .preview img { width: 100%; height: auto; }
 
+.project[data-project="alvento"] {
+  scroll-margin-block-start: 6rem;
+}
+
+.project[data-project="alvento"] .preview {
+  display: block;
+  overflow: hidden;
+  background: #f6f6f3;
+}
+
+.project[data-project="alvento"] .preview img {
+  display: block;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: center 89%;
+}
+
 @media (min-width: 768px) {
   .intro { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
   .intro > p { justify-self: end; }
@@ -93,6 +110,18 @@
   .projects > li:nth-child(even) .project {
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.84fr);
     grid-template-areas: "preview copy";
+  }
+
+  .project[data-project="alvento"] {
+    grid-template-columns: minmax(11rem, .62fr) minmax(0, 1.6fr);
+    gap: clamp(1.75rem, 4vw, 4.5rem);
+  }
+
+  .project[data-project="alvento"] .preview img {
+    width: 101.2%;
+    max-width: none;
+    aspect-ratio: 12 / 5;
+    object-position: center bottom;
   }
 }
 

@@ -15,7 +15,7 @@ export function LiveProjects() {
       <ul className={styles.projects} role="list">
         {additionalWebsites.map((project) => (
           <li key={project.slug}>
-            <article className={styles.project} data-project={project.slug} aria-labelledby={`${project.slug}-title`}>
+            <article id={project.slug === "alvento" ? "alvento" : undefined} className={styles.project} data-project={project.slug} aria-labelledby={`${project.slug}-title`}>
               <div className={styles.copy}>
                 <p className="portfolio-kicker">{project.type}</p>
                 <h3 id={`${project.slug}-title`}>{project.name}</h3>
