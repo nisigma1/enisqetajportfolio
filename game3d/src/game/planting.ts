@@ -149,7 +149,8 @@ export function createPlanting(group: T.Group) {
       if (site.bush) crown.scale.setScalar(site.s)
       else scaleTree(site, crown.scale)
       const nearCanal = !site.bush && Math.abs(site.z + 6) < 4.5
-      crown.renderOrder = -2
+      // Draw alpha-tested leaves after solid street surfaces have filled depth.
+      crown.renderOrder = 10
       crown.castShadow = true
       crown.receiveShadow = true
       // Sunlight on stationary leaves is independent of the visitor's camera LOD.

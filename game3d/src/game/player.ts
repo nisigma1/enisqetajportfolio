@@ -11,8 +11,8 @@ import { FingerPose } from './finger-pose'
 const names = ['Idle', 'Walk', 'Run', 'Takeoff', 'Fall', 'Land'] as const
 type ActionName = (typeof names)[number]
 type Actions = Record<ActionName, T.AnimationAction>
-const url = '/avatar/district-explorer.glb?v=nape'
-const compactURL = '/avatar/district-explorer-mobile.glb?v=nape'
+const url = '/avatar/district-explorer.glb?v=enis'
+const compactURL = '/avatar/district-explorer-mobile.glb?v=enis'
 let template: GLTF | undefined
 let loading: Promise<void> | undefined
 let instances = 0
@@ -136,17 +136,17 @@ export class Player {
               if (!(material instanceof T.MeshStandardMaterial)) continue
               lightAvatar(material)
               material.metalness = 0
-              if (material.name.startsWith('Freskim |')) {
+              if (material.name.startsWith('Enis |')) {
                 material.envMapIntensity = .72
                 material.roughness = .86
                 material.normalScale.setScalar(.58)
               } else if (material.name.startsWith('Short crop |')) {
-                material.color.setRGB(.91, .86, .78)
+                material.color.setRGB(.97, .94, .88)
                 material.envMapIntensity = .57
                 material.roughness = .87
               } else {
                 material.envMapIntensity = .72
-                material.normalScale.setScalar(.82)
+                material.normalScale.setScalar(.30)
               }
             }
           })

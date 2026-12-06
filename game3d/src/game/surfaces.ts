@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { blockTextureURL, readBlocks } from './block-textures'
-import { specializeSurface } from './surface-light'
+import { specializeSurface, surfaceReflectionBasis } from './surface-light'
 
 export type SurfaceKind =
   | 'paving'
@@ -244,7 +244,9 @@ export function surfaceMaterial(
   // Each instanced primitive's local dimensions are recovered before UV authoring.
   // This keeps saw marks along a bench slat, even when the whole bench is rotated.
   material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = specializeSurface(shader.fragmentShader, material.metalness === 0)
+    const useSceneBasis = kind !== 'glass'
+    shader.uniforms.surfaceReflectionBasis = surfaceReflectionBasis
+    shader.fragmentShader = specializeSurface(shader.fragmentShader, material.metalness === 0, useSceneBasis)
     shader.uniforms.metricUVScale = { value: 1 / metres[kind] }
     shader.vertexShader = 'uniform float metricUVScale;\n' + shader.vertexShader
     if (packedRoughness.has(kind)) {
@@ -319,7 +321,7 @@ export function surfaceMaterial(
   material.customProgramCacheKey = () => (kind === 'paving' ? 'paving' :
     kind === 'plaster' ? 'continuous-plaster' : kind === 'wood' ? 'directional-wood' :
       packedRoughness.has(kind) ? 'packed-surface' : 'district-surface') +
-    (material.metalness === 0 ? '/dielectric' : '/mixed')
+    (material.metalness === 0 ? '/dielectric' : '/mixed') + (kind === 'glass' ? '/local-reflection' : '/scene-reflection')
   materials.set(material, kind)
   // The owner awaits setSurfaceQuality after construction, before gameplay starts.
   if (residents.size) void apply(kind, level, revision).catch(() => {})

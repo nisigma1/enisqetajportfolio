@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { displayFace, textFace } from '../type'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { MeshGroup } from './baked-mesh'
 import type { Obstacle } from './level'
 import { cutBlock } from './street-model'
@@ -156,7 +156,10 @@ export class VenueKit {
     mesh.applyMatrix4(
       new T.Matrix4().compose(origin.set(...pos), rotation, unit.set(...scale)),
     )
-    if (finish !== 'lamp' && finish !== 'paint') metreUV(mesh, finish)
+    if (finish !== 'lamp' && finish !== 'paint') {
+      metreUV(mesh, finish)
+      if (finish !== 'glass') this.surfaceTangents(mesh)
+    }
     const col = new T.Color(c)
     const colors = new Float32Array(mesh.attributes.position.count * 3)
     for (let i = 0; i < colors.length; i += 3) {
@@ -166,6 +169,36 @@ export class VenueKit {
     }
     mesh.setAttribute('color', new T.BufferAttribute(colors, 3))
     this.batch(this.mats[finish], mesh)
+  }
+  // The authored UVs are planar on each triangle. Use their tangent basis
+  // directly so the fragment shader does not reconstruct it for every pixel.
+  private surfaceTangents(mesh: T.BufferGeometry) {
+    const {position, normal, uv} = mesh.attributes
+    const tangents = new Float32Array(position.count * 4)
+    const p0 = new T.Vector3(), e1 = new T.Vector3(), e2 = new T.Vector3()
+    const n = new T.Vector3(), s = new T.Vector3(), t = new T.Vector3()
+    const basis = new T.Vector3(), cross = new T.Vector3()
+    for (let i = 0; i < position.count; i += 3) {
+      p0.fromBufferAttribute(position, i)
+      e1.fromBufferAttribute(position, i + 1).sub(p0)
+      e2.fromBufferAttribute(position, i + 2).sub(p0)
+      const du1 = uv.getX(i + 1) - uv.getX(i), dv1 = uv.getY(i + 1) - uv.getY(i)
+      const du2 = uv.getX(i + 2) - uv.getX(i), dv2 = uv.getY(i + 2) - uv.getY(i)
+      const sign = du1 * dv2 - du2 * dv1 < 0 ? -1 : 1
+      s.copy(e1).multiplyScalar(dv2).addScaledVector(e2, -dv1).multiplyScalar(sign)
+      t.copy(e2).multiplyScalar(du1).addScaledVector(e1, -du2).multiplyScalar(sign)
+      for (let j = i; j < i + 3; j++) {
+        n.fromBufferAttribute(normal, j).normalize()
+        basis.copy(s).addScaledVector(n, -n.dot(s))
+        if (basis.lengthSq() < 1e-12) {
+          basis.set(Math.abs(n.x) < .9 ? 1 : 0, Math.abs(n.x) < .9 ? 0 : 1, 0)
+          basis.addScaledVector(n, -n.dot(basis))
+        }
+        basis.normalize()
+        tangents.set([basis.x, basis.y, basis.z, cross.crossVectors(n, basis).dot(t) < 0 ? -1 : 1], j * 4)
+      }
+    }
+    mesh.setAttribute('tangent', new T.BufferAttribute(tangents, 4))
   }
   private batch(m: T.Material, g: T.BufferGeometry) {
     let batch = this.geometries.get(m)
@@ -737,7 +770,13 @@ export class VenueKit {
     for (const [mat, batch] of this.geometries) {
       const joined = mergeGeometries(batch)
       if (!joined) throw new Error('Incompatible venue geometry')
-      add(mat, joined)
+      // Reuse fully identical corners in large static room batches. UV, color,
+      // normal and tangent all participate in the key, preserving finish seams.
+      if (!joined.index && joined.attributes.position.count >= 384) {
+        const indexed = mergeVertices(joined, 1e-7)
+        add(mat, indexed)
+        joined.dispose()
+      } else add(mat, joined)
       batch.forEach((geo) => geo.dispose())
     }
     this.geometries.clear()

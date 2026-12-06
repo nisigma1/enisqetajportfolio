@@ -43,7 +43,7 @@ function archPane(k: VenueKit, x: number, z: number, w: number, low: number, hig
 
 function windowBay(k: VenueKit, bay: Bay, face: number, storey: number, style: Architecture) {
   const { centre: x, windowWidth: width, bottom: low, top: high } = bay
-  const jamb = (bay.span - width) / 2 + .004, h = high - low
+  const jamb = (bay.span - width) / 2, h = high - low
   for (const side of [-1, 1])
     k.box(x+side*(width+jamb)/2,storey/2,face-.108,jamb,storey,.253,style.wall,flat,style.surface)
   k.box(x,low/2,face-.108,width,low,.253,style.panel,flat,style.surface)

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { buildingByHouse } from './exhibits'
 import { architecture, displayBays, storeyHeight } from './project-architecture'
-import { districtHouses, houseColumns, houseDoor, houseDoorWidth } from './houses'
+import { districtHouses, houseColumns, houseDoor, houseDoorWidth, houseSideWindow } from './houses'
 
 export const residentialLayer = (index: number) => 5 + index
 
@@ -35,7 +35,18 @@ const entrances = districtHouses.map(([x, z, width, depth, height, yaw], index) 
       }
       return glass
     }) : []
-  return { x, z, c, s, front, halfWidth: width / 2, ceiling: base+storey, layer: residentialLayer(index), doorway, glazing }
+  const sideWindow = houseSideWindow(depth, storey)
+  const sideGlazing = [-1,1].flatMap(side=>[-sideWindow.bay/2,sideWindow.bay/2].map(centre=>{
+    const bounds = new T.Box3()
+    const u = side*width/2
+    for (const offset of [-.3,.3]) for (const v of [centre-sideWindow.width/2,centre+sideWindow.width/2]) {
+      const px=x+c*(u+offset)+s*v, pz=z-s*(u+offset)+c*v
+      bounds.expandByPoint(new T.Vector3(px,base+sideWindow.sill,pz))
+      bounds.expandByPoint(new T.Vector3(px,base+sideWindow.sill+sideWindow.height,pz))
+    }
+    return {side,bounds}
+  }))
+  return { x, z, c, s, front, halfWidth: width / 2, ceiling: base+storey, layer: residentialLayer(index), doorway, glazing, sideGlazing }
 })
 const interiorMask = entrances.reduce((mask, entry) => mask | (1 << entry.layer), 0)
 
@@ -60,7 +71,11 @@ export class HouseVisibility {
       // Only nearby shop windows reveal a room, so distant storefronts do not submit their furniture.
       const throughGlass = canSeeFront && localDepth-entry.front < 8 &&
         entry.glazing.some(window=>this.frustum.intersectsBox(window))
-      if (inside || throughGlass || (canSeeFront && this.frustum.intersectsBox(entry.doorway))) {
+      const throughSide = Math.abs(localDepth) <= entry.front + 2 &&
+        entry.sideGlazing.some(({side,bounds})=>
+          side*localSide >= entry.halfWidth-.29 && side*localSide < entry.halfWidth+4 &&
+          this.frustum.intersectsBox(bounds))
+      if (inside || throughGlass || throughSide || (canSeeFront && this.frustum.intersectsBox(entry.doorway))) {
         camera.layers.enable(entry.layer)
       }
     }

@@ -1,4 +1,4 @@
-import { ShaderChunk } from 'three'
+import { Matrix3, Matrix4, ShaderChunk, type Camera, type Scene, type CubeTexture } from 'three'
 
 // The pinned renderer uses a five-point Vogel disc with a per-pixel rotation.
 // Keep the same disk and linear comparison sampler. Anchor the four quarter
@@ -35,9 +35,30 @@ const environment = ShaderChunk.envmap_physical_pars_fragment
   .replace('normalize( mix( reflectVec, normal, pow4( roughness ) ) )', 'mix( reflectVec, normal, pow4( roughness ) )')
   .replace('transformDirectionByInverseViewMatrix( reflectVec, viewMatrix )', '(vec4(reflectVec, 0.0) * viewMatrix).xyz')
 
-export function specializeSurface(fragment: string, dielectric: boolean) {
+
+const reflectionYaw = new Matrix4()
+const inverseViewBasis = new Matrix3()
+const cubeFlip = new Matrix3().set(-1,0,0,0,1,0,0,0,1)
+export const surfaceReflectionBasis = {value:new Matrix3()}
+
+export function setSurfaceReflectionBasis(scene: Scene, camera: Camera) {
+  const basis = surfaceReflectionBasis.value
+  basis.setFromMatrix4(reflectionYaw.makeRotationFromEuler(scene.environmentRotation)).transpose()
+  const environment = scene.environment as CubeTexture|null
+  if (environment?.isCubeTexture && !environment.isRenderTargetTexture) basis.premultiply(cubeFlip)
+  basis.multiply(inverseViewBasis.setFromMatrix4(camera.matrixWorld))
+}
+
+const sceneEnvironment = environment
+  .replace('#ifdef USE_ENVMAP', '#ifdef USE_ENVMAP\nuniform mat3 surfaceReflectionBasis;')
+  .replace('vec3 worldNormal = (vec4(normal, 0.0) * viewMatrix).xyz;', '')
+  .replace('envMapRotation * worldNormal', 'surfaceReflectionBasis * normal')
+  .replace('reflectVec = (vec4(reflectVec, 0.0) * viewMatrix).xyz;', '')
+  .replace('envMapRotation * reflectVec', 'surfaceReflectionBasis * reflectVec')
+
+export function specializeSurface(fragment: string, dielectric: boolean, useSceneBasis = false) {
   const shaded = fragment
-    .replace('#include <envmap_physical_pars_fragment>', environment)
+    .replace('#include <envmap_physical_pars_fragment>', useSceneBasis ? sceneEnvironment : environment)
     .replace('#include <lights_fragment_begin>', directional)
     .replace('#include <shadowmap_pars_fragment>', pcf)
   // Stone, plaster, wood, paving and bark have zero metalness in every preset.

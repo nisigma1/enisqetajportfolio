@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { SunShadowCache } from './shadow-cache'
 import { HouseVisibility } from './house-visibility'
+import { setSurfaceReflectionBasis } from './surface-light'
 import { Graphics, readGraphics, type GraphicsPreferences } from './graphics'
 import { districtMeshURL, loadDistrictMeshes } from './baked-mesh'
 import { aerialGroundLayer, createWorld } from './world'
@@ -532,6 +533,7 @@ export async function startGame(
   function drawView(c: T.Camera) {
     renderer.info.reset()
     interiors.prepare(c)
+    setSurfaceReflectionBasis(scene,c)
     shadows?.beforeRender()
     renderer.render(scene, c)
     // Each camera clears depth on its next frame. Only color is presented.

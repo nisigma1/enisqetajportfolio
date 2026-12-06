@@ -177,8 +177,8 @@ export class Masonry {
       const cells = new Map<string, typeof data>()
       for (const item of data) {
         const { elements } = item.matrix
-        const key = data.length < 360 || finish === 'glass' ? '' :
-          Math.floor(elements[12] / 18) + ':' + Math.floor(elements[14] / 18)
+        const key = data.length < 112 || finish === 'glass' ? '' :
+          Math.floor(elements[12] / 16) + ':' + Math.floor(elements[14] / 16)
         let cell = cells.get(key)
         if (!cell) cells.set(key, cell = [])
         cell.push(item)

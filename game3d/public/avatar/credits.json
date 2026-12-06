@@ -1,5 +1,5 @@
 {
-  "title": "Freskim Qetaj — ORIGIN, district avatar",
+  "title": "Enis Qetaj — district avatar",
   "runtime": "district-explorer.glb",
   "sourceBody": {
     "title": "Rigged male camper in plaid flannel shirt (Meshy)",
@@ -10,9 +10,9 @@
     "scope": "Original body, skeleton, original material and source walk and run"
   },
   "adaptation": {
-    "reference": "Two portrait photographs supplied by the user for this portfolio",
-    "likeness": "A fitted three-dimensional head and photographic atlas carry the subject's eye color, brows, lips, beard and visible ear. The portrait has subdivided geometry, a 4096-pixel-wide color map and authored skin surface detail. The unseen back of the head and opposite ear are artistic reconstructions.",
-    "wardrobe": "Original fitted ORIGIN running layer, tights and low-top training shoes",
+    "reference": "Full-length reference photograph supplied for this portfolio",
+    "likeness": "A front photo supplies skin and facial detail. The glasses are separate rigged geometry and the side and back are reconstructed.",
+    "wardrobe": "Black cotton T-shirt, charcoal denim and dark low-top sneakers, derived from the supplied styling reference",
     "animation": "Calibrated walk and run, with authored idle, takeoff, fall and landing. Each finger has separate base and tip joints for the introduction and gameplay.",
     "rights": "The source body's CC0 dedication applies to the source asset. The portrait and reference-derived likeness are used for this portfolio."
   },
