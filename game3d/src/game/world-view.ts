@@ -313,7 +313,7 @@ export class WorldView {
             place.roof.x,
             place.roof.z,
             place.venue.y +
-              (place.venue.id === 'gallery-court' ? 2.6 : 3.4),
+              place.venue.height,
           ),
           ring: arrivalCircle.map((q) =>
             project(x + q.x, z + q.z, groundAt(x, z) + 0.065),

@@ -123,7 +123,7 @@ input:focus-visible {
 }
 #stage[data-renderer='fallback'],
 #stage[data-renderer='lost'] {
-  background: #29374d url('/media/district-poster.webp?v=project-district') center/cover no-repeat;
+  background: #29374d url('/media/district-poster.webp?v=project-houses') center/cover no-repeat;
   cursor: default;
 }
 #stage[data-renderer='lost'] canvas {
@@ -1082,7 +1082,7 @@ body.unavailable .minimap {
   display: none;
 }
 #stage[data-renderer='loading'] {
-  background: #29374d url('/media/district-poster.webp?v=project-district') center/cover no-repeat;
+  background: #29374d url('/media/district-poster.webp?v=project-houses') center/cover no-repeat;
 }
 #stage[data-renderer='loading']:not([data-first-view]) canvas {
   visibility: hidden;

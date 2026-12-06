@@ -416,7 +416,9 @@ export async function startGame(
     input.pause(paused || lost)
     if (!starting) events.loading('')
     if (!movePlayer) return true
-    physics.warp(spawn ?? v?.spawn ?? home)
+    const arrival = spawn ?? v?.spawn ?? home
+    sites.updateDoors(arrival, stepTime, reduced)
+    physics.warp(arrival)
     input.clear()
     xVel = zVel = 0
     accum = 0
@@ -682,6 +684,7 @@ export async function startGame(
         oldZ = physics.z
         const { dx, dz, jump } = input.read(cam.movementYaw)
         if (dx || dz || jump) cam.resumeFollow()
+        sites.updateDoors(physics, stepTime, reduced)
         const v = physics.step(dx, dz, jump)
         if (physics.respawned) {
           cam.reset()

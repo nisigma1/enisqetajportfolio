@@ -56,8 +56,9 @@ export function mapDrawing(mini: boolean, selected: string, player: XZ, yaw = 0)
   }).join('')
   const work = mapDestinations.map(item => {
     const { x, z, yaw, footprint: [halfWidth, back, front] } = item.venue
-    const a = xy(localPoint(x, z, yaw, -.68, front))
-    const b = xy(localPoint(x, z, yaw, .68, front))
+    const { entrance } = item.venue
+    const a = xy(localPoint(entrance.x,entrance.z,yaw,-.68,0))
+    const b = xy(localPoint(entrance.x,entrance.z,yaw,.68,0))
     return building(x, z, yaw, halfWidth, back, front, '#4c5656', item.color) +
       `<path d="M${a} L${b}" stroke="${item.color}" stroke-width="2.25"/>`
   }).join('')

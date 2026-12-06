@@ -62,6 +62,7 @@ type CompactScreen = { url: string; width: number; height: number; use: (width: 
 /** Shared geometry and painted signage keep the five venues economical to draw. */
 export class VenueKit {
   readonly root = new T.Group()
+  printLayer = 0
   readonly mats = {
     stone: surfaceMaterial('stone', { vertexColors: true }),
     quarry: surfaceMaterial('quarry', { vertexColors: true }),
@@ -90,13 +91,9 @@ export class VenueKit {
   private compactScreen = false
   private fitMonitorBanner?: (compact: boolean) => void
   private disposeSpareScreen?: () => void
-  readonly atlas = makeCanvas(2048, 512)
-  readonly atlasTexture = new T.CanvasTexture(this.atlas)
-  readonly signMat = new T.MeshStandardMaterial({
-    map: this.atlasTexture,
-    roughness: 0.64,
-    metalness: 0.16,
-  })
+  readonly atlas: HTMLCanvasElement
+  readonly atlasTexture: T.CanvasTexture
+  readonly signMat: T.MeshStandardMaterial
   private geometries = new Map<T.Material, T.BufferGeometry[]>()
   private plates?: { canvas: HTMLCanvasElement; material: T.MeshStandardMaterial; count: number }
   private pages?: {
@@ -109,7 +106,7 @@ export class VenueKit {
   }
   private nextBatch = 0
   readonly world: T.Matrix4
-  private signSlots = new Array<boolean>(8).fill(false)
+  private signSlots: boolean[]
   constructor(
     readonly x: number,
     readonly y: number,
@@ -118,7 +115,12 @@ export class VenueKit {
     readonly obstacles: Obstacle[],
     private readonly stagePicture: (texture: T.Texture, released: () => boolean) => Promise<void>,
     private readonly baked?: MeshGroup[],
+    signRows = 4,
   ) {
+    this.atlas = makeCanvas(2048, signRows * 128)
+    this.atlasTexture = new T.CanvasTexture(this.atlas)
+    this.signSlots = new Array<boolean>(signRows * 2).fill(false)
+    this.signMat = new T.MeshStandardMaterial({ map: this.atlasTexture, roughness: .64, metalness: .16 })
     this.root.position.set(x, y, z)
     this.root.rotation.y = yaw
     this.root.updateMatrix()
@@ -418,7 +420,7 @@ export class VenueKit {
       uv.setXY(
         i,
         (sx + 2 + uv.getX(i) * (printWidth - 4)) / 2048,
-        1 - (sy + 2 + (1 - uv.getY(i)) * 124) / 512,
+        1 - (sy + 2 + (1 - uv.getY(i)) * 124) / this.atlas.height,
       )
     rotation.setFromEuler(new T.Euler(...rot))
     geo.applyMatrix4(
@@ -532,6 +534,7 @@ export class VenueKit {
     mesh.name = 'Inspection print / ' + id
     mesh.receiveShadow = !page.screen
     this.root.add(mesh)
+    mesh.layers.set(this.printLayer)
     mesh.updateWorldMatrix(true, false)
     this.closePrint = { id, size, dispose: () => {
       this.root.remove(mesh)

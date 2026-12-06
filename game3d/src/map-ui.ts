@@ -197,11 +197,13 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
     find('#map-atelier').hidden = selected !== 'atelier'
     find('#map-chapter-field').hidden =
       selected !== 'atelier' || room.value !== 'story'
-    find('[data-map-travel]').hidden = !place
+    const travel = find('[data-map-travel]')
+    travel.hidden = !place
+    travel.textContent = station ? 'Go to exhibit' : 'Go to entrance'
     exhibitField.hidden = !place || selected === 'atelier'
-    const project = station?.id.startsWith('work/') ? station.id : ''
+    const project = place?.venue.house !== undefined ? 'work/' + place.id : ''
     openProject.hidden = !project
-    if (project) openProject.setAttribute('href', '#/' + project)
+    if (project) openProject.setAttribute('href', '#/read/' + project)
     else openProject.removeAttribute('href')
     if (latest) render(latest, true)
   }

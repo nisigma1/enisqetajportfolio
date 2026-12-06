@@ -17,9 +17,9 @@ function directoryPrint() {
   ctx.fillRect(0, 0, 1024, 512)
   ctx.textBaseline = 'middle'
   const ways = [
-    ['Service Hall · Gallery · Design', '↑'],
-    ['Client Studios · Atelier', '←'],
-    ['Digital Pavilion', '→'],
+    ['North Street · Eight studios', '↑'],
+    ['Barber Brothers · DUO Bar', '←'],
+    ['Hixhame Tina · La Sicilia', '→'],
   ]
   for (const [i, [label, arrow]] of ways.entries()) {
     const top = 8 + i * 114
@@ -44,15 +44,12 @@ function directoryPrint() {
     ctx.fillRect(x, 139, w, 17)
   ctx.textAlign = 'center'
   for (const v of venues) {
-    const x = 833 + v.x * 9.05
-    const y = 163 + v.z * 5.6
+    const x = 833 + v.x * 6.65
+    const y = 163 + v.z * 2.82
     ctx.fillStyle = green
-    ctx.fillRect(x - 13, y - 10, 26, 18)
-    ctx.fillStyle = cream
-    const label = v.id === 'atelier' ? 'Atelier' : v.place.split(' ')[0]
-    ctx.font = textFace(13, 600)
-    ctx.fillStyle = green
-    ctx.fillText(label, x, y + 17)
+    ctx.fillRect(x - 10, y - 8, 20, 15)
+    ctx.fillStyle = v.color
+    ctx.fillRect(x - 6, y - 5, 12, 9)
   }
   ctx.fillStyle = green; ctx.fillText('N ↑', 989, 74)
   ctx.fillStyle = '#854b3c'

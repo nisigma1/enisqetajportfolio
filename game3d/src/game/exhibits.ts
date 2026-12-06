@@ -1,30 +1,19 @@
-export const exhibitRooms = {
-  'service-hall': [
-    ['malera-pos', 'Checkout terminal', 'terminal', '#b67d42'],
-    ['duo-bar', 'Bar order counter', 'counter', '#996452'],
-    ['la-sicilia', 'Restaurant table', 'table', '#9e6950'],
-  ],
-  'gallery-court': [
-    ['besiana-photography', 'Photography lightbox', 'lightbox', '#6d807d'],
-    ['leonita-bajrami', 'Painting easel', 'easel', '#945c4e'],
-  ],
-  'design-house': [
-    ['alvento', 'Ventilated façade sample', 'facade', '#64786b'],
-    ['gramoz-shala', 'Engineering workbench', 'workbench', '#977b46'],
-    ['albion-selmanaj', 'Finance desk', 'ledger', '#556f60'],
-  ],
-  'client-studios': [
-    ['barber-brothers', 'Barber chair and mirror', 'chair', '#596e76'],
-    ['hixhame-tina', 'Appointment reception', 'reception', '#8b6b81'],
-  ],
-  'digital-pavilion': [
-    ['besastore', 'Fashion display rail', 'rack', '#7e655b'],
-    ['nisigma-onchain', 'On-chain research terminal', 'chart', '#455c72'],
-  ],
-} as const
+// House numbers refer to the permanent footprints in houses.ts.
+export const projectBuildings = [
+  { id: 'malera-pos', house: 2, label: 'Checkout showroom', kind: 'terminal', accent: '#6f846e', wall: '#a9aa91', wood: '#ab8961', icon: 'service-hall' },
+  { id: 'duo-bar', house: 10, label: 'Bar order counter', kind: 'counter', accent: '#966857', wall: '#977a6c', wood: '#956849', icon: 'service-hall' },
+  { id: 'la-sicilia', house: 14, label: 'Restaurant service room', kind: 'table', accent: '#9d6c53', wall: '#b7a089', wood: '#9b7755', icon: 'service-hall' },
+  { id: 'besiana-photography', house: 4, label: 'Photography studio', kind: 'lightbox', accent: '#6e8984', wall: '#b5b3a5', wood: '#a48a6a', icon: 'eye' },
+  { id: 'leonita-bajrami', house: 5, label: 'Painting gallery', kind: 'easel', accent: '#a26759', wall: '#c6b6a3', wood: '#a3815f', icon: 'eye' },
+  { id: 'alvento', house: 7, label: 'Façade material showroom', kind: 'facade', accent: '#718476', wall: '#a4a59a', wood: '#aa9b73', icon: 'design-house' },
+  { id: 'gramoz-shala', house: 6, label: 'Engineering workshop', kind: 'workbench', accent: '#9d8752', wall: '#a5a797', wood: '#a9906c', icon: 'design-house' },
+  { id: 'albion-selmanaj', house: 1, label: 'Finance office', kind: 'ledger', accent: '#617c6b', wall: '#a8ac99', wood: '#886b52', icon: 'design-house' },
+  { id: 'barber-brothers', house: 9, label: 'Barbershop', kind: 'chair', accent: '#5f7b81', wall: '#9b9f96', wood: '#917359', icon: 'client-studios' },
+  { id: 'hixhame-tina', house: 13, label: 'Appointment reception', kind: 'reception', accent: '#96788c', wall: '#c6aaa9', wood: '#ae8978', icon: 'client-studios' },
+  { id: 'besastore', house: 3, label: 'Secondhand fashion shop', kind: 'rack', accent: '#896b61', wall: '#b6a088', wood: '#aa8565', icon: 'digital-pavilion' },
+  { id: 'nisigma-onchain', house: 0, label: 'On-chain research lab', kind: 'chart', accent: '#5c758c', wall: '#9daab0', wood: '#85908a', icon: 'digital-pavilion' },
+] as const
+export type Exhibit = typeof projectBuildings[number]
 
-export type Exhibit = typeof exhibitRooms[keyof typeof exhibitRooms][number]
-
-export function exhibitsIn(room: string): readonly Exhibit[] {
-  return exhibitRooms[room as keyof typeof exhibitRooms] ?? []
-}
+export const buildingByHouse = new Map<number, Exhibit>(projectBuildings.map(building => [building.house, building]))
+export const buildingByProject = new Map<string, Exhibit>(projectBuildings.map(building => [building.id, building]))

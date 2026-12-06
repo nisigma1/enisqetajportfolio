@@ -5,15 +5,13 @@ export function interactionAt(
   z: number,
 ): Venue | undefined {
   return venues.find((v) => {
-    if (Math.abs(y - v.y) > 0.8) return false
+    if (v.house !== undefined || Math.abs(y - v.y) > 0.8) return false
     const c = Math.cos(v.yaw),
       s = Math.sin(v.yaw)
     const lateral = (x - v.x) * c - (z - v.z) * s,
       depth = (x - v.x) * s + (z - v.z) * c
-    const reachable =
-      v.id === 'gallery-court' ? depth > 0.2 : depth < 0.15
     return (
-      reachable &&
+      depth < 0.15 &&
       Math.abs(lateral) < 1.6 &&
       Math.hypot(x - v.interact.x, z - v.interact.z) < 1.9
     )

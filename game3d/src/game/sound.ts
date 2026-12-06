@@ -1,3 +1,4 @@
+import { buildingByProject } from './exhibits'
 /** Locally synthesized sound. The audio device is opened only by the visitor's sound switch. */
 import { canal, venues } from './level'
 const studio=venues.find(v=>v.id==='atelier')!
@@ -129,7 +130,7 @@ export class DistrictSound {
       atelier: [349.23, 440, 523.25],
       welcome: [293.66, 440],
     }
-    ;(notes[id] ?? notes.welcome).forEach((n, i) =>
+    ;(notes[buildingByProject.get(id)?.icon ?? id] ?? notes.welcome).forEach((n, i) =>
       this.note(n, i * 0.085, 0.68, 0.22),
     )
   }

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { Masonry } from './world-kit'
 import { freskimHouse, freskimHouseName, houseDoor, houseDoorHeight, houseDoorWidth, houseSideWindow } from './houses'
+import { buildingByHouse } from './exhibits'
 import { createWorkspaceProps } from './workspace-props'
 
 export { setFreskimWorkspace } from './workspace-props'
@@ -41,7 +42,8 @@ export function furnishHouse(m: Masonry, scene: T.Group, room: Interior, exterio
   }
 
   const studio = index === freskimHouse
-  const timber = ['#b09573', '#a4805e', '#bb9b79'][index % 3]
+  const project = buildingByHouse.get(index)
+  const timber = project?.wood ?? ['#b09573', '#a4805e', '#bb9b79'][index % 3]
   const textile = ['#697e77', '#92746b', '#677384', '#787957'][index % 4]
   const casing = studio ? '#cfb797' : ['#b7a58b', '#b7ad95', '#ad967d'][index % 3]
   const back = rear + .28
@@ -50,13 +52,13 @@ export function furnishHouse(m: Masonry, scene: T.Group, room: Interior, exterio
   box(0, 0, height - .10, width - .17, .16, depth - .19,
     studio ? '#e7dccb' : '#e6decc', studio ? 'painted' : 'plaster')
   box(0, back - .042, (height - .18) / 2, width - .37, height - .18, .044,
-    studio ? '#c9bba6' : tint, studio ? 'painted' : 'plaster')
+    studio ? '#c9bba6' : project?.wall ?? tint, studio ? 'painted' : 'plaster')
   // The casing and skirting stop at a clear doorway.
-  const doorEdge = houseDoorWidth / 2
+  const doorWidth = houseDoorWidth(index), doorEdge = doorWidth / 2
   for (const side of [-1, 1])
     box(door + side * (doorEdge + .054), face - .274, (houseDoorHeight - .022) / 2,
       .108, houseDoorHeight - .022, .049, casing)
-  box(door, face - .274, houseDoorHeight + .029, houseDoorWidth + .217, .102, .049, casing)
+  box(door, face - .274, houseDoorHeight + .029, doorWidth + .217, .102, .049, casing)
   const skirting = studio ? '#a48f76' : '#9e8d76'
   box(0, back, .073, width - .41, .12, .043, skirting)
   for (const [left, right] of [[-width / 2 + .21, door - doorEdge - .11],
@@ -87,6 +89,7 @@ export function furnishHouse(m: Masonry, scene: T.Group, room: Interior, exterio
   }
   box(0, 0, height - .208, .52, .060, .28, '#b0a38f', 'neutral')
   box(0, 0, height - .242, .46, .011, .224, '#e5cfa7', 'neutral')
+  if (project) return
   // Furniture follows the rear wall and keeps a clear route from the door.
   if (!studio) {
     const side = door < 0 ? 1 : -1

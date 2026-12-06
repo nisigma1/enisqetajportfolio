@@ -11,7 +11,7 @@ const entrances = districtHouses.map(([x, z, width, depth, height, yaw], index) 
   const u = houseDoor(index, width)
   for (const side of [-1, 1]) {
     for (const edge of [-.32, .34]) {
-      const across = u + side * (houseDoorWidth / 2 + .12)
+      const across = u + side * (houseDoorWidth(index) / 2 + .12)
       const length = front + edge
       const wx = x + c * across + s * length
       const wz = z - s * across + c * length

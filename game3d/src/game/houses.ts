@@ -1,3 +1,4 @@
+import { buildingByHouse } from './exhibits'
 import { districtPlan } from './terrain'
 
 // Front walls follow the block lines. The origins are half a depth behind them.
@@ -24,7 +25,7 @@ export const districtHouses = [
 
 export const freskimHouse = 16
 export const freskimHouseName = 'Enis’s house'
-export const houseDoorWidth = 1.26
+export const houseDoorWidth = (index: number) => buildingByHouse.has(index) ? 1.44 : 1.26
 export const houseDoorHeight = 2.26
 
 export function houseColumns(width: number) {
@@ -53,6 +54,7 @@ export function houseSideWindow(depth: number, floorHeight: number) {
 
 const roomPlans = districtHouses.map(([x, z, w, d, , yaw], index) => ({
   x, z, yaw, face: d / 2, halfWidth: w / 2 - .23, halfDepth: d / 2 - .23, door: houseDoor(index, w),
+  clearance: houseDoorWidth(index) / 2 - .09,
   c: Math.cos(yaw), s: Math.sin(yaw),
 }))
 
@@ -67,16 +69,17 @@ export function doorwayCamera(x: number, z: number, yaw: number) {
     const dx = x - room.x, dz = z - room.z
     if (Math.abs(dx) > 5 || Math.abs(dz) > 5) continue
     const offset = dx * room.c - dz * room.s - room.door
-    if (Math.abs(offset) >= .54) continue
+    if (Math.abs(offset) >= room.clearance) continue
     const depth = dx * room.s + dz * room.c - room.face
     if (depth < -1.17 || depth > .43) continue
     const difference = yaw - room.yaw, along = Math.cos(difference)
     if (along <= .49) continue
     const reach = Math.max(.16, .39 - depth)
     const across = offset + reach * Math.sin(difference) / along
-    const edge = Math.max(-.24, Math.min(.24, across))
+    const innerEdge = room.clearance - .30
+    const edge = Math.max(-innerEdge, Math.min(innerEdge, across))
     const adjust = Math.atan2(edge - offset, reach) - Math.atan2(Math.sin(difference), along)
-    const strength = (1 - ease((Math.abs(offset) - .37) / .17)) *
+    const strength = (1 - ease((Math.abs(offset) - (room.clearance - .17)) / .17)) *
       (1 - ease((-depth - .62) / .55)) * (1 - ease((depth - .07) / .36)) *
       ease((along - .49) / .31)
     return { yaw: yaw + Math.max(-.32, Math.min(.32, adjust)) * strength, strength }
@@ -85,7 +88,7 @@ export function doorwayCamera(x: number, z: number, yaw: number) {
 
 /** Shorten the arm through an aligned doorway before it reaches the wall. */
 export function indoorCameraArm(x: number, z: number, dx: number, dz: number) {
-  for (const {x: cx, z: cz, halfWidth, halfDepth, c, s, door} of roomPlans) {
+  for (const {x: cx, z: cz, halfWidth, halfDepth, c, s, door, clearance} of roomPlans) {
     const du = x - cx, dv = z - cz
     if (Math.abs(du) > 6 || Math.abs(dv) > 6) continue
     const u = du * c - dv * s, v = du * s + dv * c
@@ -93,7 +96,7 @@ export function indoorCameraArm(x: number, z: number, dx: number, dz: number) {
     const along = dx * s + dz * c, across = dx * c - dz * s
     const front = v - halfDepth
     const jambDistance = Math.abs(u - door + across * Math.max(0, .14 - front) / Math.max(.16, along))
-    const aimedThroughDoor = (1 - ease((jambDistance - .28) / .20)) * ease((along - .18) / .22)
+    const aimedThroughDoor = (1 - ease((jambDistance - (clearance - .26)) / .20)) * ease((along - .18) / .22)
     const thresholdArm = .64
     if (front >= 0) {
       // Begin the compression before a sprint reaches the step so the lens

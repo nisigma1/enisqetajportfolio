@@ -671,6 +671,11 @@ function renderRoute() {
     target = reading ? normalized(raw.slice(5)) : id
   const readingProject = reading ? findCatalogProject(target) : undefined
   const arrival = resolveArrival(raw)
+  if (arrival && arrival.hash !== url && raw !== 'district/freskim-home') {
+    history.replaceState(history.state, '', arrival.hash)
+    renderRoute()
+    return
+  }
   const validDistrict = raw === 'district' || !!arrival
   if (
     !validDistrict &&

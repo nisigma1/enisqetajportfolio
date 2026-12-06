@@ -1,6 +1,6 @@
 import { biography, contact, milestones, profile, type Link } from '../content'
 import { findCatalogProject } from '../portfolio-projects'
-import { exhibitsIn } from './exhibits'
+import { buildingByProject } from './exhibits'
 import { localPoint, venues, type XZ } from './level'
 
 export type Point = [number, number, number]
@@ -124,22 +124,18 @@ const sketch = atelier({
 }, { centre: [0.025, 1.205, -2.39], size: [0.58, 0.53], tilt: -0.23,
   spawn: [0.025, -1.38], distance: 0.88, eyeUp: 0.10, radius: 0.61 })
 
-export const projectInstallations: Installation[] = venues.flatMap((venue) => {
-  const exhibits = exhibitsIn(venue.id)
-  const openAir = venue.id === 'gallery-court'
-  const spacing = openAir ? 1.94 : venue.id === 'digital-pavilion' ? 2.26 : 2.14
-  const z = venue.footprint[1] + .57
-  return exhibits.map(([id, label], index) => {
-    const project = findCatalogProject('work/' + id)!
-    const x = (index - (exhibits.length - 1) / 2) * spacing
-    return installation(venue.id, {
-      id: 'work/' + id, title: project.name, label,
-      copy: [project.short], links: project.links,
-    }, {
-      centre: [x, 1.38, z], size: [1.70, 2.10],
-      spawn: [x, z + 1.50], distance: 2.43, eyeUp: .21,
-      eyeRight: index % 2 ? -.24 : .24, radius: .88,
-    })
-  })
+export const projectInstallations: Installation[] = venues.flatMap(venue => {
+  const building = buildingByProject.get(venue.id)
+  if (!building) return []
+  const project = findCatalogProject('work/' + building.id)!
+  const z = venue.footprint[1] + .66
+  return [installation(venue.id, {
+    id: 'work/' + project.id, title: project.name, label: building.label,
+    copy: [project.short], links: project.links,
+  }, {
+    centre: [0, 1.38, z], size: [1.70, 2.10],
+    spawn: [0, z + 1.57], distance: 2.47, eyeUp: .21,
+    eyeRight: building.house % 2 ? -.25 : .25, radius: .85,
+  })]
 })
 export const stations: Station[] = [...atelierInstallations, sketch, ...projectInstallations].map(({ station }) => station)

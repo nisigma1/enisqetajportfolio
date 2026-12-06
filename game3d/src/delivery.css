@@ -471,7 +471,7 @@ body:not([data-scene-mode='district']) #experience .bottom-hud { display: none; 
 }
 body:has(#boot[data-portfolio]:not([hidden])) .player-name { visibility: hidden; }
 body:has(#boot[data-portfolio]:not([hidden])) #stage[data-renderer='loading'] {
-  background: linear-gradient(90deg, #14212b75, #14212b0d), #29374d url('/media/district-poster.webp?v=project-district') center / cover no-repeat;
+  background: linear-gradient(90deg, #14212b75, #14212b0d), #29374d url('/media/district-poster.webp?v=project-houses') center / cover no-repeat;
 }
 .launch-role { margin: 0 0 .45rem; color: #ffcb9f; font-size: clamp(.8rem, 2vw, 1.04rem); font-weight: 650; }
 .launch-portfolio h1 { margin: 0; font-size: clamp(2.15rem, 6vw, 4.5rem); line-height: 1.02; letter-spacing: -.065em; }

@@ -5,6 +5,8 @@ import { venues, type Obstacle } from './level'
 import { VenueKit } from './venue-kit'
 import type { VenueMotion } from './venue-motion'
 import { buildAtelier } from './atelier'
+import { residentialLayer } from './house-visibility'
+import { buildProjectDoor } from './project-doors'
 import { buildProjectRoom } from './project-rooms'
 
 const sketchSeconds = 2.45
@@ -19,15 +21,23 @@ export function createVenues(
   let sketchElapsed: number | undefined
   const buildings = new Map<
     string,
-    { kit: VenueKit; animate: VenueMotion | undefined; active: number; target: number; sincePress: number }
+    { kit: VenueKit; animate: VenueMotion | undefined; active: number; target: number; sincePress: number; door?: ReturnType<typeof buildProjectDoor> }
   >()
   for (const v of venues) {
-    const kit = new VenueKit(v.x, v.y, v.z, v.yaw, obstacles, stagePicture, baked?.get(v.id))
+    // A project needs one full sign row. Trim unused rows without resampling the signage.
+    const kit = new VenueKit(v.x, v.y, v.z, v.yaw, obstacles, stagePicture, baked?.get(v.id), v.house === undefined ? 4 : 1)
     const animate = v.id === 'atelier' ? buildAtelier(kit) : undefined
-    if (!animate) buildProjectRoom(kit, v)
+    const door = v.house === undefined ? undefined : buildProjectDoor(kit, v)
+    if (door) buildProjectRoom(kit, v)
     kit.root.name = v.name
     kit.finish()
-    depth.addVenue(kit.root)
+    if (v.house === undefined) depth.addVenue(kit.root)
+    else {
+      kit.printLayer = residentialLayer(v.house)
+      kit.root.traverse(node => {
+        if (!node.userData.streetFacing) node.layers.set(kit.printLayer)
+      })
+    }
     scene.add(kit.root)
     kit.root.updateWorldMatrix(true, true)
     // Only animated parts need their transforms updated after the first frame.
@@ -38,9 +48,12 @@ export function createVenues(
       node.children.forEach(freezeStructure)
     }
     freezeStructure(kit.root)
-    buildings.set(v.id, { kit, animate, active: 0, target: 0, sincePress: Infinity })
+    buildings.set(v.id, { kit, animate, door, active: 0, target: 0, sincePress: Infinity })
   }
   return {
+    updateDoors(player: { x: number; z: number }, dt: number, reduced: boolean) {
+      for (const { door } of buildings.values()) door?.update(player, dt, reduced)
+    },
     focusPrint(id: string | undefined, width: number, height: number) {
       for (const { kit } of buildings.values()) kit.focusPrint(id, width, height)
     },

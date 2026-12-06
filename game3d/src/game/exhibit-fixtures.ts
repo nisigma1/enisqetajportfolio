@@ -3,35 +3,35 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import type { Exhibit } from './exhibits'
 import type { V3, VenueKit } from './venue-kit'
 
-type Finish = NonNullable<Parameters<VenueKit['box']>[8]>
+export type ExhibitFinish = NonNullable<Parameters<VenueKit['box']>[8]>
 const steel = '#999d96'
 const iron = '#313b3b'
 const brass = '#b69d72'
 const cream = '#e5d6ba'
 
-class ExhibitWorkshop {
+export class ExhibitWorkshop {
   constructor(readonly kit: VenueKit, readonly x: number, readonly z: number) {}
 
   at(x: number, y: number, z: number): V3 { return [this.x + x, y, this.z + z] }
 
   box(x: number, y: number, z: number, w: number, h: number, d: number,
-    color: string, finish: Finish = 'paint', rotation: V3 = [0, 0, 0]) {
+    color: string, finish: ExhibitFinish = 'paint', rotation: V3 = [0, 0, 0]) {
     this.kit.box(...this.at(x, y, z), w, h, d, color, rotation, finish)
   }
 
   round(x: number, y: number, z: number, w: number, h: number, d: number,
-    radius: number, color: string, finish: Finish = 'paint', rotation: V3 = [0, 0, 0]) {
+    radius: number, color: string, finish: ExhibitFinish = 'paint', rotation: V3 = [0, 0, 0]) {
     const mesh = new RoundedBoxGeometry(w, h, d, 2, radius)
     this.kit.ge(mesh, color, this.at(x, y, z), [1, 1, 1], rotation, finish)
     mesh.dispose()
   }
 
   tube(x: number, y: number, z: number, rt: number, rb: number, h: number,
-    color: string, finish: Finish = 'metal', rotation: V3 = [0, 0, 0]) {
+    color: string, finish: ExhibitFinish = 'metal', rotation: V3 = [0, 0, 0]) {
     this.kit.cylinder(...this.at(x, y, z), rt, rb, h, color, 20, finish, rotation)
   }
 
-  rod(from: V3, to: V3, radius: number, color = steel, finish: Finish = 'metal') {
+  rod(from: V3, to: V3, radius: number, color = steel, finish: ExhibitFinish = 'metal') {
     this.kit.rod(this.at(...from), this.at(...to), radius, color, finish, 10)
   }
 
@@ -81,7 +81,7 @@ class ExhibitWorkshop {
   }
 }
 
-function checkout(f: ExhibitWorkshop, kind: Exhibit[2], wood: string) {
+function checkout(f: ExhibitWorkshop, kind: Exhibit['kind'], wood: string) {
   const bar = kind === 'counter'
   f.desk(1.56, wood, .91)
   f.round(0, .465, .38, 1.34, .78, .27, .035, bar ? '#3b4540' : '#535653', 'metal')
@@ -245,7 +245,7 @@ function wardrobe(f: ExhibitWorkshop, wood: string) {
   f.solid(0,.36,1.45,.65,1.66)
 }
 
-export function buildExhibitFixture(k: VenueKit, x: number, z: number, kind: Exhibit[2], accent: string, wood: string) {
+export function buildExhibitFixture(k: VenueKit, x: number, z: number, kind: Exhibit['kind'], accent: string, wood: string) {
   const f = new ExhibitWorkshop(k,x,z)
   switch (kind) {
     case 'terminal':

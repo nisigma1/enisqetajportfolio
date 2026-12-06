@@ -1,3 +1,6 @@
+import { projectBuildings } from './exhibits'
+import { districtHouses, houseEntrance } from './houses'
+import { findCatalogProject } from '../portfolio-projects'
 import { districtPlan } from './terrain'
 
 export const playerCollisionRadius = .285
@@ -17,6 +20,8 @@ export interface Obstacle extends XZ {
 }
 export interface Venue extends XZ {
   id: string
+  house?: number
+  height: number
   name: string
   place: string
   action: string
@@ -40,50 +45,29 @@ export function localPoint(
     z: z - dx * Math.sin(yaw) + dz * Math.cos(yaw),
   }
 }
-function venue(
-  id: string,
-  name: string,
-  place: string,
-  action: string,
-  x: number,
-  z: number,
-  y: number,
-  yaw: number,
-  color: string,
-  footprint: Venue['footprint'],
-  openAir?: { interact: number; spawn: number; sideDoor?: number },
-): Venue {
-  return {
-    id,
-    name,
-    place,
-    action,
-    x,
-    z,
-    y,
-    yaw,
-    color,
-    footprint,
-    entrance: localPoint(x, z, yaw, openAir?.sideDoor ?? 0, openAir ? 0 : -.16),
-    interact: localPoint(x, z, yaw, 0, openAir?.interact ?? -1.45),
-    spawn: localPoint(x, z, yaw, 0, openAir?.spawn ?? 2.1),
-  }
-}
 export const ballRadius = 0.11
 export const home: XZ = { x: districtPlan.axisX, z: 6.7 }
-export const venues: Venue[] = [
-  venue('service-hall', 'Service Hall', 'Service Hall', 'Explore hospitality',
-    -10.5, districtPlan.northFront, .9, 0, '#d5aa72', [3.65, -5.52, .28]),
-  venue('design-house', 'Design House', 'Design House', 'Explore design and engineering',
-    12.5, districtPlan.northFront, .9, 0, '#a9c3a6', [3.8, -4.75, .40]),
-  venue('client-studios', 'Client Studios', 'Client Studios', 'Explore client studios',
-    -14.5, districtPlan.southFront, 0, Math.PI, '#ce9aa3', [3.28, -4.91, .38]),
-  venue('atelier', 'Enis Qetaj', 'Malera Atelier', 'Open the atelier',
-    -6, districtPlan.southFront, 0, Math.PI, '#bcb1da', [3.38, -5, .72]),
-  venue('gallery-court', 'Gallery Court', 'Gallery Court', 'Explore the gallery',
-    districtPlan.axisX, districtPlan.northFront, .9, 0, '#afc7c4',
-    [2.05, -1.31, .28], { interact: 1.15, spawn: 2.2 }),
-  venue('digital-pavilion', 'Digital Pavilion', 'Digital Pavilion', 'Explore the pavilion',
-    12.5, districtPlan.southFront, 0, Math.PI, '#a0adc9', [2.62, -3.23, .40]),
-]
+const atelier: Venue = {
+  id: 'atelier', name: 'Enis Qetaj', place: 'Malera Atelier', action: 'Open the atelier',
+  x: -6, z: districtPlan.southFront, y: 0, yaw: Math.PI, color: '#bcb1da', height: 3.27,
+  footprint: [3.38, -5, .72],
+  entrance: localPoint(-6, districtPlan.southFront, Math.PI, 0, -.16),
+  interact: localPoint(-6, districtPlan.southFront, Math.PI, 0, -1.45),
+  spawn: localPoint(-6, districtPlan.southFront, Math.PI, 0, 2.1),
+}
+
+export const venues: Venue[] = [atelier, ...projectBuildings.map((building): Venue => {
+  const { id, house, accent } = building
+  const [x,z,width,depth,height,yaw] = districtHouses[house]
+  const project = findCatalogProject('work/' + id)!
+  return {
+    id, house, height, x, z, yaw, color: accent, y: z < -7.5 ? .9 : 0,
+    name: project.name, place: project.name, action: 'Explore ' + project.name,
+    footprint: [width / 2, -depth / 2, depth / 2],
+    entrance: houseEntrance(house, 0),
+    interact: localPoint(x,z,yaw,0,-depth*.24),
+    spawn: houseEntrance(house, 1.6),
+  }
+})]
+
 export const bounds = { left: -27, right: 27, back: -34.8, front: 23 }

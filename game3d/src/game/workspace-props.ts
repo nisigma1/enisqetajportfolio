@@ -50,7 +50,7 @@ function codeTexture() {
       [['const', blue], [' district = ', paper], ['buildDistrict', ochre], ['();', paper]],
       [['const', blue], [' route = district.', paper], ['route', ochre], ['({', paper]],
       [['  from: ', paper], ["'atelier'", green], [',', paper]],
-      [['  to: ', paper], ["'service-hall'", green], [',', paper]],
+      [['  to: ', paper], ["'malera-pos'", green], [',', paper]],
       [['});', paper]],
       [['camera.', paper], ['follow', ochre], ['(explorer);', paper]],
       [[typed, frame > 0 ? paper : ochre]],

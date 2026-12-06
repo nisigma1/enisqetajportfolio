@@ -162,7 +162,7 @@ export function projectPage(project: CatalogProject, canExplore: boolean) {
         ${project.launch ? `<p class="case-category">${escapeHtml(project.launch)}</p>` : ''}
       </header>
       <div class="links project-links" aria-label="Project links">${links}${canExplore ?
-        `<a class="linklike case-district-link" href="#/work/${escapeHtml(project.id)}">View in the 3D district</a>` : ''}</div>
+        `<a class="linklike case-district-link" href="#/district/${escapeHtml(project.id)}">Visit the building</a>` : ''}</div>
       ${project.image ? `<figure class="product-figure">
         <img src="${escapeHtml(project.image)}" decoding="async" alt="${escapeHtml(project.imageAlt)}">
         ${project.caption || project.imageCredit ? `<figcaption><span>${escapeHtml(project.caption)}</span><small>${escapeHtml(project.imageCredit)}</small></figcaption>` : ''}
