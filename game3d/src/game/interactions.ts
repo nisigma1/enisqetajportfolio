@@ -11,8 +11,7 @@ export function interactionAt(
     const lateral = (x - v.x) * c - (z - v.z) * s,
       depth = (x - v.x) * s + (z - v.z) * c
     const reachable =
-      v.id === 'vrapo' ? depth > 0.35 :
-      v.id === 'fast-food-friends' ? depth > -0.25 : depth < 0.15
+      v.id === 'gallery-court' ? depth > 0.2 : depth < 0.15
     return (
       reachable &&
       Math.abs(lateral) < 1.6 &&

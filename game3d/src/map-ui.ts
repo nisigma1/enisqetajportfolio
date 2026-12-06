@@ -80,6 +80,8 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
   ]
   const selector = find<HTMLSelectElement>('#map-destination'),
     room = find<HTMLSelectElement>('#map-room'),
+    exhibit = find<HTMLSelectElement>('#map-exhibit'),
+    exhibitField = find('#map-exhibit-field'),
     chapter = find<HTMLSelectElement>('#map-chapter')
   const north = find('#atlas-north'),
     scale = find('#atlas-scale-line'),
@@ -175,10 +177,8 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
   player.hidden = true
   layer.append(player)
   function child() {
-    if (selected !== 'atelier' || room.value === 'entrance') return
-    return stations.find(
-      (s) => s.id === (room.value === 'story' ? chapter.value : room.value),
-    )
+    const id = selected === 'atelier' ? (room.value === 'story' ? chapter.value : room.value) : exhibit.value
+    return stations.find((s) => s.venueId === selected && s.id === id)
   }
   function selectionText() {
     const place = mapDestinations.find((item) => item.id === selected),
@@ -198,7 +198,8 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
     find('#map-chapter-field').hidden =
       selected !== 'atelier' || room.value !== 'story'
     find('[data-map-travel]').hidden = !place
-    const project = place?.id.startsWith('work/') ? place.id : ''
+    exhibitField.hidden = !place || selected === 'atelier'
+    const project = station?.id.startsWith('work/') ? station.id : ''
     openProject.hidden = !project
     if (project) openProject.setAttribute('href', '#/' + project)
     else openProject.removeAttribute('href')
@@ -208,12 +209,15 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
     if (id !== selected || !id) {
       room.value = 'entrance'
       chapter.selectedIndex = 0
+      exhibit.replaceChildren(new Option('Entrance', ''), ...stations.filter(s =>
+        s.venueId === id && s.id.startsWith('work/')).map(s => new Option(s.title, s.id)))
     }
     const restored = savedStop && id === 'atelier' && stations.find(s => s.id === savedStop && s.venueId === 'atelier')
     if (restored) {
       room.value = restored.id.startsWith('story/') ? 'story' : restored.id
       if (room.value === 'story') chapter.value = restored.id
     }
+    if (savedStop && id !== 'atelier' && stations.some(s => s.venueId === id && s.id === savedStop)) exhibit.value = savedStop
     selected = id
     selector.value = id
     if (!id) selector.selectedIndex = -1
@@ -224,7 +228,7 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
     }
     selectionText()
   }
-  room.onchange = chapter.onchange = () => actions.select(selected)
+  room.onchange = chapter.onchange = exhibit.onchange = () => actions.select(selected)
   const locate = (node: HTMLElement, x: number, y: number) => {
     node.style.left = x + 'px'
     node.style.top = y + 'px'

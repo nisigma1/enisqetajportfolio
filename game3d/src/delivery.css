@@ -216,10 +216,6 @@ body:not([data-scene-mode='district']) #experience .bottom-hud { display: none; 
   border-radius: 0;
   background: #2c3945;
 }
-.compact-projects .project-entry[href$='/vrapo'] .picker-preview {
-  object-fit: contain;
-  background: #232926;
-}
 .project-card-caption { padding: .68rem 2.1rem .72rem .7rem; }
 .project-search { display: grid; justify-items: start; gap: .32rem; margin-block: .8rem 1rem; }
 .project-search label { font-size: .85rem; font-weight: 600; }
@@ -385,7 +381,7 @@ body:not([data-scene-mode='district']) #experience .bottom-hud { display: none; 
     bottom: var(--ui-bottom);
   }
   body:not([data-scene-mode='district']) #experience .touch-controls,
-  body:is(.hud-hidden, .unavailable, .novrix-revealing) #experience .touch-controls { display: none; }
+  body:is(.hud-hidden, .unavailable) #experience .touch-controls { display: none; }
   #experience .bottom-hud .hint-area { display: none; }
   #touch-use:disabled { display: none; }
   #joystick {
@@ -475,7 +471,7 @@ body:not([data-scene-mode='district']) #experience .bottom-hud { display: none; 
 }
 body:has(#boot[data-portfolio]:not([hidden])) .player-name { visibility: hidden; }
 body:has(#boot[data-portfolio]:not([hidden])) #stage[data-renderer='loading'] {
-  background: linear-gradient(90deg, #14212b75, #14212b0d), #29374d url('/media/district-poster.webp?v=frontages') center / cover no-repeat;
+  background: linear-gradient(90deg, #14212b75, #14212b0d), #29374d url('/media/district-poster.webp?v=project-district') center / cover no-repeat;
 }
 .launch-role { margin: 0 0 .45rem; color: #ffcb9f; font-size: clamp(.8rem, 2vw, 1.04rem); font-weight: 650; }
 .launch-portfolio h1 { margin: 0; font-size: clamp(2.15rem, 6vw, 4.5rem); line-height: 1.02; letter-spacing: -.065em; }
@@ -568,7 +564,7 @@ body[data-intro] #experience :is(.touch-controls, .bottom-hud, #square-guide) { 
   color: #ffeedb;
   box-shadow: 0 6px 18px #06131c52;
 }
-body:is(.hud-hidden, .novrix-revealing) #square-guide { display: none; }
+body.hud-hidden #square-guide { display: none; }
 #square-guide p { margin: 0 0 .4rem; font-size: .84rem; }
 #square-guide > div { display: flex; flex-wrap: wrap; gap: .32rem; }
 #square-guide :is(.action, .ghost-action) { min-height: 44px; font-size: .83rem; padding-inline: .64rem; }

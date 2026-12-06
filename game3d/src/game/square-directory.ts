@@ -2,8 +2,90 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { directoryFaces, directoryMast } from './directory'
 import type { Masonry } from './world-kit'
-import type { Obstacle } from './level'
+import { venues, type Obstacle } from './level'
+import { textFace } from '../type'
 import { districtPlan, groundAt } from './terrain'
+
+/** The map and wayfinding share the current venue names and the same printed atlas. */
+function directoryPrint() {
+  const canvas = document.createElement('canvas')
+  canvas.width = 1024
+  canvas.height = 512
+  const ctx = canvas.getContext('2d')!
+  const green = '#263e39', cream = '#eddfb8', gold = '#b3a27c'
+  ctx.fillStyle = green
+  ctx.fillRect(0, 0, 1024, 512)
+  ctx.textBaseline = 'middle'
+  const ways = [
+    ['Service Hall · Gallery · Design', '↑'],
+    ['Client Studios · Atelier', '←'],
+    ['Digital Pavilion', '→'],
+  ]
+  for (const [i, [label, arrow]] of ways.entries()) {
+    const top = 8 + i * 114
+    ctx.strokeStyle = gold; ctx.lineWidth = 2
+    ctx.strokeRect(9, top, 626, 101)
+    ctx.fillStyle = cream; ctx.font = textFace(42, 600)
+    ctx.fillText(label, 28, top + 50, 501)
+    ctx.font = textFace(58, 600)
+    ctx.fillText(arrow, 559, top + 48)
+  }
+  ctx.fillStyle = '#c5b58b'
+  ctx.fillRect(650, 3, 368, 285)
+  ctx.strokeStyle = green
+  ctx.strokeRect(655, 8, 358, 275)
+  ctx.beginPath(); ctx.moveTo(665, 52); ctx.lineTo(1002, 52); ctx.stroke()
+  ctx.fillStyle = green; ctx.font = textFace(27, 600)
+  ctx.fillText('Project district', 666, 30)
+  ctx.fillStyle = '#eadcb5'
+  ctx.fillRect(677, 68, 309, 184)
+  ctx.fillStyle = '#557674'
+  for (const [x, w] of [[676, 41], [733, 90], [844, 145]])
+    ctx.fillRect(x, 139, w, 17)
+  ctx.textAlign = 'center'
+  for (const v of venues) {
+    const x = 833 + v.x * 9.05
+    const y = 163 + v.z * 5.6
+    ctx.fillStyle = green
+    ctx.fillRect(x - 13, y - 10, 26, 18)
+    ctx.fillStyle = cream
+    const label = v.id === 'atelier' ? 'Atelier' : v.place.split(' ')[0]
+    ctx.font = textFace(13, 600)
+    ctx.fillStyle = green
+    ctx.fillText(label, x, y + 17)
+  }
+  ctx.fillStyle = green; ctx.fillText('N ↑', 989, 74)
+  ctx.fillStyle = '#854b3c'
+  ctx.beginPath(); ctx.arc(838, 192, 5, 0, 2*Math.PI); ctx.fill()
+  ctx.textAlign = 'left'
+  ctx.fillText('You are here', 672, 268)
+  ctx.strokeStyle = gold; ctx.strokeRect(653, 302, 171, 200)
+  ctx.fillStyle = cream; ctx.font = textFace(27, 600)
+  ctx.fillText('Settings', 673, 331)
+  ctx.font = textFace(15, 600); ctx.fillText('DISTRICT CONTROLS', 670, 480)
+  function dial(x: number, y: number, radius: number) {
+    for (const scale of [.73, .88, 1]) {
+      ctx.beginPath(); ctx.arc(x, y, radius * scale, 0, 2*Math.PI); ctx.stroke()
+    }
+    for (let i = 0; i < 24; i++) {
+      const a = i * Math.PI / 12, length = i % 6 ? .91 : .79
+      ctx.beginPath()
+      ctx.moveTo(x + Math.cos(a)*radius*length, y + Math.sin(a)*radius*length)
+      ctx.lineTo(x + Math.cos(a)*radius, y + Math.sin(a)*radius)
+      ctx.stroke()
+    }
+  }
+  ctx.strokeStyle = gold; dial(737, 418, 42)
+  ctx.fillStyle = '#b3a27c'; ctx.fillRect(846, 333, 164, 164)
+  ctx.strokeStyle = green; dial(928, 415, 78)
+  ctx.beginPath(); ctx.moveTo(928, 359); ctx.lineTo(928, 471)
+  ctx.moveTo(872, 415); ctx.lineTo(984, 415); ctx.stroke()
+  ctx.fillStyle = green; ctx.font = textFace(15, 600); ctx.fillText('N', 923, 355)
+  const map = new T.CanvasTexture(canvas)
+  map.colorSpace = T.SRGBColorSpace
+  map.anisotropy = 8
+  return map
+}
 
 /** The six enamelled/engraved faces use one opaque print and one draw. */
 export function addSquareDirectory(group: T.Group, masonry: Masonry, obstacles: Obstacle[]) {
@@ -54,9 +136,7 @@ export function addSquareDirectory(group: T.Group, masonry: Masonry, obstacles: 
 
   const geometry = mergeGeometries(pieces)
   for (const piece of pieces) piece.dispose()
-  const map = new T.TextureLoader().load('/materials/district-directory.webp?v=frontages')
-  map.colorSpace = T.SRGBColorSpace
-  map.anisotropy = 8
+  const map = directoryPrint()
   const material = new T.MeshStandardMaterial({ map, roughness: .68, metalness: .16, envMapIntensity: .55 })
   const mesh = new T.Mesh(geometry, material)
   mesh.name = 'Lantern Square directory and survey mark'

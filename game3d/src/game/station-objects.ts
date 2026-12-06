@@ -16,10 +16,6 @@ const inks: Record<string, Inks> = {
   'story/qubic': ['#dbe7e0', '#253e43', '#4b707b'],
   'story/hackathon': ['#eedccb', '#3c302b', '#9a5c3d'],
   contact: ['#20453d', '#fff4df', '#fbcf86'],
-  'work/novrix': ['#2a4144', '#fcf3d6', '#e3bc7f'],
-  'work/radio-fontana': ['#eadcc7', '#342f35', '#934f51'],
-  'work/bleje-pronen': ['#e1e8d5', '#2e4138', '#47654f'],
-  'work/fast-food-friends': ['#f5e3ba', '#3b352b', '#a14936'],
 }
 
 function lines(ctx: CanvasRenderingContext2D, value: string, width: number) {
@@ -242,22 +238,4 @@ export function buildAtelierStations(k: VenueKit) {
     }
     putPage(k, item, atelierInstallations.length, s.id === 'story/audience')
   }
-}
-
-export function buildProjectFolio(k: VenueKit, item: Installation) {
-  const { station: s, mount: m } = item
-  const [x, , z] = m.centre
-  const kiosk = s.venueId === 'fast-food-friends'
-  const furniture = kiosk ? '#9c7956' : s.venueId === 'novrix' ? '#967f5f' : '#8e7f69'
-  piece(k, m, [0, 0, -0.028], [m.w + 0.064, m.h + 0.064, 0.052], furniture, kiosk ? 'wood' : 'metal')
-  for (const side of [-1, 1]) {
-    for (const end of [-1, 1]) pin(k, m, side * (m.w / 2 - 0.014), end * (m.h / 2 - 0.014), 0.0065)
-    const top = onMount(m, side * m.w * 0.33, -m.h * 0.43, -0.055)
-    k.rod([top[0], kiosk ? 1.03 : 0.05, z - 0.040], top, kiosk ? 0.013 : 0.026, furniture, 'metal')
-  }
-  if (!kiosk) {
-    k.box(x, 0.049, z - 0.065, m.w * 0.83, 0.080, 0.35, '#676c61', [0, 0, 0], 'metal')
-    k.collider(x, z - 0.04, m.w + 0.06, 0.30, 0, m.centre[1] + m.h / 2 + 0.03)
-  }
-  putPage(k, item, 1)
 }

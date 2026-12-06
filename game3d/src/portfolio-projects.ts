@@ -2,7 +2,7 @@ import {
   additionalWebsites, barberProject, besianaProject, hixhameProject, nisigmaOnChain,
 } from '../../data/site'
 import { duoBarProject } from '../../data/duo-bar'
-import { projects, type Project } from './content'
+import type { Project } from './content'
 
 export type CatalogProject = Pick<Project, 'id' | 'name' | 'category' | 'short' | 'description' | 'links'> &
   Partial<Pick<Project, 'image' | 'imageAlt' | 'caption' | 'imageCredit' | 'details' | 'role' |
@@ -70,7 +70,7 @@ const portfolioProjects: CatalogProject[] = [
   },
 ]
 
-export const projectCatalog: CatalogProject[] = [...projects, ...portfolioProjects]
+export const projectCatalog: CatalogProject[] = portfolioProjects
 
 export function findCatalogProject(route: string) {
   if (route.startsWith('work/')) return projectCatalog.find(({ id }) => id === route.slice(5))

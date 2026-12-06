@@ -1,4 +1,6 @@
-import { biography, contact, milestones, profile, projects, type Link } from '../content'
+import { biography, contact, milestones, profile, type Link } from '../content'
+import { findCatalogProject } from '../portfolio-projects'
+import { exhibitsIn } from './exhibits'
 import { localPoint, venues, type XZ } from './level'
 
 export type Point = [number, number, number]
@@ -92,7 +94,7 @@ export const atelierInstallations: Installation[] = [
   atelier({ id: 'story/work', title: 'Current work', label: 'Editorial copy desk', copy: [biography.broad] },
     { centre: [-2.13, 1.146, -4.49], size: [0.54, 0.57], tilt: -0.19,
       spawn: [-1.91, -3.61], distance: 0.80, radius: 1.01 }),
-  atelier({ id: 'story/studio', title: profile.studio, label: 'Product workbench', copy: [profile.studioDescription, biography.vrapo] },
+  atelier({ id: 'story/studio', title: profile.studio, label: 'Product workbench', copy: [profile.studioDescription, 'Explore the products and client work displayed across the district.'] },
     { centre: [0.655, 1.164, -2.16], size: [0.416, 0.322], tilt: -0.20,
       spawn: [0.75, -1.34], distance: 0.59, radius: 0.92 }),
   ...[
@@ -118,27 +120,25 @@ const sketch = atelier({
   id: sketchStationId,
   title: 'From sketch to product',
   label: 'Atelier workbench',
-  copy: ['A demonstration sketch folds into a phone showing Vrapo’s official product preview.'],
+  copy: ['A demonstration sketch folds into a phone showing the Barber Brothers booking website.'],
 }, { centre: [0.025, 1.205, -2.39], size: [0.58, 0.53], tilt: -0.23,
   spawn: [0.025, -1.38], distance: 0.88, eyeUp: 0.10, radius: 0.61 })
 
-const productPlacements: Record<string, Placement> = {
-  vrapo: { centre: [0, 1.53, 0.16], size: [3.4, 1.87],
-    spawn: [0, 2.2], distance: 3.05, eyeUp: .22, radius: 1.9 },
-  novrix: { centre: [-0.89, 1.35, -3.40], size: [0.94, 0.76], tilt: -0.09,
-    spawn: [-0.22, -1.31], distance: 1.71, eyeUp: 0.10, eyeRight: -0.13, radius: 1.9 },
-  'radio-fontana': { centre: [-0.96, 1.30, -3.20], size: [0.87, 0.71], tilt: -0.13,
-    spawn: [0, -1.31], distance: 1.66, eyeUp: 0.09, eyeRight: -0.09, radius: 1.9 },
-  'bleje-pronen': { centre: [-1.21, 1.29, -3.31], size: [0.93, 0.73], tilt: -0.17,
-    spawn: [0, -1.31], distance: 1.73, eyeUp: 0.12, eyeRight: -0.07, radius: 1.9 },
-  'fast-food-friends': { centre: [0.59, 1.43, 0.41], size: [0.74, 0.61], tilt: -0.10,
-    spawn: [0.24, 1.37], distance: 1.66, eyeUp: 0.11, eyeRight: 0.05, radius: 1.62 },
-}
-export const projectInstallations: Installation[] = projects.map((project) => (
-  installation(project.id, {
-    id: 'work/' + project.id, title: project.name, label: project.category,
-    copy: [project.short, ...(project.role ? [project.role] : [])], links: project.links,
-    launch: project.launch, demoNote: project.id === 'vrapo' ? project.caption : undefined,
-  }, productPlacements[project.id])
-))
-export const stations: Station[] = [...atelierInstallations, sketch, ...projectInstallations].map((entry) => entry.station)
+export const projectInstallations: Installation[] = venues.flatMap((venue) => {
+  const exhibits = exhibitsIn(venue.id)
+  const openAir = venue.id === 'gallery-court'
+  const spacing = openAir ? 1.94 : venue.id === 'digital-pavilion' ? 2.26 : 2.14
+  const z = openAir ? -.18 : venue.footprint[1] + .65
+  return exhibits.map(([id, label], index) => {
+    const project = findCatalogProject('work/' + id)!
+    const x = (index - (exhibits.length - 1) / 2) * spacing
+    return installation(venue.id, {
+      id: 'work/' + id, title: project.name, label,
+      copy: [project.short], links: project.links,
+    }, {
+      centre: [x, 1.49, z], size: [1.66, 1.48],
+      spawn: [x, z + 1.10], distance: 1.95, eyeUp: .085, radius: .83,
+    })
+  })
+})
+export const stations: Station[] = [...atelierInstallations, sketch, ...projectInstallations].map(({ station }) => station)

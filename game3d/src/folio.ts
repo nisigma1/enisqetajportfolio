@@ -78,7 +78,7 @@ function storyChapters() {
     audience: `<p>${facts('instagram', 'comedy')}</p><p>${milestoneCopy('audience', 'Crypto Albanian')}</p>`,
     art: `<p>${facts('art')} ${milestoneCopy('art', 'Practice')}</p>${workshopPrints()}`,
     products: `<p>${facts('studies')}</p><p>${facts('broad')}</p><p>${escapeHtml(profile.studioDescription)} ${milestoneCopy('products', 'Public portfolio')}</p>
-      <p>${facts('vrapo')}</p><a class="text-route" href="#/read/work/vrapo">Read about Vrapo</a>`,
+      <a class="text-route" href="#/read/work">Browse all projects</a>`,
   }
   return atelierChapters.map(({ id, title }) =>
     `<section class="folio-section story-chapter" aria-labelledby="chapter-${id}">
@@ -95,7 +95,6 @@ export function personPage(page: 'story' | 'bio') {
         <p>${facts('art', 'studies')}</p>
         <p>${facts('broad')}</p>
         <p>${escapeHtml(profile.studioDescription)}</p>
-        <p>${facts('vrapo')}</p>
       </div>`
     : `<nav class="story-navigation" aria-label="Story chapters">${atelierChapters.map(({id,title}) =>
       `<button type="button" data-story-target="chapter-${id}">${escapeHtml(title)}</button>`).join('')}

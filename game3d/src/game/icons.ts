@@ -17,15 +17,14 @@ const forms: Record<string, string> = {
   jump: '<path d="M4 20h16M12 16V4m-5 5 5-5 5 5"/>',
   hand: '<path d="M8 12V7a1.3 1.3 0 1 1 2.6 0v4-6a1.3 1.3 0 0 1 2.6 0v6-5a1.25 1.25 0 0 1 2.5 0v5-3a1.2 1.2 0 0 1 2.4 0v6c0 4-2 7-6 7-3 0-4.2-1-6-4l-2-4c-.6-1.6 1-2.6 2.1-1.5L8 14z"/>',
   eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
-  novrix:
+  'design-house':
     '<path d="M3 15h18M4.5 14a7.5 7.5 0 0 1 15 0M6 15v5h12v-5m-6-9V3m3 3 2-2"/>',
-  'radio-fontana':
+  'client-studios':
     '<path d="m8 21 4-13 4 13M9 17h6M7 5a7 7 0 0 0 0 9m10-9a7 7 0 0 1 0 9M4 2a11 11 0 0 0 0 15M20 2a11 11 0 0 1 0 15"/><circle cx="12" cy="8" r="1.6"/>',
-  'bleje-pronen':
+  'digital-pavilion':
     '<path d="m2 11 7-7 7 7M4 10v11h10V10m0 2 3-3 5 5m-2-2v9h-5M8 21v-6h3v6"/>',
-  'fast-food-friends':
+  'service-hall':
     '<path d="M4 11a8 6 0 0 1 16 0Zm0 4 4 1 4-2 4 2 4-1M4 19h16M8 8h.1m4-1h.1m4 1h.1"/>',
-  vrapo: '<circle cx="18" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><path d="M16 5H9a3.5 3.5 0 0 0 0 7h6a3.5 3.5 0 0 1 0 7H7"/>',
   atelier: '<path d="M4 20h16M7 18l5-14 5 14M6 10h12v5H6zm6 5v5"/>',
   book: '<path d="M3 5c3-1 6 0 9 2 3-2 6-3 9-2v14c-3-1-6 0-9 2-3-2-6-3-9-2zM12 7v14"/>',
   home: '<path d="M3 11 12 3l9 8M5 10v10h5v-6h4v6h5V10"/>',

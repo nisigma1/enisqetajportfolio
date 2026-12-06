@@ -9,7 +9,7 @@ import { initPhysics, DistrictPhysics, stepTime } from './physics'
 import { FollowCamera } from './camera'
 import { DistrictCinematic, introDuration, introExit, introHeading, type IntroIntent, type IntroOutcome, type IntroPhase } from './cinematic'
 import { setFreskimWorkspace } from './house-interior'
-import { WorldView, closestAtelierStation, type MapView } from './world-view'
+import { WorldView, closestStation, type MapView } from './world-view'
 import { sketchStationId, stations } from './stations'
 export type { MapView } from './world-view'
 import { Player } from './player'
@@ -257,11 +257,6 @@ export async function startGame(
   receptionFocus.visible = false
   scene.add(receptionFocus)
   let atlasCameraYaw = 0
-  let novrixOpened: ((open: boolean) => void) | undefined
-  const settleNovrix = (open: boolean) => {
-    novrixOpened?.(open)
-    novrixOpened = undefined
-  }
   const input = new GameInput(
     host,
     stick,
@@ -308,7 +303,6 @@ export async function startGame(
     cam.resize(w, h)
     cinema?.resize(w, h)
     view.resize(w, h)
-    sites.resizeScreen(w, h)?.then(() => requestRedraw?.(), () => unavailable('Novrix screen'))
     focusPrint(view.mode === 'inspect' ? inspectedPrint : undefined)
     requestRedraw?.()
   }
@@ -367,7 +361,7 @@ export async function startGame(
       movementIntent: input.intent,
       near,
       utility: nearestDirectory(x, y, z),
-      station: closestAtelierStation(x, y, z)?.id,
+      station: closestStation(x, y, z)?.id,
       place: currentPlace(x, z),
     })
     const readings = {
@@ -392,7 +386,6 @@ export async function startGame(
       if (host.dataset[name] !== value) host.dataset[name] = value
   }
   function cancelTravel() {
-    settleNovrix(false)
     travelId++
     stopArrivalWait?.()
     stopArrivalWait = undefined
@@ -406,7 +399,6 @@ export async function startGame(
     const ticket = travelId
     transferring = true
     input.pause(true)
-    if (movePlayer) sites.resetInteraction()
     graphics.commitDetail()
     if (v) {
       events.loading('Preparing ' + v.place)
@@ -479,10 +471,9 @@ export async function startGame(
       cam.update(physics.x, physics.y, physics.z, stepTime, obstacles, true)
     } else if (!await travel(venue, undefined, 0, false)) return false
     graphics.setInspection(true)
-    focusPrint(station.id === 'work/novrix' ? undefined : station.id)
+    focusPrint(station.id)
     view.focus(station)
     if (id.startsWith('work/')) {
-      sites.present(venue.id, reduced)
       shadowUntil = performance.now() + (reduced ? 120 : 1400)
       renderer.shadowMap.needsUpdate = true
     }
@@ -524,17 +515,13 @@ export async function startGame(
     if (paused) return
     const directory = nearestDirectory(physics.x, physics.y, physics.z)
     if (directory) { events.utility(directory); return }
-    const station = closestAtelierStation(physics.x, physics.y, physics.z)
-    if (station) { sound.signal('atelier'); events.station(station.id); return }
+    const station = closestStation(physics.x, physics.y, physics.z)
+    if (station) { sound.signal(station.venueId); events.station(station.id); return }
     const venue = interactionAt(physics.x, physics.y, physics.z)
     if (venue) activateVenue(venue)
   }
   function activateVenue(venue: Venue) {
     sites.activate(venue.id, reduced)
-    if (venue.id === 'novrix') {
-      view.previewNovrix()
-      host.dataset.view = 'reveal'
-    }
     shadowUntil = performance.now() + 1500
     host.dataset.activated = venue.id
     sound.signal(venue.id)
@@ -624,7 +611,6 @@ export async function startGame(
   }
   function pause(value: boolean) {
     if (value) cam.holdView()
-    if (!value || view.station?.venueId === 'vrapo') sites.resetInteraction()
     paused = value
     panelDirty = true
     schedule()
@@ -644,9 +630,8 @@ export async function startGame(
   function frame(now: number) {
     raf = 0
     if (destroyed || lost || frozen || document.hidden) return
-    const trailDemo = !reduced && view.station?.venueId === 'vrapo' && sites.vrapoAnimating()
     const sketchRunning = view.station?.id === sketchStationId && sites.sketchState() === 'playing'
-    if (!cinema && paused && view.mode !== 'reveal' && !trailDemo && !sketchRunning && !panelDirty && now > shadowUntil) return
+    if (!cinema && paused && !sketchRunning && !panelDirty && now > shadowUntil) return
     raf = requestAnimationFrame(frame)
     // Limit queued 4K draws without delaying a new input or its physics step.
     const limitQueue = canvas.width * canvas.height >= 3840 * 2000
@@ -740,7 +725,7 @@ export async function startGame(
     football.quaternion.copy(orientation)
     receptionFocus.visible = view.mode === 'walk' && !paused && !transferring &&
       Math.hypot(x - reception.spawn.x, z - reception.spawn.z) <= reception.radius &&
-      closestAtelierStation(x, y, z) === reception
+      closestStation(x, y, z, 'atelier') === reception
     district.update(waterSeconds, reduced, view.mode === 'map')
     sites.update(elapsed, dt, physics, reduced, sketchRunning ? raw : 0)
     if (sketchRunning) updateSketchState()
@@ -752,7 +737,7 @@ export async function startGame(
       const ballMoved = Math.abs(ball.x - lastBallShadow.x) + Math.abs(ball.y - lastBallShadow.y) +
         Math.abs(ball.z - lastBallShadow.z) > .016
       const doorMoved = doorShadows.some(mark => Math.abs(mark.x - mark.door.x) + Math.abs(mark.z - mark.door.z) > .012)
-      if (playerMoved || ballMoved || doorMoved || !physics.grounded || view.mode === 'reveal' || now < shadowUntil || !nextShadow) {
+      if (playerMoved || ballMoved || doorMoved || !physics.grounded || now < shadowUntil || !nextShadow) {
         renderer.shadowMap.needsUpdate = true
         lastShadowX = x
         lastShadowZ = z
@@ -767,7 +752,6 @@ export async function startGame(
     drawView(view.camera(cam.camera))
     if (limitQueue) queuePresentation()
     if (view.mode === 'map') events.mapFrame(view.projectMap(physics, avatar.root.rotation.y, atlasCameraYaw))
-    if (view.mode === 'reveal' && sites.novrixOpen()) settleNovrix(true)
     if (host.dataset.renderer !== 'webgl') {
       host.dataset.renderer = 'webgl'
       events.renderer('webgl')
@@ -820,11 +804,7 @@ export async function startGame(
     const selection = view.pick(u, v, cam.camera, physics)
     if (!selection) return
     if (view.station) { useContactOrProduct(); return }
-    if (selection.venueId === 'atelier') events.station(selection.id)
-    else {
-      const venue = venues.find(v => v.id === selection.venueId)!
-      activateVenue(venue)
-    }
+    events.station(selection.id)
   }, { signal })
   window.addEventListener('keydown', e => {
     const station = view.station
@@ -1005,26 +985,10 @@ export async function startGame(
     travel,
     beginIntro,
     finishIntro,
-    whenNovrixOpen: () => new Promise<boolean>(resolve => {
-      if (view.mode !== 'reveal' || lost || destroyed) { resolve(false); return }
-      settleNovrix(false)
-      novrixOpened = resolve
-    }),
-    novrixNotes(value: boolean) {
-      view.novrixNotes(value)
-      if (view.station?.id === 'work/novrix') focusPrint(value ? view.station.id : undefined)
-      requestRedraw?.()
-    },
     togglePortrait() { cam.togglePortrait(avatar.root.rotation.y); requestRedraw?.() },
     inspect,
     startSketch,
     stopSketch,
-    replayVrapo() {
-      if (view.station?.id !== 'work/vrapo' || lost || transferring) return
-      sites.restartVrapo()
-      prior = 0
-      requestRedraw?.()
-    },
     explore,
     openMap,
     mapZoom(factor: number, anchor?: { x: number; y: number }) {
@@ -1038,16 +1002,6 @@ export async function startGame(
       requestRedraw?.()
     },
     cancelTravel,
-    cancelActivation() {
-      settleNovrix(false)
-      if (view.mode === 'reveal') {
-        view.explore()
-        host.dataset.view = 'walk'
-      }
-      sites.resetInteraction()
-      shadowUntil = performance.now() + (reduced ? 0 : 400)
-      requestRedraw?.()
-    },
     pause,
     interact,
     preferences: () => ({ ...graphics.preferences }),

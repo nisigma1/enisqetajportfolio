@@ -1,6 +1,6 @@
 import { BoxGeometry } from 'three'
 import { textFace, displayFace } from '../type'
-import { atelierChapters, atelierWorks, profile, projects } from '../content'
+import { atelierChapters, atelierWorks, profile } from '../content'
 import {
   VenueKit,
   bronze,
@@ -10,7 +10,7 @@ import {
   buildShell,
   entrance,
 } from './venue-kit'
-import type { VenueMotion } from './observatory'
+import type { VenueMotion } from './venue-motion'
 import { buildAtelierStations } from './station-objects'
 import { buildAtelierWorkbench } from './atelier-workbench'
 import { venues } from './level'
@@ -318,7 +318,7 @@ export function buildAtelier(k: VenueKit): VenueMotion {
     -Math.PI / 2,
     0,
   ])
-  const radio = projects.find((project) => project.id === 'radio-fontana')!
+  const studioSample = { name: 'Malera POS', image: '/projects/la-sicilia/pos-at-the-counter-640.webp' }
   const mountZ = -d + 0.207
   const printY = 2.105, printScale = .704
   const printWidth = 1.84 * printScale, printHeight = 2.32 * printScale
@@ -334,12 +334,12 @@ export function buildAtelier(k: VenueKit): VenueMotion {
       k.rod([x + edge * .38, printTop + .032, mountZ - .038],
         [x + edge * .38, 2.94, mountZ - .038], .010, bronze)
     const credit = chapter.id === 'art' ? atelierWorks[0].credit + ' · ' + atelierWorks[0].status
-      : chapter.id === 'products' ? radio.name : ''
+      : chapter.id === 'products' ? studioSample.name : ''
     k.plate(x, printY, mountZ, printWidth, printHeight, (ctx) => printChapter(ctx, chapter, credit))
   })
   const pictureY = printY + .106 * printScale
   k.picture(0, pictureY, mountZ + .005, .69 * printScale, .844 * printScale, atelierWorks[0].image)
-  k.picture(2.08, pictureY, mountZ + .005, 1.36 * printScale, .85 * printScale, radio.image)
+  k.picture(2.08, pictureY, mountZ + .005, 1.36 * printScale, .85 * printScale, studioSample.image)
   k.sign(0, 3.087, -d + 0.152, 5.42, 0.215, profile.tagline, '#464841', '#f4e8cb')
   for (const s of [-1, 1]) {
     k.rod([s * 2.32, 3.27, -2.67], [s * 2.32, 2.74, -2.67], 0.026, iron)
@@ -365,7 +365,7 @@ export function buildAtelier(k: VenueKit): VenueMotion {
   k.box(monitorX, top + 0.015, tableZ - .235, .317, .030, .231, '#696e67', [0, 0, 0], 'metal')
   k.box(monitorX, 1.052, tableZ - .268, .081, .118, .071, '#414944', [-.13, 0, 0], 'metal')
   k.box(monitorX, 1.259, tableZ - .247, .511, .326, .034, '#363d3b', [-0.13, 0, 0], 'metal')
-  const display = k.picture(monitorX, 1.259, tableZ - .229, .476, .2975, radio.image, true)
+  const display = k.picture(monitorX, 1.259, tableZ - .229, .476, .2975, studioSample.image, true)
   display.rotation.x = -0.13
   k.box(-0.47, top + 0.003, tableZ, 0.78, 0.006, 0.56, '#52605b')
   const sheet = k.picture(-0.665, top + 0.011, tableZ - 0.018, 0.356, 0.435, atelierWorks[0].image)

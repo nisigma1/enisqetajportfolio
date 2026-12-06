@@ -1,11 +1,10 @@
 import * as T from 'three'
-import { bounds, bridges, canal, groundAt, localPoint, venues, type XZ } from './level'
+import { bounds, bridges, canal, groundAt, venues, type XZ } from './level'
 import { districtPlan, walkPads } from './terrain'
 import type { Obstacle } from './level'
 import { walkingRoute } from './walking-route'
 import { mapDestinations } from './atlas'
 import { directoryFaces, nearestDirectory } from './directory'
-import { compactNovrix, novrixPrint } from './novrix-layout'
 import { stations, type Station } from './stations'
 
 type ScreenPoint = { x: number; y: number }
@@ -23,19 +22,6 @@ export interface MapView {
 
 const atlasEye = new T.Vector3(0, 68, 20)
 const atlasCentre = new T.Vector3(0, 0, -3)
-const observatory = venues.find(v => v.id === 'novrix')!
-const terminal = stations.find(s => s.id === 'work/novrix')!
-function novrixPoint(x: number, y: number, z: number) {
-  const point = localPoint(observatory.x, observatory.z, observatory.yaw, x, z)
-  return new T.Vector3(point.x, observatory.y + y, point.z)
-}
-const screenCentre = novrixPoint(0, novrixPrint.centerY, novrixPrint.localZ)
-const screenFacing = new T.Vector3(Math.sin(observatory.yaw), 0, Math.cos(observatory.yaw))
-const screenRight = new T.Vector3(screenFacing.z, 0, -screenFacing.x)
-const screenPlane = new T.Plane().setFromNormalAndCoplanarPoint(screenFacing, screenCentre)
-const controlBox = new T.Box3().setFromPoints(
-  [-.64,.64].flatMap(x => [-2.67,-2.05].flatMap(z => [.60,1.27].map(y => novrixPoint(x,y,z)))),
-)
 const groundDistance = Math.hypot(atlasEye.x, atlasEye.z)
 const rightX = atlasEye.z / groundDistance,
   rightZ = -atlasEye.x / groundDistance
@@ -50,9 +36,8 @@ const arrivalCircle = Array.from({ length: 28 }, (_, i) => {
 export class WorldView {
   readonly inspection = new T.PerspectiveCamera(42, 1, 0.028, 155)
   readonly atlas = new T.OrthographicCamera(-22, 22, 22, -22, 0.1, 155)
-  mode: 'walk' | 'inspect' | 'map' | 'reveal' = 'walk'
+  mode: 'walk' | 'inspect' | 'map' = 'walk'
   station?: Station
-  private notes = false
   private projected?: { x: number; z: number; yaw: number; cameraYaw: number; view: MapView }
   private w = 1
   private h = 1
@@ -78,64 +63,16 @@ export class WorldView {
     this.w = width
     this.h = height
     if (this.mode === 'inspect' && this.station) this.frameStation(this.station)
-    if (this.mode === 'reveal') this.previewNovrix()
     if (this.mode === 'map') this.updateAtlas()
   }
 
   focus(s: Station) {
     this.mode = 'inspect'
     this.station = s
-    this.notes = false
     this.frameStation(s)
   }
 
-  novrixNotes(value: boolean) {
-    if (this.mode !== 'inspect' || this.station !== terminal) return
-    this.notes = value
-    this.frameStation(terminal)
-  }
-
-  previewNovrix() {
-    this.mode = 'reveal'
-    this.station = undefined
-    this.novrixShot(false)
-  }
-
-  private novrixShot(open: boolean) {
-    const c = this.inspection
-    const aspect = this.w / this.h
-    if (open && compactNovrix(this.w, this.h)) {
-      // Look squarely at the responsive print, beyond the folio's frame.
-      // Reserve room for the navigation and the physical station controls.
-      const top = 66
-      // On a narrow phone the instrument's actions occupy two touch rows.
-      const bottom = this.w <= 365 ? 140 : 92
-      const maxHeight = Math.max(this.h * 0.45, this.h - top - bottom - 8)
-      const pixelsPerMetre = Math.min(this.w * 0.91 / novrixPrint.width, maxHeight / novrixPrint.height)
-      c.position.copy(novrixPoint(0, novrixPrint.centerY, -3.85))
-      this.target.copy(screenCentre)
-      this.frameLens(this.h / pixelsPerMetre, 145, (bottom - top) / 2)
-      return
-    }
-    // The two lenses stay inside the shell and clear the field-note stand.
-    if (open) {
-      c.position.copy(novrixPoint(.16, 2.01, -2.85))
-      this.target.copy(novrixPoint(0, 1.92, -5.264))
-    } else {
-      c.position.copy(novrixPoint(.60, 1.98, -1.02))
-      this.target.copy(novrixPoint(.24, 1.78, -4.33))
-    }
-    const width = open ? 3.68 : 4.70
-    const height = open ? 2.95 : 2.92
-    const frame = Math.max(height, width / (aspect * 0.92))
-    this.frameLens(frame, 119)
-  }
-
   private frameStation(s: Station) {
-    if (s === terminal && !this.notes) {
-      this.novrixShot(true)
-      return
-    }
     const c = this.inspection
     const aspect = this.w / this.h
     c.position.fromArray(s.eye)
@@ -332,7 +269,7 @@ export class WorldView {
             place.roof.x,
             place.roof.z,
             place.venue.y +
-              (place.venue.id === 'vrapo' ? 2.36 : place.venue.id === 'fast-food-friends' ? 2.45 : 3.25),
+              (place.venue.id === 'gallery-court' ? 2.6 : 3.4),
           ),
           ring: arrivalCircle.map((q) =>
             project(x + q.x, z + q.z, groundAt(x, z) + 0.065),
@@ -390,22 +327,9 @@ export class WorldView {
 
   /** A few authored faces in reach, independent of scene size. A drag is handled by orbit. */
   pick(u: number, v: number, follow: T.PerspectiveCamera, player: XZ) {
-    if (this.mode === 'map' || this.mode === 'reveal') return
+    if (this.mode === 'map') return
     this.pointer.set(2 * u - 1, 1 - 2 * v)
     this.raycaster.setFromCamera(this.pointer, this.camera(follow))
-    const ray = this.raycaster.ray
-    if (this.station === terminal && !this.notes) {
-      const compact = compactNovrix(this.w, this.h)
-      const width = compact ? novrixPrint.width : 3.52
-      const height = compact ? novrixPrint.height : 2.20
-      if (ray.direction.dot(screenFacing) < 0 && ray.intersectPlane(screenPlane, this.hit)) {
-        this.hit.sub(screenCentre)
-        if (Math.abs(this.hit.dot(screenRight)) <= width / 2 && Math.abs(this.hit.y) <= height / 2) return terminal
-      }
-      return
-    }
-    if (this.mode === 'walk' && Math.hypot(player.x - terminal.spawn.x, player.z - terminal.spawn.z) <= terminal.radius + 0.55 &&
-      ray.intersectBox(controlBox, this.hit)) return terminal
     let best: Station | undefined
     let bestDepth = Infinity
     for (const s of stations) {
@@ -440,17 +364,11 @@ export class WorldView {
   }
 }
 
-export function closestAtelierStation(x: number, y: number, z: number) {
-  const atelier = venues.find((v) => v.id === 'atelier')!
-  if (
-    Math.abs(y - atelier.y) > 0.95 ||
-    Math.hypot(x - atelier.x, z - atelier.z) > 7.2
-  )
-    return
+export function closestStation(x: number, y: number, z: number, venueId?: string) {
   let result: Station | undefined
   let distance = Infinity
   for (const s of stations) {
-    if (s.venueId !== 'atelier') continue
+    if ((venueId && s.venueId !== venueId) || Math.abs(y - groundAt(s.spawn.x, s.spawn.z)) > .8) continue
     const d = Math.hypot(x - s.spawn.x, z - s.spawn.z)
     if (d <= s.radius && d < distance) {
       result = s

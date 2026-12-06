@@ -1,9 +1,8 @@
 import { displayFace, textFace } from '../type'
-import { projects } from '../content'
 import { cutBlock } from './street-model'
 import type { VenueKit } from './venue-kit'
 
-const vrapoCapture = projects.find((project) => project.id === 'vrapo')!.image
+const bookingCapture = '/projects/barber-brothers/barber-brothers-cover.webp'
 
 function drawRouteStudy(ctx: CanvasRenderingContext2D) {
   const width = 512, height = 512
@@ -55,7 +54,7 @@ function drawRouteStudy(ctx: CanvasRenderingContext2D) {
   ctx.fillStyle = '#36413c'
   ctx.fillRect(29, 430, 454, 2)
   ctx.font = textFace(25, 600)
-  ctx.fillText('Vrapo · route concept', 29, 476)
+  ctx.fillText('Barber Brothers · booking concept', 29, 476)
 }
 
 export function buildAtelierWorkbench(k: VenueKit, top: number, tableZ: number) {
@@ -89,8 +88,8 @@ export function buildAtelierWorkbench(k: VenueKit, top: number, tableZ: number) 
     k.box(0, deviceH - 0.014, 0.010, 0.044, 0.003, 0.004, '#6d746b', [0, 0, 0], 'metal')
     k.box(-deviceW / 2, deviceH * 0.73, -0.006, 0.004, 0.027, 0.011, '#686c63', [0, 0, 0], 'metal')
   })
-  device.name = 'Vrapo product display'
-  device.add(k.picture(0, centreY + 0.005, 0.012, screenW, screenH, vrapoCapture, true))
+  device.name = 'Barber Brothers product display'
+  device.add(k.picture(0, centreY + 0.005, 0.012, screenW, screenH, bookingCapture, true))
   device.visible = false
 
   let lastProgress: number | undefined

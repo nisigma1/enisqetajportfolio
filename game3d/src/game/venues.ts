@@ -3,23 +3,10 @@ import type { BakedDistrict } from './baked-mesh'
 import { StreetDepth } from './street-depth'
 import { venues, type Obstacle } from './level'
 import { VenueKit } from './venue-kit'
-import { buildObservatory, type VenueMotion } from './observatory'
-import { buildBroadcast } from './broadcast'
-import { buildTownhouse } from './townhouse'
-import { buildKiosk } from './kiosk'
-import { buildVrapo, vrapoDemoSeconds } from './vrapo'
+import type { VenueMotion } from './venue-motion'
 import { buildAtelier } from './atelier'
-import { projectInstallations } from './stations'
-import { buildProjectFolio } from './station-objects'
+import { buildProjectRoom } from './project-rooms'
 
-const builders: Record<string, (kit: VenueKit) => VenueMotion> = {
-  novrix: buildObservatory,
-  'radio-fontana': buildBroadcast,
-  'bleje-pronen': buildTownhouse,
-  'fast-food-friends': buildKiosk,
-  atelier: buildAtelier,
-  vrapo: buildVrapo,
-}
 const sketchSeconds = 2.45
 
 export function createVenues(
@@ -32,19 +19,18 @@ export function createVenues(
   let sketchElapsed: number | undefined
   const buildings = new Map<
     string,
-    { kit: VenueKit; animate: VenueMotion; active: number; target: number; sincePress: number }
+    { kit: VenueKit; animate: VenueMotion | undefined; active: number; target: number; sincePress: number }
   >()
   for (const v of venues) {
     const kit = new VenueKit(v.x, v.y, v.z, v.yaw, obstacles, stagePicture, baked?.get(v.id))
-    const animate = builders[v.id](kit)
-    const project = projectInstallations.find((item) => item.station.venueId === v.id)
-    if (project && v.id !== 'vrapo') buildProjectFolio(kit, project)
+    const animate = v.id === 'atelier' ? buildAtelier(kit) : undefined
+    if (!animate) buildProjectRoom(kit, v)
     kit.root.name = v.name
     kit.finish()
     depth.addVenue(kit.root)
     scene.add(kit.root)
     kit.root.updateWorldMatrix(true, true)
-    // The operable parts own their own groups. All other transforms have been baked.
+    // Only animated parts need their transforms updated after the first frame.
     const freezeStructure = (node: T.Object3D) => {
       if (node.userData.dynamicShadow) return
       node.matrixAutoUpdate = false
@@ -57,9 +43,6 @@ export function createVenues(
   return {
     focusPrint(id: string | undefined, width: number, height: number) {
       for (const { kit } of buildings.values()) kit.focusPrint(id, width, height)
-    },
-    resizeScreen(width: number, height: number) {
-      return buildings.get('novrix')?.kit.resizeScreen(width, height)
     },
     prepare(id: string) {
       return buildings.get(id)?.kit.prepare() ?? Promise.resolve()
@@ -75,13 +58,11 @@ export function createVenues(
         sketchElapsed = reduced ? sketchSeconds : Math.min(sketchSeconds, sketchElapsed + sketchStep)
       for (const [id, b] of buildings) {
         if (reduced) b.active = b.target
-        else if (id === 'novrix') {
-          b.active = b.target ? Math.min(1, b.active + dt / 0.96) : Math.max(0, b.active - dt / 0.38)
-        } else {
+        else {
           b.active = T.MathUtils.damp(b.active, b.target, 5, Math.min(dt, 0.1))
         }
         b.sincePress += dt
-        b.animate(time, dt, player, reduced, b.active, b.sincePress,
+        b.animate?.(time, dt, player, reduced, b.active, b.sincePress,
           id === 'atelier' && sketchElapsed !== undefined ? sketchElapsed / sketchSeconds : undefined)
       }
     },
@@ -92,42 +73,10 @@ export function createVenues(
       return sketchElapsed < sketchSeconds ? 'playing' : 'complete'
     },
     activate(id: string, reduced = false) {
-      if (id === 'vrapo') return
       const b = buildings.get(id)
       if (!b) return
-      if (id === 'novrix') {
-        if (b.target) return
-        b.sincePress = 0
-        b.target = 1
-      } else b.target = 1 - b.target
+      b.target = 1 - b.target
       if (reduced) b.active = b.target
-    },
-    present(id: string, reduced = false) {
-      const b = buildings.get(id)
-      if (!b) return
-      if (!b.target) b.sincePress = 0
-      b.target = 1
-      if (reduced || id === 'novrix' || id === 'vrapo') b.active = 1
-    },
-    vrapoAnimating() {
-      const station = buildings.get('vrapo')
-      return !!station?.target && station.sincePress < vrapoDemoSeconds
-    },
-    restartVrapo() {
-      const exhibit = buildings.get('vrapo')!
-      exhibit.sincePress = 0
-    },
-    novrixOpen() {
-      const b = buildings.get('novrix')
-      return b?.target === 1 && b.active === 1
-    },
-    resetInteraction() {
-      for (const id of ['novrix', 'vrapo']) {
-        const b = buildings.get(id)
-        if (!b) continue
-        b.target = 0
-        b.sincePress = Infinity
-      }
     },
     dispose() {
       depth.dispose()

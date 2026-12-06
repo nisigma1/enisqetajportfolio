@@ -1,4 +1,4 @@
-import { projects } from '../content'
+import { exhibitsIn } from './exhibits'
 import { localPoint, venues, type Venue, type XZ } from './level'
 import { stations, type Station } from './stations'
 import { districtHouses, freskimHouse, freskimHouseName, houseEntrance } from './houses'
@@ -16,27 +16,18 @@ export type AtlasPlace = {
   position: XZ
   roof: XZ
 }
-export const mapDestinations: AtlasPlace[] = venues.map((venue) => {
-  const project = projects.find((item) => item.id === venue.id)
-  return {
-    id: project ? 'work/' + project.id : 'atelier',
-    venue,
-    name: project ? project.name : venue.place,
-    icon: venue.id,
-    color: venue.color,
-    summary: project
-      ? project.short
-      : 'Visit Enis’s house on Lantern Square and discover the story, sketch and studio reception next door.',
-    position: venue.spawn,
-    roof: localPoint(
-      venue.x,
-      venue.z,
-      venue.yaw,
-      0,
-      venue.id === 'vrapo' ? 0 : venue.id === 'fast-food-friends' ? -0.8 : -2.15,
-    ),
-  }
-})
+export const mapDestinations: AtlasPlace[] = venues.map((venue) => ({
+  id: venue.id,
+  venue,
+  name: venue.place,
+  icon: venue.id === 'gallery-court' ? 'eye' : venue.id,
+  color: venue.color,
+  summary: venue.id === 'atelier'
+    ? 'Visit Enis’s atelier, sketch workbench and studio reception.'
+    : exhibitsIn(venue.id).length + ' interactive project exhibits',
+  position: venue.spawn,
+  roof: localPoint(venue.x, venue.z, venue.yaw, 0, venue.id === 'gallery-court' ? 0 : -1.65),
+}))
 
 export function atlasArrival(venue: Venue, station?: Station) {
   return {
@@ -53,7 +44,7 @@ export function atlasArrival(venue: Venue, station?: Station) {
     hash:
       '#/district/' +
       venue.id +
-      (station ? '/' + (venue.id === 'atelier' ? station.id : 'exhibit') : ''),
+      (station ? '/' + station.id : ''),
   }
 }
 
@@ -72,11 +63,10 @@ export function resolveArrival(route: string) {
   if (!venue) return
   if (!parts.length) return atlasArrival(venue)
   const stop = parts.join('/')
-  if (id !== 'atelier' && stop !== 'exhibit') return
   const station = stations.find(
     (s) =>
       s.venueId === id &&
-      (id === 'atelier' ? s.id === stop : s.id === 'work/' + id),
+      s.id === stop,
   )
   if (station) return atlasArrival(venue, station)
 }

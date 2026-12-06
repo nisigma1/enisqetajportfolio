@@ -615,7 +615,7 @@ export class VenueKit {
     const mesh = new T.Mesh(fullPlane, material)
     this.disposeSpareScreen = () => (mesh.geometry === fullPlane ? compactPlane : fullPlane).dispose()
     mesh.position.set(x, y, z)
-    mesh.name = 'Novrix terminal display'
+    mesh.name = 'Terminal display'
     this.root.add(mesh)
     this.owned.push(material)
     const maps = new Map<string, Promise<T.Texture>>()

@@ -3,7 +3,7 @@ import './world-ui.css'
 import { sketchStationId, stations, type Station } from './game/stations'
 import { atlasArrival, resolveArrival, storyStops } from './game/atlas'
 import { createMapUI } from './map-ui'
-import { profile, projects, contact } from './content'
+import { profile, contact } from './content'
 import { findCatalogProject, projectCatalog } from './portfolio-projects'
 import {
   escapeHtml as esc,
@@ -139,7 +139,6 @@ function updateGraphicsReadout() {
 }
 
 const interactLabel = el('#interact-label')
-const revealCancel = el<HTMLButtonElement>('#novrix-cancel')
 function updateIntroUI() {
   const active = introPhase ?? (introOffer === 'play' ? 'loading' : undefined)
   if (active) document.body.dataset.intro = active
@@ -163,10 +162,6 @@ function skipIntro() {
   }
   stage.focus({ preventScroll: true })
 }
-function showRevealControls(visible: boolean) {
-  revealCancel.hidden = !visible
-  document.body.classList.toggle('novrix-revealing', visible)
-}
 function onState(s: Snapshot) {
   state = s
   if (Math.hypot(s.x - home.x, s.z - home.z) > 0.72) leftSquare = true
@@ -180,7 +175,6 @@ function onState(s: Snapshot) {
   const label = s.utility === 'map' ? 'Open district map'
     : s.utility === 'settings' ? 'Open settings'
     : nearby ? 'View ' + nearby.title
-    : s.near?.id === 'novrix' ? 'Reveal Novrix'
     : (s.near?.action ?? 'Interact')
   if (interactLabel.textContent !== label) {
     interactLabel.textContent = label
@@ -191,10 +185,8 @@ function onState(s: Snapshot) {
 function cancelActivation() {
   if (!activation) return
   activation = undefined
-  showRevealControls(false)
   clearTimeout(activationTimer)
   activationTimer = undefined
-  game?.cancelActivation()
   if (mode === 'district') game?.pause(false)
 }
 function navigate(url: string) {
@@ -225,22 +217,19 @@ function activated(v: Venue) {
   )
     return
   recordVisit(v.id)
-  text(v.name + ' activated.')
+  text('Opening ' + v.name + '.')
   if (hudHidden) showHUD(false)
   const token = Symbol(v.id)
   activation = token
-  showRevealControls(v.id === 'novrix')
   game?.pause(true)
   const finish = (ready: boolean) => {
     if (activation !== token) return
     activation = undefined
-    showRevealControls(false)
     activationTimer = undefined
     if (ready && !document.hidden && mode === 'district')
-      onStation(v.id === 'atelier' ? 'bio' : 'work/' + v.id)
+      navigate('#/' + (stations.find(s => s.venueId === v.id)?.id ?? 'bio'))
   }
-  if (v.id === 'novrix' && game) void game.whenNovrixOpen().then(finish)
-  else activationTimer = window.setTimeout(() => finish(true), reduced() ? 50 : 780)
+  activationTimer = window.setTimeout(() => finish(true), reduced() ? 50 : 780)
 }
 function openLink(id: string) {
   const url = byStation(id)?.links?.[0]?.url
@@ -321,7 +310,7 @@ const returnButton =
 function stationControls(s: Station) {
   if (s.id === sketchStationId) return `
     <div class="station-bar sketch-station">
-      <div><h2 id="panel-title" tabindex="-1">${esc(s.title)}</h2><p>Demonstration sketch · Vrapo</p></div>
+      <div><h2 id="panel-title" tabindex="-1">${esc(s.title)}</h2><p>Demonstration sketch · Barber Brothers</p></div>
       <div class="station-actions">
         <button class="action" type="button" data-sketch disabled>Play sketch</button>
         <a class="ghost-action" href="#/read/atelier/sketch">Read text</a>
@@ -366,16 +355,13 @@ function stationControls(s: Station) {
     esc(s.title) +
     '</h2>' +
     (s.launch ? '<p class="station-summary">' + esc(s.copy[0]) + ' ' + esc(s.launch) + '<small>Illustrative route. ' + esc(s.demoNote) + '</small></p>' : '') +
-    (s.id === 'work/vrapo' ? '<p class="station-summary landscape-summary">Mobile beta in preparation.<small>Illustrative route. Synthetic activity.</small></p>' : '') +
     selector +
     '<div class="station-actions">' +
-    (s.id === 'work/novrix' ? '<button type="button" class="ghost-action" data-novrix-notes aria-label="Field notes" aria-pressed="false"><span class="note-prefix">Field </span>notes</button>' : '') +
     '<a data-reading class="ghost-action" href="#/read/' +
     esc(s.id) +
     '">' + (s.id.startsWith('work/') ? 'Read case study' : 'Read text') + '</a>' +
     external +
     (s.id === 'bio' ? '<a class="action" href="#/work">Browse all projects</a>' : '') +
-    (s.id === 'work/vrapo' && !reduced() ? '<button type="button" class="ghost-action" data-vrapo-replay>Replay route</button>' : '') +
     (followups ?? '') +
     returnButton +
     '</div></div>'
@@ -405,13 +391,14 @@ function selectMap(id: string, stopId?: string) {
     button.setAttribute(
       'aria-pressed',
       String(
-        button.dataset.select === id || 'work/' + button.dataset.select === id,
+        button.dataset.select === id,
       ),
     )
   el('#map-actions').innerHTML = place
     ? id === 'atelier'
       ? '<a class="action" href="#/read/bio">Bio</a><a class="secondary" href="#/read/story">Story</a><a class="secondary" href="#/read/contact">Contact</a>'
-      : '<a class="action" href="#/read/' + esc(place.id) + '">Open project</a>'
+      : stations.filter(s => s.venueId === place.venue.id).map(s =>
+        '<a class="linklike" href="#/read/' + esc(s.id) + '">' + esc(s.title) + '</a>').join(' ')
     : ''
 }
 function mapTravel() {
@@ -426,7 +413,7 @@ function fallbackMap(place: string, stop?: string) {
     .map(
       (d) =>
         '<button type="button" class="destination" data-select="' +
-        esc(d.id.replace('work/', '')) +
+        esc(d.id) +
         '"><span class="venue-icon">' +
         icon(d.icon) +
         '</span><span><strong>' +
@@ -449,17 +436,17 @@ function reader(id: string) {
   const project = findCatalogProject(id)
   let body: string, label: string
   if (project) {
-    const venue = byId(project.id)
+    const venue = byId(s?.venueId)
     body = projectPage(project, !fallback && !!venue)
     label = venue?.place ?? 'Portfolio'
   } else if (s && id === sketchStationId) {
-    const vrapo = projects.find((p) => p.id === 'vrapo')!
+    const booking = findCatalogProject('work/barber-brothers')!
     body = folioNavigation('work') +
       `<header class="folio-hero"><h2 tabindex="-1" id="panel-title">${esc(s.title)}</h2>
-      <p>${esc(s.copy[0])} The activity shown in the app is a simulation.</p></header>
-      <figure class="sketch-capture"><img src="${esc(vrapo.image)}" alt="${esc(vrapo.imageAlt)}" decoding="async">
-      <figcaption>${esc(vrapo.imageCredit)}</figcaption></figure>
-      <a class="linklike" href="#/read/work/vrapo">Read about Vrapo</a>`
+      <p>${esc(s.copy[0])} The sketch illustrates the transition from planning to a published interface.</p></header>
+      <figure class="sketch-capture"><img src="${esc(booking.image)}" alt="${esc(booking.imageAlt)}" decoding="async">
+      <figcaption>${esc(booking.imageCredit)}</figcaption></figure>
+      <a class="linklike" href="#/read/work/barber-brothers">Read about Barber Brothers</a>`
     label = 'Malera Atelier'
   } else if (id === 'contact') {
     body =
@@ -1001,10 +988,6 @@ document.addEventListener('click', (e) => {
     game?.startSketch()
     return
   }
-  if (item.hasAttribute('data-vrapo-replay')) {
-    game?.replayVrapo()
-    return
-  }
   if (item.dataset.storyTarget) {
     const heading = document.getElementById(item.dataset.storyTarget)
     heading?.focus({ preventScroll: true })
@@ -1017,15 +1000,7 @@ document.addEventListener('click', (e) => {
   }
   if (item.dataset.select) {
     const candidate = item.dataset.select
-    selectMap(
-      mapDestinations.some((d) => d.id === candidate)
-        ? candidate
-        : 'work/' + candidate,
-    )
-  } else if (item.hasAttribute('data-novrix-notes')) {
-    const show = item.getAttribute('aria-pressed') !== 'true'
-    item.setAttribute('aria-pressed', String(show))
-    game?.novrixNotes(show)
+    selectMap(candidate)
   } else if (item.hasAttribute('data-portrait')) {
     if (!game || fallback) return
     navigate(transientReturn)
@@ -1153,10 +1128,6 @@ el('#restore-hud').onclick = () => {
   stage.focus()
 }
 touchUse.onclick = prompt.onclick = () => game?.interact()
-revealCancel.onclick = () => {
-  cancelActivation()
-  stage.focus({preventScroll: true})
-}
 function renderStatus(value: 'webgl' | 'fallback' | 'lost') {
   const wasFallback = fallback
   fallback = value !== 'webgl'
@@ -1220,7 +1191,7 @@ async function init() {
           if (!play) return
           play.textContent = state === 'complete' ? 'Replay sketch' : 'Play sketch'
           play.setAttribute('aria-disabled', String(state === 'playing'))
-          if (state === 'complete') text('Vrapo’s app is visible. The example activity is simulated.')
+          if (state === 'complete') text('The published Barber Brothers website is visible.')
         },
         use: activated,
         station: onStation,

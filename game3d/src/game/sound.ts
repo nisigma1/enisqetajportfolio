@@ -121,11 +121,11 @@ export class DistrictSound {
   }
   signal(id: string) {
     const notes: Record<string, number[]> = {
-      novrix: [261.63, 392, 523.25],
-      'radio-fontana': [329.63, 440, 659.25],
-      'bleje-pronen': [293.66, 369.99, 440],
-      vrapo: [440, 587.33],
-      'fast-food-friends': [392, 523.25],
+      'service-hall': [261.63, 392, 523.25],
+      'client-studios': [329.63, 440, 659.25],
+      'design-house': [293.66, 369.99, 440],
+      'gallery-court': [440, 587.33],
+      'digital-pavilion': [392, 523.25],
       atelier: [349.23, 440, 523.25],
       welcome: [293.66, 440],
     }
