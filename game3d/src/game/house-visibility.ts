@@ -1,5 +1,7 @@
 import * as T from 'three'
-import { districtHouses, houseDoor, houseDoorWidth } from './houses'
+import { buildingByHouse } from './exhibits'
+import { architecture, displayBays, storeyHeight } from './project-architecture'
+import { districtHouses, houseColumns, houseDoor, houseDoorWidth } from './houses'
 
 export const residentialLayer = (index: number) => 5 + index
 
@@ -19,8 +21,21 @@ const entrances = districtHouses.map(([x, z, width, depth, height, yaw], index) 
       doorway.expandByPoint(new T.Vector3(wx, base + 2.41, wz))
     }
   }
-  const ceiling = base + height / Math.max(2, Math.round(height / 2.9))
-  return { x, z, c, s, front, halfWidth: width / 2, ceiling, layer: residentialLayer(index), doorway }
+  const storey = storeyHeight(height)
+  const style = buildingByHouse.get(index)
+  const columns = houseColumns(width)
+  const glazing = style ? displayBays(width,columns,index%columns,architecture[style.kind],storey)
+    .filter(bay=>!bay.entry).map(bay=>{
+      const glass = new T.Box3()
+      for (const side of [-1,1]) for (const v of [front-.14,front+.10]) {
+        const u = bay.centre+side*bay.windowWidth*.5
+        const px=x+c*u+s*v, pz=z-s*u+c*v
+        glass.expandByPoint(new T.Vector3(px,base+bay.bottom,pz))
+        glass.expandByPoint(new T.Vector3(px,base+bay.top,pz))
+      }
+      return glass
+    }) : []
+  return { x, z, c, s, front, halfWidth: width / 2, ceiling: base+storey, layer: residentialLayer(index), doorway, glazing }
 })
 const interiorMask = entrances.reduce((mask, entry) => mask | (1 << entry.layer), 0)
 
@@ -39,11 +54,13 @@ export class HouseVisibility {
       const dx = this.eye.x - entry.x, dz = this.eye.z - entry.z
       const localDepth = dx * entry.s + dz * entry.c
       const localSide = dx * entry.c - dz * entry.s
-      // Exterior window recesses are opaque on the back. Only the door can
-      // show the room from the street. Inside, keep the whole room available.
       const inside = this.eye.y < entry.ceiling && Math.abs(localSide) <= entry.halfWidth + .18 &&
         Math.abs(localDepth) <= entry.front + .28
-      if (inside || (localDepth >= entry.front - .31 && this.frustum.intersectsBox(entry.doorway))) {
+      const canSeeFront = localDepth >= entry.front - .31
+      // Only nearby shop windows reveal a room, so distant storefronts do not submit their furniture.
+      const throughGlass = canSeeFront && localDepth-entry.front < 8 &&
+        entry.glazing.some(window=>this.frustum.intersectsBox(window))
+      if (inside || throughGlass || (canSeeFront && this.frustum.intersectsBox(entry.doorway))) {
         camera.layers.enable(entry.layer)
       }
     }

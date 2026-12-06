@@ -37,6 +37,13 @@ export function houseDoor(index: number, width: number) {
   return ((index % cols + .5) / cols - .5) * width
 }
 
+export type DoorOpening = { centre: number; width: number; face: number; track: number }
+export function projectDoorOpening(index: number): DoorOpening {
+  const [, , width, depth] = districtHouses[index]
+  const face = depth / 2
+  return { centre: houseDoor(index,width), width: houseDoorWidth(index), face, track: face - .325 }
+}
+
 export function houseEntrance(index: number, extra: number) {
   const [x, z, width, depth, , yaw] = districtHouses[index]
   const u = houseDoor(index, width), v = depth * .5 + extra

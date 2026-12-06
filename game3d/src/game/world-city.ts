@@ -9,6 +9,7 @@ import { surfaceMaterial, releaseSurface } from './surfaces'
 import { districtHouses, freskimHouse, houseColumns, houseDoor, houseDoorHeight, houseDoorWidth, houseSideWindow } from './houses'
 import { furnishHouse } from './house-interior'
 import { buildingByHouse } from './exhibits'
+import { architecture } from './project-architecture'
 import { residentialLayer } from './house-visibility'
 
 type Joinery = 'single' | 'double'
@@ -138,19 +139,20 @@ export function cityBuildings(
         rx,
         finish,
       )
-    const tint = plaster[(b * 3 + Math.floor(b / 3)) % plaster.length],
+    const project = buildingByHouse.get(b)
+    const style = project && architecture[project.kind]
+    const tint = style?.wall ?? plaster[(b * 3 + Math.floor(b / 3)) % plaster.length],
       face = d / 2,
       t = 0.26,
       stone = ['#c8c2b3', '#d8cbb6', '#bdb8a7'][b % 3],
       dark = '#605c51'
-    const shutterPaint = ['#606d60', '#786858', '#575f65'][b % 3]
+    const shutterPaint = style?.frame ?? ['#606d60', '#786858', '#575f65'][b % 3]
     const collision = (u: number, v: number, width: number, depth: number, low: number, high: number, turn = 0) =>
       obstruct(X(u, v), Z(u, v), width, depth, base + low, base + high, yaw + turn)
     const cols = houseColumns(w),
       floors = Math.max(2, Math.round(h / 2.9)),
       fw = w / cols,
       fh = h / floors
-    const project = buildingByHouse.get(b)
     const doorWidth = houseDoorWidth(b)
     const doorCenter = houseDoor(b, w), doorHalf = doorWidth / 2
     // The ground floor is a hollow shell. The collision jambs share the
@@ -176,7 +178,7 @@ export function cityBuildings(
     const frontRun = face + upperProjection
     const eaveOverhang = .22
     const frontEaveY = h - eaveOverhang * rise / frontRun
-    for (let f = 0; f < floors; f++) {
+    for (let f = project ? 1 : 0; f < floors; f++) {
       const streetFace = face + (f ? upperProjection : 0)
       for (let i = 0; i < cols; i++) {
         const center = (i + 0.5) * fw - w / 2,
@@ -260,13 +262,12 @@ export function cityBuildings(
           box(center, streetFace+.17, 2.40, ww+.33, .095, .43, '#6f735d', 'metal', -.18)
         }
         if (entry) {
-          const doorTone = project?.accent ?? (b === freskimHouse ? '#39534c' : shutterPaint)
+          const doorTone = b === freskimHouse ? '#39534c' : shutterPaint
           for (const side of [-1, 1]) {
             box(center + side * (ww / 2 + .039), face + .027, 1.108, .078, 2.216, .19, doorTone, 'wood')
             box(center + side * (ww / 2 + .012), face - .147, 1.106, .024, 2.188, .212, '#8c7966', 'wood')
           }
           box(center, face + .027, houseDoorHeight, ww + .155, .086, .21, doorTone, 'wood')
-          if (project) continue
           // Each leaf is held back past ninety degrees by its floor stop.
           const wallEdge = w / 2 - .254, hingeInset = ww / 2 - .014,
             nearest = center > .2 ? 1 : -1,
@@ -405,7 +406,7 @@ export function cityBuildings(
         const y = f * fh
         const rowDepth = d + (f ? upperProjection : 0)
         const { bay, width: ww, height: wh, sill } = houseSideWindow(rowDepth, fh)
-        const finish = b % 3 ? '#7a7868' : '#5b6251'
+        const finish = style?.frame ?? (b % 3 ? '#7a7868' : '#5b6251')
         const pier = (bay - ww) / 2
         for (let i = 0; i < 2; i++) {
           const centre = -face + (i + .5) * bay
@@ -442,7 +443,7 @@ export function cityBuildings(
         box(u, -face - 0.104, cy - 0.72, 1.16, 0.1, 0.25, stone, 'matte')
       }
     }
-    for (const [left, right] of [
+    if (!project) for (const [left, right] of [
       [-w / 2, doorCenter - doorHalf - .023],
       [doorCenter + doorHalf + .023, w / 2],
     ]) {
@@ -458,13 +459,13 @@ export function cityBuildings(
           'matte',
         )
     }
-    box(doorCenter - doorHalf - .04, face + .029, .375, .08, .075, .14, '#a29987', 'matte')
-    box(doorCenter + doorHalf + .04, face + .029, .375, .08, .075, .14, '#a29987', 'matte')
+    if (!project) box(doorCenter - doorHalf - .04, face + .029, .375, .08, .075, .14, '#a29987', 'matte')
+    if (!project) box(doorCenter + doorHalf + .04, face + .029, .375, .08, .075, .14, '#a29987', 'matte')
     box(doorCenter, face + .110, -.025, doorWidth + .10, .082, .47, stone, 'quarry')
     box(doorCenter, face - .074, .017, doorWidth - .065, .004, .024, '#81765f', 'metal')
     box(0, 0, h - 0.05, w + 0.27, 0.18, d + 0.22, stone, 'matte')
     // The coping covers the actual masonry courses without hiding the joints.
-    for (const [left, right] of [[-w / 2, doorCenter - doorHalf - .015], [doorCenter + doorHalf + .015, w / 2]]) {
+    if (!project) for (const [left, right] of [[-w / 2, doorCenter - doorHalf - .015], [doorCenter + doorHalf + .015, w / 2]]) {
       if (right > left) box((left + right) / 2, face + .071, .32, right - left, .065, .127, stone, 'matte')
     }
     for (const side of [-1, 1]) {

@@ -1,0 +1,223 @@
+import * as T from 'three'
+import { houseColumns, houseDoorHeight, type DoorOpening } from './houses'
+import type { Exhibit } from './exhibits'
+import type { Venue } from './level'
+import { architecture, displayBays, storeyHeight, type Architecture } from './project-architecture'
+import type { V3, VenueKit } from './venue-kit'
+
+type Bay = ReturnType<typeof displayBays>[number]
+const flat: V3 = [0, 0, 0]
+const cream = '#eee3c8'
+
+function archPane(k: VenueKit, x: number, z: number, w: number, low: number, high: number, style: Architecture) {
+  const r = w / 2, spring = high - Math.min(.32, r * .49)
+  const arch = new T.Shape()
+  arch.moveTo(-r, low)
+  arch.lineTo(r, low)
+  arch.lineTo(r, spring)
+  arch.quadraticCurveTo(r * .70, high, 0, high)
+  arch.quadraticCurveTo(-r * .70, high, -r, spring)
+  arch.closePath()
+  const glass = new T.ExtrudeGeometry(arch, { depth: .028, bevelEnabled: false, curveSegments: 7 })
+  k.ge(glass, '#aec2bc', [x, 0, z], [1, 1, 1], flat, 'glass')
+  glass.dispose()
+
+  for (const side of [-1, 1]) {
+    const corner = new T.Shape()
+    corner.moveTo(0, high)
+    corner.lineTo(side * r, high)
+    corner.lineTo(side * r, spring)
+    corner.quadraticCurveTo(side * r * .70, high, 0, high)
+    corner.closePath()
+    const masonry = new T.ExtrudeGeometry(corner, { depth: .115, bevelEnabled: false, curveSegments: 7 })
+    k.ge(masonry, style.wall, [x, 0, z - .048], [1, 1, 1], flat, style.surface)
+    masonry.dispose()
+    const rim = new T.QuadraticBezierCurve3(
+      new T.Vector3(x,high,z+.075), new T.Vector3(x+side*r*.70,high,z+.075),
+      new T.Vector3(x+side*r,spring,z+.075),
+    ).getPoints(6)
+    for (let i=1;i<rim.length;i++) k.rod(rim[i-1].toArray(),rim[i].toArray(),.032,style.trim,style.surface,7)
+  }
+  return spring
+}
+
+function windowBay(k: VenueKit, bay: Bay, face: number, storey: number, style: Architecture) {
+  const { centre: x, windowWidth: width, bottom: low, top: high } = bay
+  const jamb = (bay.span - width) / 2 + .004, h = high - low
+  for (const side of [-1, 1])
+    k.box(x+side*(width+jamb)/2,storey/2,face-.108,jamb,storey,.253,style.wall,flat,style.surface)
+  k.box(x,low/2,face-.108,width,low,.253,style.panel,flat,style.surface)
+  k.box(x,(high+storey)/2,face-.108,width,storey-high,.253,style.wall,flat,style.surface)
+  const pane = face-.103
+  const spring = style.window === 'arch' ? archPane(k,x,pane,width-.064,low+.028,high-.035,style) : high
+  if (style.window !== 'arch') {
+    k.box(x,(low+high)/2,pane,width-.064,h-.056,.034,'#b8c7c2',flat,'glass')
+    k.box(x,high,face+.013,width+.10,.072,.167,style.trim,flat,style.frameSurface)
+  }
+  k.box(x,low-.025,face+.053,width+.135,.079,.293,style.trim,flat,style.surface)
+  k.box(x,low-.067,face+.114,width+.067,.027,.157,style.panel,flat,style.surface)
+  for (const side of [-1,1])
+    k.box(x+side*(width/2-.028),(low+spring)/2,face+.015,.070,spring-low,.124,style.frame,flat,style.frameSurface)
+  for (let i=1;i<style.lights;i++)
+    k.box(x+width*(i/style.lights-.5),(low+spring)/2,face-.013,.033,spring-low,.083,style.frame,flat,style.frameSurface)
+  if (style.lights > 1)
+    k.box(x,Math.min(spring-.08,low+h*.71),face-.013,width-.09,.041,.084,style.frame,flat,style.frameSurface)
+  if (style.window === 'frosted') {
+    // These offset timber slats screen the seating while keeping the clerestory open.
+    for (let i=1;i<10;i++)
+      k.box(x+width*(i/10-.5),low+h*.30,face-.174,.078,h*.61,.041,style.trim,[0,.23,0],'wood')
+    k.box(x,low+h*.59,face-.175,width-.08,.035,.056,style.frame,flat,'wood')
+  }
+}
+
+function canopy(k: VenueKit, centre: number, width: number, y: number, z: number,
+  depth: number, colors: readonly string[], fabric: boolean) {
+  const segments=fabric ? Math.max(5,Math.round(width/.22)) : 1
+  for (let i=0;i<segments;i++) {
+    const x=centre+(i+.5-segments/2)*width/segments, tint=colors[i%colors.length]
+    k.box(x,y,z+depth*.48,width/segments-.003,.037,depth,tint,[.225,0,0],fabric?'paint':'metal')
+    k.box(x,y-depth*.121-.043,z+depth*.966,width/segments-.003,.089,.024,tint,flat,fabric?'paint':'metal')
+  }
+  for (const dx of [-.39,.39]) {
+    const x=centre+dx*width
+    k.rod([x,y+.06,z+.012],[x,y-depth*.11,z+depth*.94],.016,'#655b48','metal')
+  }
+}
+
+export function buildProjectFrontage(k: VenueKit, venue: Venue, project: Exhibit, door: DoorOpening) {
+  const [half,,front] = venue.footprint
+  const storey = storeyHeight(venue.height), style = architecture[project.kind]
+  const total = half*2, columns = houseColumns(total)
+  const bays = displayBays(total,columns,project.house%columns,style,storey)
+  const centre = door.centre, halfDoor = door.width/2, trim=style.trim
+  const signY = Math.min(2.65,storey+.031), paneZ = front+.18
+  const gallery = project.kind === 'lightbox' || project.kind === 'easel'
+  const signWidth = Math.min(total-.27,gallery ? 3.37 : 2.73)
+  const signX = T.MathUtils.clamp(centre,-half+signWidth/2+.08,half-signWidth/2-.08)
+  const display = bays.filter(bay=>!bay.entry)
+
+  for (const bay of bays) {
+    if (!bay.entry) { windowBay(k,bay,front,storey,style); continue }
+    const pad = (bay.span - door.width) / 2
+    for (const side of [-1,1]) {
+      k.box(centre+side*(halfDoor+pad/2),storey/2,front-.109,pad,storey,.247,style.wall,flat,style.surface)
+      k.box(centre+side*(halfDoor+.055),houseDoorHeight*.5,front+.023,.108,houseDoorHeight,.206,style.frame,flat,style.frameSurface)
+      k.box(centre+side*(halfDoor+.122),.139,front+.146,.099,.256,.114,trim,flat,style.surface)
+      k.box(centre+side*(halfDoor+.099),1.934,front+.149,.044,.145,.043,trim,flat,'metal')
+    }
+    const cap = storey-houseDoorHeight
+    k.box(centre,houseDoorHeight+cap/2,front-.109,door.width,cap,.247,style.wall,flat,style.surface)
+    k.box(centre,houseDoorHeight+.018,front+.029,door.width+.24,.088,.205,style.frame,flat,style.frameSurface)
+    k.box(centre,.023,front+.032,door.width-.077,.013,.223,trim,flat,style.surface)
+  }
+
+  const historic = ['table','ledger','easel'].includes(project.kind)
+  const signHeight = project.kind==='ledger' ? .269 : .312
+  k.box(signX,signY,paneZ-.038,signWidth+.073,signHeight+.049,.086,trim,flat,style.frameSurface)
+  k.paint(signX,signY,paneZ+.008,signWidth,signHeight,(ctx,w,h)=>{
+    ctx.fillStyle=gallery ? '#e5dbc7' : style.frame
+    ctx.fillRect(0,0,w,h)
+    ctx.fillStyle=gallery ? '#202b2a' : cream
+    ctx.textAlign='center'
+    ctx.textBaseline='middle'
+    const ratio=signWidth/signHeight
+    ctx.scale(w/(h*ratio),1)
+    ctx.font = historic ? '600 55px Georgia, serif' : '600 59px Inter, sans-serif'
+    ctx.fillText(venue.name,h*ratio/2,h/2+1,h*ratio*.94)
+  })
+  for (const side of [-1,1])
+    k.cylinder(signX+side*(signWidth/2+.007),signY,paneZ+.013,.024,.024,.013,trim,8,'metal',[Math.PI/2,0,0])
+
+  switch (project.kind) {
+    case 'terminal':
+      canopy(k,centre,Math.min(total-.20,2.08),2.32,front+.014,.41,[style.frame],false)
+      for (const bay of display) for(let i=1;i<5;i++)
+        k.box(bay.centre+bay.windowWidth*(i/5-.5),bay.bottom/2,front+.041,.026,bay.bottom-.12,.017,trim,flat,'metal')
+      break
+    case 'counter':
+      for (const bay of display) {
+        k.box(bay.centre,.306,front+.037,bay.windowWidth-.13,.402,.050,style.frame,flat,'wood')
+        for (const side of [-1,1])
+          k.box(bay.centre+side*bay.windowWidth*.235,.306,front+.068,bay.windowWidth*.40,.310,.022,style.panel,flat,'wood')
+      }
+      for (const side of [-1,1]) {
+        const x=centre+side*(halfDoor+.178)
+        k.cylinder(x,1.84,front+.229,.037,.079,.181,trim,12,'metal')
+        k.cylinder(x,1.802,front+.229,.062,.062,.095,'#e4bc83',12,'lamp')
+      }
+      break
+    case 'table':
+      for (const bay of display) {
+        canopy(k,bay.centre,bay.windowWidth+.095,bay.top+.133,front,.48,['#a76c53','#ded0ad'],true)
+        k.box(bay.centre,bay.bottom-.128,front+.221,bay.windowWidth*.68,.184,.29,'#9d6652',flat,'quarry')
+        for (let n=0;n<5;n++)
+          k.ball(bay.centre+(n-2)*bay.windowWidth*.118,bay.bottom-.015,front+.241,.121,n%2?'#667553':'#7d8a59',[1.08,.53,.73])
+      }
+      break
+    case 'lightbox':
+      for (const bay of display) {
+        for (const side of [-1,1])
+          k.box(bay.centre+side*bay.windowWidth*.439,(bay.top+bay.bottom)/2,front-.182,.122,bay.top-bay.bottom-.124,.044,'#d8cdbb',flat,'paint')
+        k.box(bay.centre,bay.top+.049,front+.178,bay.windowWidth+.115,.077,.261,style.frame,flat,'metal')
+      }
+      break
+    case 'easel':
+      for (const bay of bays) for (const side of [-1,1]) {
+        const x=bay.centre+side*(bay.span/2-.103)
+        k.box(x,1.349,front+.066,.097,2.11,.107,trim,flat,'quarry')
+        k.box(x,bay.top+.016,front+.117,.142,.095,.121,style.frame,flat,'metal')
+      }
+      break
+    case 'facade':
+      for (const bay of display) for (let j=0;j<5;j++) {
+        const x=bay.centre+(j-2)*bay.windowWidth*.182
+        k.box(x,(bay.top+bay.bottom)/2,front+.192,.041,bay.top-bay.bottom+.106,.237,j%2?'#666e65':'#a2a392',[0,.22,0],'metal')
+        k.box(x,bay.bottom*.50,front+.053,bay.windowWidth*.175,bay.bottom-.049,.058,style.panel,flat,'metal')
+      }
+      break
+    case 'workbench':
+      for (const bay of display) {
+        for (let i=1;i<6;i++) {
+          const y=i*bay.bottom/6
+          k.box(bay.centre,y,front+.029,bay.windowWidth,.011,.015,trim,flat,'quarry')
+          for(const n of [-1,0,1])
+            k.box(bay.centre+(n+(i%2?.22:-.25))*bay.windowWidth*.29,y-.048,front+.029,.011,.085,.015,trim,flat,'quarry')
+        }
+        canopy(k,bay.centre,bay.windowWidth+.105,bay.top+.10,front,.305,['#565855'],false)
+      }
+      break
+    case 'ledger':
+      for (const bay of display) {
+        for (let i=1;i<4;i++)
+          k.box(bay.centre,i*bay.bottom/4,front+.042,bay.windowWidth,.019,.031,trim,flat,'quarry')
+        k.box(bay.centre,bay.top+.125,front+.071,bay.windowWidth*.62,.092,.145,style.frame,flat,'wood')
+      }
+      break
+    case 'chair': {
+      const edge = centre > 0 ? -1 : 1
+      const x = centre+edge*(halfDoor+.159), z = front+.236
+      k.cylinder(x,1.404,z,.063,.063,.505,'#ded2b1',20,'paint')
+      for (const [i,tint] of ['#a8544e','#4f777e'].entries()) {
+        const point = (j:number):V3 => [x+Math.cos(i*Math.PI+j*.55)*.064,1.171+j*.024,z+Math.sin(i*Math.PI+j*.55)*.064]
+        for(let j=1;j<=19;j++) k.rod(point(j-1),point(j),.010,tint,'paint',6)
+      }
+      for (const y of [1.133,1.674]) k.cylinder(x,y,z,.078,.078,.045,trim,18,'metal')
+      break
+    }
+    case 'reception':
+      for(const bay of display) k.box(bay.centre,bay.top+.102,front+.141,bay.windowWidth+.088,.124,.19,trim,flat,'wood')
+      break
+    case 'rack':
+      for (const bay of display)
+        canopy(k,bay.centre,bay.windowWidth+.16,bay.top+.103,front,.395,['#865c5b','#c2927d','#d1a389'],true)
+      break
+    case 'chart':
+      for(const bay of display) {
+        k.box(bay.centre,bay.top+.059,front+.126,bay.windowWidth+.12,.127,.205,style.frame,flat,'metal')
+        k.box(bay.centre,bay.top+.02,front+.234,bay.windowWidth*.86,.015,.011,'#9bbbb9',flat,'lamp')
+        for(const y of [.19,.27,.35])
+          k.box(bay.centre,y,front+.035,bay.windowWidth*.76,.026,.043,style.frame,flat,'metal')
+      }
+      break
+  }
+}

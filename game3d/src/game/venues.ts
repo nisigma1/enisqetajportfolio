@@ -6,6 +6,9 @@ import { VenueKit } from './venue-kit'
 import type { VenueMotion } from './venue-motion'
 import { buildAtelier } from './atelier'
 import { residentialLayer } from './house-visibility'
+import { buildingByProject } from './exhibits'
+import { projectDoorOpening } from './houses'
+import { buildProjectFrontage } from './project-frontage'
 import { buildProjectDoor } from './project-doors'
 import { buildProjectRoom } from './project-rooms'
 
@@ -28,7 +31,14 @@ export function createVenues(
     const kit = new VenueKit(v.x, v.y, v.z, v.yaw, obstacles, stagePicture, baked?.get(v.id), v.house === undefined ? 4 : 1)
     const animate = v.id === 'atelier' ? buildAtelier(kit) : undefined
     const door = v.house === undefined ? undefined : buildProjectDoor(kit, v)
-    if (door) buildProjectRoom(kit, v)
+    if (v.house !== undefined) {
+      const project = buildingByProject.get(v.id)!
+      const frontage = kit.dynamic(() => buildProjectFrontage(kit,v,project,projectDoorOpening(v.house!)))
+      delete frontage.userData.dynamicShadow
+      depth.addVenue(frontage)
+      frontage.traverse(node => { node.userData.streetFacing = true })
+      buildProjectRoom(kit, v)
+    }
     kit.root.name = v.name
     kit.finish()
     if (v.house === undefined) depth.addVenue(kit.root)
