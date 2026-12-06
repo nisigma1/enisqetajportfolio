@@ -1,0 +1,83 @@
+.entrance {
+  position: fixed;
+  inset: 0;
+  width: min(42rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  margin: auto;
+  padding: clamp(1.25rem, 5vw, 3rem);
+  border: 1px solid #6b6a78;
+  border-radius: 1rem;
+  background: #171821;
+  color: #f8f6f1;
+  box-shadow: 0 1.5rem 5rem #0005;
+  overflow: auto;
+}
+
+.entrance::backdrop {
+  background: #101017e8;
+}
+
+.name {
+  margin-block-end: .65rem;
+  color: #d1c7fc;
+  font-size: .875rem;
+  font-weight: 700;
+}
+
+.entrance h2 {
+  font-family: var(--font-editorial);
+  font-size: clamp(2.15rem, 6vw, 4.1rem);
+  font-weight: 520;
+  letter-spacing: -.035em;
+  line-height: 1.02;
+}
+
+.choices {
+  display: grid;
+  gap: .75rem;
+  margin-block-start: 1.6rem;
+}
+
+.card {
+  display: grid;
+  gap: .2rem;
+  padding: 1rem;
+  border: 1px solid #757382;
+  border-radius: .65rem;
+  background: #22232e;
+  color: #f8f6f1;
+  text-decoration: none;
+}
+
+.card span {
+  font-size: 1.12rem;
+  font-weight: 750;
+}
+
+.card small {
+  color: inherit;
+  font-size: .9rem;
+}
+
+.card:hover {
+  border-color: #f8f6f1;
+}
+
+.card:focus-visible {
+  outline: 2px solid #e4dcff;
+  outline-offset: 3px;
+}
+
+.game {
+  border-color: #d8cbff;
+  background: #d8cbff;
+  color: #221636;
+}
+
+.game:hover {
+  background: #ebe3ff;
+}
+
+@media (min-width: 34rem) {
+  .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

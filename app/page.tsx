@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Hero, HomePortfolioLinks, PortfolioPixelField } from "@/components/sections/DefinitiveSections";
 import { siteConfig } from "@/data/site";
 import { baseStructuredData, ogImage, routeSeo } from "@/lib/seo";
+import { PortfolioEntrance } from "@/components/layout/PortfolioEntrance";
 
 export const dynamic = "force-static";
 
@@ -30,6 +31,7 @@ export default function Home() {
 
   return (
     <>
+      <PortfolioEntrance />
       <main id="main" tabIndex={-1} className="portfolio-pixel-host">
         <PortfolioPixelField />
         <Hero />

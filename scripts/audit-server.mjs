@@ -7,12 +7,12 @@ import worker from '../dist/index.js';
 // Serve the exact production Worker bundle and emitted public assets. No Vite
 // development server, transforms or HMR are involved in audit measurements.
 const root=resolve('dist');
-const types={'.html':'text/html; charset=utf-8','.rsc':'text/x-component; charset=utf-8','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.webp':'image/webp','.avif':'image/avif','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.json':'application/json','.txt':'text/plain','.xml':'application/xml'};
+const types={'.html':'text/html; charset=utf-8','.rsc':'text/x-component; charset=utf-8','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.webp':'image/webp','.avif':'image/avif','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.json':'application/json','.txt':'text/plain','.xml':'application/xml','.wasm':'application/wasm'};
 async function asset(request){
  const pathname=decodeURIComponent(new URL(request.url).pathname);
  const clean=pathname.replace(/\/+$/, '');
  const staticRoute=!extname(clean) && !clean.startsWith('/api/') && !clean.startsWith('/ssr/');
- const file=pathname==='/.rsc' ? '/index.rsc' : staticRoute ? `${clean || '/index'}.html` : pathname;
+ const file=pathname==='/.rsc' ? '/index.rsc' : clean==='/explore-3d' ? '/explore-3d/index.html' : staticRoute ? `${clean || '/index'}.html` : pathname;
  const path=resolve(root,`.${file}`);
  if(!path.startsWith(root+sep)||pathname.startsWith('/ssr/')||['/index.js','/_worker.js'].includes(pathname))return new Response('Not found',{status:404});
  try{if(!(await stat(path)).isFile())throw Error();const ext=extname(path);return new Response(request.method==='HEAD'?null:await readFile(path),{headers:{'Content-Type':types[ext]||'application/octet-stream','Cache-Control':ext==='.html'||ext==='.rsc'?'public, max-age=0, must-revalidate':'public, max-age=604800'}});}catch{return new Response('Not found',{status:404});}

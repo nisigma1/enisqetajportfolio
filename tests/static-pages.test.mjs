@@ -2,6 +2,21 @@ import assert from 'node:assert/strict';
 import { access, readFile } from 'node:fs/promises';
 import test from 'node:test';
 
+test('the homepage offers two entry paths without loading the standalone game', async () => {
+  const home = await readFile('dist/index.html', 'utf8');
+  assert.match(home, /href="\/\?view=portfolio"/);
+  assert.match(home, /href="\/explore-3d\/"[^>]*><span>Explore in 3D<\/span>/);
+  assert.doesNotMatch(home, /(?:src|href)="\/explore-3d\/(?:assets|avatar|materials)\//);
+  const game = await readFile('dist/explore-3d/index.html', 'utf8');
+  assert.match(game, /<title>Freskim Qetaj — Interactive Portfolio<\/title>/);
+  assert.match(game, /content="noindex,nofollow,noarchive"/);
+  const script = game.match(/src="(\/explore-3d\/assets\/index-[^"]+\.js)"/)?.[1];
+  assert.ok(script);
+  await access(`dist${script}`);
+  assert.doesNotMatch(game, /preload\.href = "\/assets\//);
+  await assert.rejects(access('dist/explore-3d/review'), { code: 'ENOENT' });
+});
+
 test('public pages bypass Functions and retain HTML plus client navigation payloads', async () => {
   const routes = JSON.parse(await readFile('dist/_routes.json', 'utf8'));
   assert.deepEqual(routes.include, ['/api/*']);

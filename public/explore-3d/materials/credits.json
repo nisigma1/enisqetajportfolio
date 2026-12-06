@@ -1,0 +1,225 @@
+{
+  "license_url": "https://polyhaven.com/license",
+  "legal_code": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "assets": [
+    {
+      "id": "cobblestone_pavement",
+      "title": "Cobblestone Pavement",
+      "authors": {
+        "Charlotte Baglioni": "All"
+      },
+      "url": "https://polyhaven.com/a/cobblestone_pavement",
+      "license": "CC0-1.0",
+      "dimensions_mm": [
+        2500,
+        2500
+      ],
+      "use": "Square setts, physical square 2.5 m. Diffuse 1024 (low), 2048 (high), 4096 (ultra); OpenGL normal 1024/2048, roughness 512.",
+      "runtime": [
+        "paving-diff-1024.webp",
+        "paving-diff-2048.webp",
+        "paving-diff-4096.webp",
+        "paving-nor_gl-1024.webp",
+        "paving-nor_gl-2048.webp",
+        "paving-rough-512.webp"
+      ]
+    },
+    {
+      "id": "asphalt_01",
+      "title": "Asphalt 01",
+      "authors": {
+        "Dario Barresi": "Processing ",
+        "Charlotte Baglioni": "Photography"
+      },
+      "url": "https://polyhaven.com/a/asphalt_01",
+      "license": "CC0-1.0",
+      "dimensions_mm": [
+        2079.9994468688965,
+        2079.9996852874756
+      ],
+      "use": "Back lanes and the service road around the district, square 2.08 m.",
+      "runtime": [
+        "asphalt-diff-512.webp",
+        "asphalt-nor_gl-512.webp",
+        "asphalt-rough-512.webp"
+      ]
+    },
+    {
+      "id": "white_plaster_rough_01",
+      "title": "White Plaster Rough 01",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "url": "https://polyhaven.com/a/white_plaster_rough_01",
+      "license": "CC0-1.0",
+      "dimensions_mm": [
+        1000,
+        1000
+      ],
+      "use": "Light lime render. Color contrast reduced slightly, with separate roughness and OpenGL normal.",
+      "runtime": [
+        "plaster-diff-1024.webp",
+        "plaster-nor_gl-1024.webp",
+        "plaster-rough-512.webp"
+      ]
+    },
+    {
+      "id": "old_sandstone_02",
+      "title": "Old Sandstone 02",
+      "authors": {
+        "Dimitrios Savva": "All"
+      },
+      "url": "https://polyhaven.com/a/old_sandstone_02",
+      "license": "CC0-1.0",
+      "dimensions_mm": [
+        1529.9999713897705,
+        1529.9999713897705
+      ],
+      "use": "Quarried stone, curb, jamb and stair work. Desaturated and lifted to match local limestone.",
+      "runtime": [
+        "stone-diff-1024.webp",
+        "stone-nor_gl-1024.webp",
+        "stone-rough-512.webp"
+      ]
+    },
+    {
+      "id": "oak_wood_planks",
+      "title": "Oak Wood Planks",
+      "authors": {
+        "Dimitrios Savva": "All"
+      },
+      "url": "https://polyhaven.com/a/oak_wood_planks",
+      "license": "CC0-1.0",
+      "dimensions_mm": [
+        1200.0000476837158,
+        1200.0000476837158
+      ],
+      "use": "Seating, frames and joinery, square 1.2 m.",
+      "runtime": [
+        "wood-diff-1024.webp",
+        "wood-nor_gl-1024.webp",
+        "wood-rough-512.webp"
+      ]
+    },
+    {
+      "id": "roof_slates_02",
+      "title": "Roof Slates 02",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "url": "https://polyhaven.com/a/roof_slates_02",
+      "license": "CC0-1.0",
+      "dimensions_mm": [
+        3000,
+        3000
+      ],
+      "use": "Pitched roofs and the bell tower, square 3 m.",
+      "runtime": [
+        "slate-diff-1024.webp",
+        "slate-nor_gl-1024.webp",
+        "slate-rough-512.webp"
+      ]
+    },
+    {
+      "id": "tree_small_02",
+      "title": "Tree Small 02",
+      "authors": {
+        "Rico Cilliers": "All"
+      },
+      "url": "https://polyhaven.com/a/tree_small_02",
+      "license": "CC0-1.0",
+      "dimensions_mm": [
+        2921.434998512268,
+        4292.873501777649,
+        4649.933725595474
+      ],
+      "use": "Simplified original stem and branches. Sprig instances follow the distribution sampled from the original leaf geometry. A re-cutout photographic sprig supplies the canopy, with a lower density at distance.",
+      "runtime": [
+        "bark-diff-512.webp",
+        "sprig.webp",
+        "street-tree.glb",
+        "trunk.webp"
+      ]
+    },
+    {
+      "id": "modular_urban_apartments_facade",
+      "title": "Modular Urban Apartments Facade",
+      "authors": {
+        "James Ray Cock": "All"
+      },
+      "url": "https://polyhaven.com/a/modular_urban_apartments_facade",
+      "license": "CC0-1.0",
+      "dimensions_mm": [
+        51529.99687194824,
+        6664.999693632126,
+        17000
+      ],
+      "use": "Four original 3D elements selected from the complete kit: door_centered_small_01, door_offset_small_01, window_centered_small_01 and window_centered_large_02. Their physical relief, source UVs, textures and separate glass elements are retained.",
+      "runtime": [
+        "joinery-albedo.webp",
+        "joinery-arm.webp",
+        "joinery-normal.webp",
+        "joinery.glb"
+      ]
+    },
+    {
+      "id": "syferfontein_18d_clear_puresky",
+      "title": "Syferfontein 18d Clear (Pure Sky)",
+      "authors": {
+        "Greg Zaal": "Original",
+        "Jarod Guest": "Sky Edits"
+      },
+      "url": "https://polyhaven.com/a/syferfontein_18d_clear_puresky",
+      "license": "CC0-1.0",
+      "dimensions_mm": null,
+      "use": "One original 1024×512 RGBE sky. The brightest pixel was measured at 18.46 degrees altitude. The lighting probe caps the solar disk; a single directional source produces direct illumination and shadows.",
+      "runtime": [
+        "late-afternoon.hdr",
+        "sky-light.pmrem",
+        "street-glass.pmrem"
+      ]
+    }
+  ],
+  "original_district_assets": [
+    {
+      "id": "quay-streetwork-v7",
+      "creator": "Original procedural geometry and surfaces made for ORIGIN",
+      "use": "Canted timber seating with bent cast side frames, turned lamp standards with opaque fluted opal lenses, bronze-capped quay panels, cut kerbs, matched ramps and stair nosings, masonry entrance returns.",
+      "source": ["src/game/street-furniture.ts", "src/game/street-model.ts", "src/game/quay-ground.ts", "src/game/venue-kit.ts"],
+      "runtime": ["quarry-diff-1024.webp", "quarry-nor_gl-1024.webp"],
+      "texture": "Original deterministic mineral grain and saw marks generated for a repeating 1.24 m square. RGB color, roughness in alpha, OpenGL tangent-space normal. Existing CC0 wood and pavement sources retain their credits above."
+    },
+    {
+      "id": "square-directory-v8",
+      "creator": "Original lettering, district plan and survey dial drawn for ORIGIN",
+      "use": "Three street arrows, a north-up engraved map, a cast settings control and a flush bronze survey mark share a single opaque print. The map follows this fictional district's venues, canal and two crossings. The atelier's entrance lettering and timber joinery were adapted from its V7 front.",
+      "source": ["assets-source/materials/print-directory.py", "src/game/square-directory.ts", "src/game/atelier.ts"],
+      "runtime": ["district-directory.webp"],
+      "texture": "1024 × 512 opaque sRGB WebP. The V9 lettering uses the same embedded Inter and Inter Display files as the interface."
+    },
+    {
+      "id": "district-inter-v9",
+      "creator": "The Inter Project Authors, Rasmus Andersson",
+      "license": "SIL Open Font License 1.1",
+      "source": "https://github.com/rsms/inter/tree/v4.1/docs/font-files",
+      "runtime": ["/fonts/Inter-Regular.woff2", "/fonts/Inter-SemiBold.woff2", "/fonts/InterDisplay-SemiBold.woff2"],
+      "use": "Official unmodified v4.1 static text Regular 400, text SemiBold 600 and Display SemiBold 600. Licence included at /licenses/Inter-OFL.txt."
+    },
+    {
+      "id": "novrix-compact-v9",
+      "creator": "Novrix terminal, with physical display layout made for ORIGIN",
+      "source": "https://novrix.io/sentiment/",
+      "runtime": ["/media/novrix-compact.webp"],
+      "use": "Fear & Greed is the complete chart area of the original 28 November 2026 product capture. The complete NUPL and price paths are preserved from the Novrix terminal's 29 November 2026 SVG. Both printed readings have their own update date. The full original capture remains on the wide monitor.",
+      "reproduction": ["assets-source/materials/print-novrix.py", "assets-source/materials/novrix-nupl-2026-11-29.json"]
+    }
+  ],
+  "other_sources_evaluated": [
+    {
+      "name": "ambientCG",
+      "license": "CC0-1.0",
+      "source": "https://docs.ambientcg.com/license/",
+      "use": "Evaluated as an alternative supplier. All shipped photographic outdoor materials are sourced from Poly Haven."
+    }
+  ]
+}
