@@ -373,6 +373,7 @@ body:not([data-scene-mode='district']) #experience .bottom-hud { display: none; 
     border-inline-end: 1px solid var(--rule);
   }
   .folio-panel .project-index .project-entry > span { padding: .55rem .64rem; }
+  .folio-panel .project-index .project-entry:not(:has(img)) > span { grid-column: 1 / -1; }
   .folio-panel:has(.project-index) .folio-hero { margin-block: 1rem .7rem; }
   .folio-panel:has(.project-index) .project-search { margin-block: .63rem .75rem; }
 }

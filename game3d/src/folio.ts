@@ -4,9 +4,8 @@ import {
   biography,
   milestones,
   profile,
-  projects,
-  type Project,
 } from './content'
+import { projectCatalog, type CatalogProject } from './portfolio-projects'
 
 export const escapeHtml = (value: unknown) =>
   String(value ?? '').replace(/[&<>"']/g, (character) => {
@@ -113,13 +112,13 @@ export function personPage(page: 'story' | 'bio') {
 }
 
 export function projectIndex() {
-  const cards = projects.map((project) => `
+  const cards = projectCatalog.map((project) => `
     <li data-project="${escapeHtml(project.id)}"><a class="project-entry" href="#/read/work/${escapeHtml(project.id)}">
-      <img src="${escapeHtml(project.image)}" alt="" loading="lazy" decoding="async" width="132" height="86">
+      ${project.image ? `<img src="${escapeHtml(project.image)}" alt="" loading="lazy" decoding="async" width="132" height="86">` : ''}
       <span><strong>${escapeHtml(project.name)}</strong><small>${escapeHtml(project.short)}</small></span>
     </a></li>`)
   return folioNavigation('work') +
-    `<header class="folio-hero">${heading('Projects')}<p>Explore the apps, web products and on-chain tools featured in this district.</p></header>
+    `<header class="folio-hero">${heading('Projects')}<p>Explore the apps, websites, hospitality software and research tools from Enis Qetaj’s portfolio.</p></header>
     ${projectSearch()}<ul class="project-index">${cards.join('')}</ul>`
 }
 
@@ -129,23 +128,23 @@ export function projectSearch() {
     '<p id="project-search-status" role="status" hidden></p></div>'
 }
 
-export function projectPage(project: Project, canExplore: boolean) {
-  const index = projects.indexOf(project)
+export function projectPage(project: CatalogProject, canExplore: boolean) {
+  const index = projectCatalog.indexOf(project)
   const neighbour = (offset: number, label: string) => {
-    const next = projects[index + offset]
+    const next = projectCatalog[index + offset]
     return next ? `<a href="#/read/work/${escapeHtml(next.id)}"><small>${label}</small><strong>${escapeHtml(next.name)}</strong></a>` : ''
   }
   const caseNotes = [
-    { label: 'The need', text: project.details.find((item) => item.label === 'Idea')?.text },
-    { label: 'What was built', text: project.details.find((item) => item.label === 'Build')?.text },
+    { label: 'The need', text: project.details?.find((item) => item.label === 'Idea')?.text },
+    { label: 'What was built', text: project.details?.find((item) => item.label === 'Build')?.text },
     { label: 'My contribution', text: project.role },
   ].filter((item) => item.text).map((item) =>
     `<div><dt>${escapeHtml(item.label)}</dt><dd>${escapeHtml(item.text)}</dd></div>`
   )
-  const material = project.details.filter((item) =>
+  const material = (project.details ?? []).filter((item) =>
     !['Idea', 'Build'].includes(item.label)
   ).map((item) => `<dt>${escapeHtml(item.label)}</dt><dd>${escapeHtml(item.text)}</dd>`).join('')
-  const collaborators = project.collaborators.length
+  const collaborators = project.collaborators?.length
     ? `<dt>Collaborators</dt><dd>${escapeHtml(project.collaborators.join(', '))}</dd>`
     : ''
   const release = project.released
@@ -165,13 +164,13 @@ export function projectPage(project: Project, canExplore: boolean) {
       </header>
       <div class="links project-links" aria-label="Project links">${links}${canExplore ?
         `<a class="linklike case-district-link" href="#/work/${escapeHtml(project.id)}">View in the 3D district</a>` : ''}</div>
-      <figure class="product-figure">
+      ${project.image ? `<figure class="product-figure">
         <img src="${escapeHtml(project.image)}" decoding="async" alt="${escapeHtml(project.imageAlt)}">
-        <figcaption><span>${escapeHtml(project.caption)}</span><small>${escapeHtml(project.imageCredit)}</small></figcaption>
-      </figure>
+        ${project.caption || project.imageCredit ? `<figcaption><span>${escapeHtml(project.caption)}</span><small>${escapeHtml(project.imageCredit)}</small></figcaption>` : ''}
+      </figure>` : ''}
       </div>
-      <dl class="case-notes">${caseNotes.join('')}</dl>
-      <details class="fold"><summary>Project notes</summary><dl>${material}${collaborators}${release}</dl></details>
+      ${caseNotes.length ? `<dl class="case-notes">${caseNotes.join('')}</dl>` : ''}
+      ${material || collaborators || release ? `<details class="fold"><summary>Project notes</summary><dl>${material}${collaborators}${release}</dl></details>` : ''}
       <nav class="case-pagination" aria-label="Browse projects">${neighbour(-1, 'Previous project')}<a class="case-index-link" href="#/read/work">All projects</a>${neighbour(1, 'Next project')}</nav>
     </article>`
 }

@@ -4,6 +4,7 @@ import { sketchStationId, stations, type Station } from './game/stations'
 import { atlasArrival, resolveArrival, storyStops } from './game/atlas'
 import { createMapUI } from './map-ui'
 import { profile, projects, contact } from './content'
+import { findCatalogProject, projectCatalog } from './portfolio-projects'
 import {
   escapeHtml as esc,
   externalLink as link,
@@ -51,7 +52,7 @@ const byStation = (id: string) => stations.find((s) => s.id === id)
 const chapters = storyStops
 const approved = new Set([
   contact.url,
-  ...projects.flatMap((p) => p.links.map((l) => l.url)),
+  ...projectCatalog.flatMap((p) => p.links.map((l) => l.url)),
 ])
 const mapRoot = el('#world-map')
 const atlasPreview = el('#atlas-preview')
@@ -373,6 +374,7 @@ function stationControls(s: Station) {
     esc(s.id) +
     '">' + (s.id.startsWith('work/') ? 'Read case study' : 'Read text') + '</a>' +
     external +
+    (s.id === 'bio' ? '<a class="action" href="#/work">Browse all projects</a>' : '') +
     (s.id === 'work/vrapo' && !reduced() ? '<button type="button" class="ghost-action" data-vrapo-replay>Replay route</button>' : '') +
     (followups ?? '') +
     returnButton +
@@ -444,11 +446,12 @@ function fallbackMap(place: string, stop?: string) {
 }
 function reader(id: string) {
   const s = byStation(id)
-  const project = projects.find((p) => 'work/' + p.id === id)
+  const project = findCatalogProject(id)
   let body: string, label: string
   if (project) {
-    body = projectPage(project, !fallback)
-    label = byId(project.id)!.place
+    const venue = byId(project.id)
+    body = projectPage(project, !fallback && !!venue)
+    label = venue?.place ?? 'Portfolio'
   } else if (s && id === sketchStationId) {
     const vrapo = projects.find((p) => p.id === 'vrapo')!
     body = folioNavigation('work') +
@@ -508,11 +511,12 @@ function reader(id: string) {
   )
 }
 function chooser() {
-  const entries = projects.map(
+  const entries = projectCatalog.map(
     (p) =>
       '<a class="project-entry" data-project="' + esc(p.id) + '" href="#/read/work/' +
       esc(p.id) +
-      '"><img class="picker-preview" src="' + esc(p.image) + '" alt="" loading="lazy" decoding="async" width="320" height="180"><span class="project-card-caption"><strong>' +
+      '">' + (p.image ? '<img class="picker-preview" src="' + esc(p.image) + '" alt="" loading="lazy" decoding="async" width="320" height="180">' : '') +
+      '<span class="project-card-caption"><strong>' +
       esc(p.name) +
       '</strong><small>' +
       esc(p.category) +
@@ -666,11 +670,12 @@ function renderRoute() {
   const id = normalized(raw),
     reading = raw.startsWith('read/'),
     target = reading ? normalized(raw.slice(5)) : id
+  const readingProject = reading ? findCatalogProject(target) : undefined
   const arrival = resolveArrival(raw)
   const validDistrict = raw === 'district' || !!arrival
   if (
     !validDistrict &&
-    !byStation(target) &&
+    !byStation(target) && !readingProject &&
     !isTransientMode(raw) && raw !== 'read/work'
   ) {
     history.replaceState(null, '', '#/district')
@@ -728,7 +733,7 @@ function renderRoute() {
   mapUI.reset()
   const activeStation = byStation(target)
   if (
-    (reading && (activeStation || target === 'work')) ||
+    (reading && (activeStation || readingProject || target === 'work')) ||
     (fallback && activeStation)
   )
     mode = 'reader'
@@ -907,7 +912,7 @@ function renderRoute() {
           ? 'Settings'
           : mode === 'work' || mode === 'reader' && target === 'work'
             ? 'Projects'
-            : (activeStation?.title ?? profile.name)
+            : (readingProject?.name ?? activeStation?.title ?? profile.name)
   document.title = mode === 'district' ? profile.name + ' — Interactive Portfolio' :
     (mode === 'menu' ? 'Menu' : mode === 'help' ? 'Help' : title) + ' — ' + profile.name
   requestWorld()
@@ -1051,7 +1056,7 @@ function filterProjects(field: HTMLInputElement) {
   const terms = normalize(field.value.trim()).split(/\s+/).filter(Boolean)
   let matches = 0
   for (const card of content.querySelectorAll<HTMLElement>('[data-project]')) {
-    const project = projects.find(item => item.id === card.dataset.project)
+    const project = findCatalogProject('work/' + card.dataset.project)
     const searchable = project ? normalize(project.name + ' ' + project.category + ' ' + project.short) : ''
     card.hidden = !terms.every(term => searchable.includes(term))
     if (!card.hidden) matches++
