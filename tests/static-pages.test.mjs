@@ -8,7 +8,8 @@ test('the homepage offers two entry paths without loading the standalone game', 
   assert.match(home, /href="\/explore-3d\/"[^>]*><span>Explore in 3D<\/span>/);
   assert.doesNotMatch(home, /(?:src|href)="\/explore-3d\/(?:assets|avatar|materials)\//);
   const game = await readFile('dist/explore-3d/index.html', 'utf8');
-  assert.match(game, /<title>Freskim Qetaj — Interactive Portfolio<\/title>/);
+  assert.match(game, /<title>Enis Qetaj — Interactive Portfolio<\/title>/);
+  assert.doesNotMatch(game, /Freskim Qetaj/);
   assert.match(game, /content="noindex,nofollow,noarchive"/);
   const script = game.match(/src="(\/explore-3d\/assets\/index-[^"]+\.js)"/)?.[1];
   assert.ok(script);

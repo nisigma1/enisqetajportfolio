@@ -41,3 +41,5 @@ next-env.d.ts
 /.wrangler/
 /outputs/
 /work/
+/game3d/node_modules/
+/game3d/dist/

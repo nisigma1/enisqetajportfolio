@@ -1,6 +1,7 @@
 import { cp, mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { prerenderPages } from "./prerender-pages.mjs";
+import { importPortfolio3d } from "./import-portfolio-3d.mjs";
 
 const root = process.cwd();
 const clientDir = resolve(root, "dist/client");
@@ -13,6 +14,7 @@ await rm(pagesTmpDir, { recursive: true, force: true });
 await mkdir(pagesTmpDir, { recursive: true });
 
 await cp(clientDir, pagesTmpDir, { recursive: true });
+await importPortfolio3d(resolve(root, "game3d/dist"), resolve(pagesTmpDir, "explore-3d"));
 await cp(resolve(serverDir, "index.js"), resolve(pagesTmpDir, "_worker.js"));
 await cp(resolve(serverDir, "index.js"), resolve(pagesTmpDir, "index.js"));
 await cp(
