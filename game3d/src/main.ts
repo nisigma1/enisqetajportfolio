@@ -240,7 +240,8 @@ function openLink(id: string) {
     url &&
     approved.has(url)
   ) {
-    window.open(url, '_blank', 'noopener,noreferrer')
+    if (id.startsWith('work/')) navigate('#/read/' + id)
+    else window.open(url, '_blank', 'noopener,noreferrer')
   }
 }
 function saveInvoker() {
@@ -336,6 +337,17 @@ function stationControls(s: Station) {
         .join('') +
       '</select></label>'
     : ''
+
+  if (s.id.startsWith('work/')) {
+    const external = s.links?.find(({ url }) => /^https?:\/\//.test(url) && approved.has(url))
+    return '<div class="exhibit-controls"><div class="exhibit-heading"><p>' +
+      esc(s.label) + '</p><h2 id="panel-title" tabindex="-1">' + esc(s.title) +
+      '</h2></div><div class="station-actions">' +
+      '<a class="action" data-reading href="#/read/' + esc(s.id) + '">Read case study</a>' +
+      (external ? '<a class="ghost-action" href="' + esc(external.url) +
+        '" target="_blank" rel="noopener noreferrer">' + esc(external.label) + '</a>' : '') +
+      returnButton + '</div></div>'
+  }
   const primary = s.links?.[0]
   const external =
     primary && approved.has(primary.url)

@@ -77,6 +77,10 @@ export class WorldView {
     const aspect = this.w / this.h
     c.position.fromArray(s.eye)
     this.target.fromArray(s.look)
+    if (s.id.startsWith('work/')) {
+      this.frameExhibit(s)
+      return
+    }
     if (s.launch && this.w >= 620 && this.h <= 480 && aspect > 1) {
       const panelWidth = T.MathUtils.clamp(this.w * 0.31, 196, 264)
       const room = this.w - panelWidth - 38
@@ -99,6 +103,46 @@ export class WorldView {
       s.width / (aspect * 0.83),
     )
     this.frameLens(frame, 106)
+  }
+
+  private frameExhibit(s: Station) {
+    const c = this.inspection
+    const venue = venues.find((v) => v.id === s.venueId)!
+    const portrait = this.w / this.h < .85
+    const top = portrait ? 78 : this.h < 440 ? 56 : 74
+    const bottom = portrait ? 132 : this.h < 440 ? 83 : 102
+    const halfWidth = s.width * .5
+    const sin = Math.sin(venue.yaw), cos = Math.cos(venue.yaw)
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity
+    c.lookAt(this.target)
+    c.updateMatrixWorld()
+    // The screen and sign sit behind the full-depth furniture. Fit both
+    // silhouette planes so the camera does not cut off feet or desk fronts.
+    for (const { depth, low, high } of [
+      { depth: -.19, low: .44, high: 2.44 },
+      { depth: .94, low: .04, high: 1.40 },
+    ]) {
+      for (const across of [-halfWidth, halfWidth]) for (const y of [low, high]) {
+        const point = this.point.set(
+          s.look[0] + across * cos + depth * sin,
+          venue.y + y,
+          s.look[2] - across * sin + depth * cos,
+        ).applyMatrix4(c.matrixWorldInverse)
+        const x = point.x / -point.z, height = point.y / -point.z
+        minX = Math.min(minX, x)
+        maxX = Math.max(maxX, x)
+        minY = Math.min(minY, height)
+        maxY = Math.max(maxY, height)
+      }
+    }
+    const clearHeight = Math.max(this.h * .40, this.h - top - bottom)
+    const tangent = Math.max(
+      (maxY - minY) * this.h / (2 * clearHeight),
+      (maxX - minX) * this.h / (2 * this.w * .91),
+    )
+    const pixels = this.h / (4 * tangent)
+    const frame = 2 * c.position.distanceTo(this.target) * tangent
+    this.frameLens(frame, 121, (bottom - top) / 2 - (maxY + minY) * pixels, (maxX + minX) * pixels)
   }
 
   private frameLens(frame: number, maxFov: number, offsetY?: number, offsetX = 0) {

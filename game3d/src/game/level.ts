@@ -82,7 +82,7 @@ export const venues: Venue[] = [
     -6, districtPlan.southFront, 0, Math.PI, '#bcb1da', [3.38, -5, .72]),
   venue('gallery-court', 'Gallery Court', 'Gallery Court', 'Explore the gallery',
     districtPlan.axisX, districtPlan.northFront, .9, 0, '#afc7c4',
-    [2.05, -.51, .28], { interact: 1.15, spawn: 2.2 }),
+    [2.05, -1.31, .28], { interact: 1.15, spawn: 2.2 }),
   venue('digital-pavilion', 'Digital Pavilion', 'Digital Pavilion', 'Explore the pavilion',
     12.5, districtPlan.southFront, 0, Math.PI, '#a0adc9', [2.62, -3.23, .40]),
 ]

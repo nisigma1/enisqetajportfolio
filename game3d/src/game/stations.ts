@@ -128,7 +128,7 @@ export const projectInstallations: Installation[] = venues.flatMap((venue) => {
   const exhibits = exhibitsIn(venue.id)
   const openAir = venue.id === 'gallery-court'
   const spacing = openAir ? 1.94 : venue.id === 'digital-pavilion' ? 2.26 : 2.14
-  const z = openAir ? -.18 : venue.footprint[1] + .65
+  const z = venue.footprint[1] + .57
   return exhibits.map(([id, label], index) => {
     const project = findCatalogProject('work/' + id)!
     const x = (index - (exhibits.length - 1) / 2) * spacing
@@ -136,8 +136,9 @@ export const projectInstallations: Installation[] = venues.flatMap((venue) => {
       id: 'work/' + id, title: project.name, label,
       copy: [project.short], links: project.links,
     }, {
-      centre: [x, 1.49, z], size: [1.66, 1.48],
-      spawn: [x, z + 1.10], distance: 1.95, eyeUp: .085, radius: .83,
+      centre: [x, 1.38, z], size: [1.70, 2.10],
+      spawn: [x, z + 1.50], distance: 2.43, eyeUp: .21,
+      eyeRight: index % 2 ? -.24 : .24, radius: .88,
     })
   })
 })

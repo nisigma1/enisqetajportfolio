@@ -618,3 +618,27 @@ body.hud-hidden #square-guide { display: none; }
     white-space: normal;
   }
 }
+
+.exhibit-controls {
+  display: flex;
+  align-items: center;
+  gap: clamp(.65rem, 2vw, 1.35rem);
+  padding: .12rem .32rem;
+}
+.exhibit-heading { min-inline-size: 8rem; padding-inline: .35rem; }
+.exhibit-heading p {
+  margin: 0 0 .2rem;
+  font-size: .74rem;
+  color: #ccddd3;
+  line-height: 1.15;
+}
+.exhibit-controls #panel-title { margin: 0; color: #fff9ee; }
+.exhibit-controls .station-actions { gap: .3rem; }
+@media (max-width: 650px) {
+  .exhibit-controls { display: grid; gap: .4rem; text-align: center; }
+  .exhibit-controls .station-actions { justify-content: center; flex-wrap: wrap; }
+}
+@media (max-width: 350px) {
+  .exhibit-controls .station-actions { display: flex; }
+  .exhibit-controls .station-actions a { white-space: normal; text-align: center; }
+}

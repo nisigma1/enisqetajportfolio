@@ -75,7 +75,10 @@ export class VenueKit {
   }
   readonly owned: T.Material[] = []
   readonly maps: T.Texture[] = []
-  private pictureMaterials = new Map<string, T.MeshBasicMaterial | T.MeshStandardMaterial>()
+  private pictureMaterials = new Map<string, {
+    material: T.MeshBasicMaterial | T.MeshStandardMaterial
+    prepare: () => Promise<T.Texture | undefined>
+  }>()
   private walls: Wall[] = []
   private openings: Opening[] = []
   private pictures: (() => Promise<void>)[] = []
@@ -645,33 +648,49 @@ export class VenueKit {
     }
     this.pictures.push(() => { prepared = true; return apply() })
   }
-  picture(x: number, y: number, z: number, w: number, h: number, url: string, display = false) {
-    const key = (display ? 'screen:' : 'print:') + url
-    let material = this.pictureMaterials.get(key)
-    if (!material) {
-      const panel = display
+  picture(
+    x: number, y: number, z: number, w: number, h: number, url: string,
+    display = false, contain = false,
+  ) {
+    const key = (display ? 'screen:' : 'print:') + (contain ? 'contain:' : '') + url
+    let picture = this.pictureMaterials.get(key)
+    if (!picture) {
+      const material = display
         ? new T.MeshBasicMaterial({ color: 0x364448, toneMapped: false })
         : new T.MeshStandardMaterial({ color: 0x716c62, roughness: .84, envMapIntensity: .3 })
-      let pending: Promise<void> | undefined
-      this.pictures.push(() => {
-        if (panel.map || this.disposed) return Promise.resolve()
-        // Other pictures in this room can fail while this one is decoding.
-        // A return visit shares the outstanding texture instead of replacing it.
-        return (pending ??= this.loadPicture(url).then((map) => {
-          if (this.disposed) return
-          panel.map = map
-          panel.color.setHex(0xf1efe9)
-          panel.needsUpdate = true
-        }).finally(() => { pending = undefined }))
-      })
-      material = panel
-      this.pictureMaterials.set(key, material)
+      let pending: Promise<T.Texture | undefined> | undefined
+      const prepare = () => {
+        if (this.disposed) return Promise.resolve(undefined)
+        if (material.map) return Promise.resolve(material.map)
+        return pending ??= this.loadPicture(url).then((map) => {
+          if (this.disposed) return undefined
+          material.map = map
+          material.color.setHex(contain ? 0xffffff : 0xf1efe9)
+          material.needsUpdate = true
+          return map
+        }).finally(() => { pending = undefined })
+      }
+      picture = { material, prepare }
+      this.pictureMaterials.set(key, picture)
       this.owned.push(material)
     }
+    const { material, prepare } = picture
     const mesh = new T.Mesh(new T.PlaneGeometry(w, h), material)
     mesh.receiveShadow = !display
     mesh.position.set(x, y, z)
     this.root.add(mesh)
+    this.pictures.push(async () => {
+      const map = await prepare()
+      if (!contain || !map) return
+      const source = map.image as HTMLImageElement
+      const imageAspect = source.naturalWidth / source.naturalHeight
+      if (!Number.isFinite(imageAspect) || imageAspect <= 0) return
+      const frameAspect = w / h
+      mesh.scale.set(Math.min(1, imageAspect / frameAspect), Math.min(1, frameAspect / imageAspect), 1)
+      mesh.updateMatrix()
+      // The room normally freezes structural transforms before images load.
+      if (mesh.parent && !mesh.matrixWorldAutoUpdate) mesh.matrixWorld.multiplyMatrices(mesh.parent.matrixWorld, mesh.matrix)
+    })
     return mesh
   }
   prepare() {
