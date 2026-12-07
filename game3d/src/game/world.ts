@@ -433,6 +433,9 @@ export function createWorld(
   const waterMat = canalWater(waterUniform)
   const water = plane(0, -0.85, -6, 2 * canalEndX - .25, 3.12, waterMat)
   water.name = 'Canal'
+  // The bridge deck and paving have already covered the parts of this plane
+  // that are underground or hidden by stone. Keep the water shader for exposed pixels.
+  water.renderOrder = 12
   disposables.push(waterMat)
   // Small transverse drains sit away from the bridge throat and clear axes.
   function drain(x: number,z: number) {

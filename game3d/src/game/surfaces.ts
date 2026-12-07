@@ -212,6 +212,33 @@ async function apply(kind: SurfaceKind, which: SurfaceQuality, gen: number) {
       if (change) m.needsUpdate = true
     }
 }
+// Sample the same broad mineral variation in world space. The table uses
+// 16-bit values and a 6.25 cm pitch so smooth gradients remain continuous.
+let pavingVariation: T.DataTexture | undefined
+function pavingTones() {
+  if (pavingVariation) return pavingVariation
+  const width = 1024, height = 1088, pitch = 1 / 16
+  const data = new Uint8Array(width * height * 2)
+  for (let row = 0; row < height; row++) {
+    const z = -40 + (row + .5) * pitch
+    for (let col = 0; col < width; col++) {
+      const x = -32 + (col + .5) * pitch
+      const value = .5 + .18 * Math.sin(x * 1.07 + z * .43)
+        + .16 * Math.sin(z * .81 - x * .63) + .14 * Math.sin(x * .37 + z * .64)
+      const packed = Math.round(value * 65535)
+      const address = (row * width + col) * 2
+      data[address] = packed >> 8
+      data[address + 1] = packed & 255
+    }
+  }
+  const texture = new T.DataTexture(data, width, height, T.RGFormat)
+  texture.name = 'Paving mineral variation'
+  texture.minFilter = texture.magFilter = T.LinearFilter
+  texture.needsUpdate = true
+  pavingVariation = texture
+  return texture
+}
+
 export function surfaceMaterial(
   kind: SurfaceKind,
   options: SurfaceOptions = {},
@@ -260,6 +287,7 @@ export function surfaceMaterial(
       )
     }
     if (kind === 'paving') {
+      shader.uniforms.pavingTones = { value: pavingTones() }
       shader.vertexShader =
         'varying vec2 streetMetres;\n' +
         shader.vertexShader.replace(
@@ -267,15 +295,14 @@ export function surfaceMaterial(
           '#include <worldpos_vertex>\nstreetMetres=(modelMatrix*vec4(position,1.)).xz;',
         )
       shader.fragmentShader =
-        'varying vec2 streetMetres;\n' +
+        'uniform sampler2D pavingTones; varying vec2 streetMetres;\n' +
         shader.fragmentShader.replace(
           '#include <map_fragment>',
           `#include <map_fragment>
         // Broader mineral and traffic variation is fixed in the street, independent
         // of the photographic tile. The survey's individual stone edges stay aligned.
-        float variation=.5+.18*sin(streetMetres.x*1.07+streetMetres.y*.43)
-          +.16*sin(streetMetres.y*.81-streetMetres.x*.63)
-          +.14*sin(streetMetres.x*.37+streetMetres.y*.64);
+        vec2 tones = texture2D(pavingTones,(streetMetres+vec2(32.,40.))/vec2(64.,68.)).rg;
+        float variation = dot(tones,vec2(65280.,255.)/65535.);
         diffuseColor.rgb*=mix(vec3(.84,.88,.89),vec3(1.24,1.16,1.08),variation);`,
         )
     }
@@ -382,6 +409,8 @@ export function releaseSurface(m: T.Material) {
   m.dispose()
 }
 export function disposeSurfaceImages() {
+  pavingVariation?.dispose()
+  pavingVariation = undefined
   endSurfacePriming()
   revision++
   epoch++
