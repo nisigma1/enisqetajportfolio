@@ -88,11 +88,18 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
     scaleText = find('#atlas-scale-value'),
     openProject = find<HTMLAnchorElement>('[data-map-open]')
   const summary = find('#map-summary')
+  const cataloguePanel = document.createElement('details')
+  cataloguePanel.className = 'map-catalogue-panel'
+  const catalogueButton = document.createElement('summary')
+  catalogueButton.textContent = 'Choose a destination'
+  cataloguePanel.append(catalogueButton)
+  const compactMap = matchMedia('(max-width: 650px) and (orientation: portrait)')
   const catalogue = document.createElement('div')
   catalogue.className = 'map-catalogue'
   catalogue.setAttribute('role', 'group')
   catalogue.setAttribute('aria-label', 'Choose a destination')
-  find('.map-select-field').before(catalogue)
+  cataloguePanel.append(catalogue)
+  find('.map-select-field').before(cataloguePanel)
   const routeInfo = document.createElement('p')
   routeInfo.className = 'map-route-info'
   routeInfo.setAttribute('role', 'status')
@@ -156,7 +163,11 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
     choice.className = 'map-catalogue-place'
     choice.style.setProperty('--pin', item.color)
     choice.innerHTML = '<span>' + esc(item.name) + '</span>'
-    choice.onclick = () => actions.select(item.id)
+    choice.onclick = () => {
+      cataloguePanel.open = false
+      actions.select(item.id)
+      catalogueButton.focus({ preventScroll: true })
+    }
     catalogue.append(choice)
     pins.set(item.id, { button, choice, line, dot })
   }
@@ -188,6 +199,7 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
       station = child()
     const main = find('#map-place')
     main.textContent = place?.name ?? 'Choose a place'
+    catalogueButton.textContent = place?.name ?? 'Choose a destination'
     const glyph = find('.map-destination-icon')
     glyph.hidden = !place
     glyph.innerHTML = place ? icon(place.icon) : ''
@@ -287,7 +299,7 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
       })
     }
     const dense = w < 720 || h < 475
-    const catalogueVisible = catalogue.offsetWidth > 0
+    const compact = compactMap.matches
     const angleDelta = Math.abs(((view.player.cameraBearing - view.player.bearing + 540) % 360) - 180)
     const split = angleDelta > 7.5
     player.classList.toggle('split-bearing', split)
@@ -384,7 +396,7 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
       if (off) continue
       const anchor = px(pin),
         rooftop = px(pin.roof)
-      button.classList.toggle('compact-pin', catalogueVisible && pin.id !== selected)
+      button.classList.toggle('compact-pin', compact && pin.id !== selected)
       // Candidate edges include true targets, nearby controls and projected bridge bounds.
       const edges = [
         ...reserved,
@@ -584,7 +596,7 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
       next?.focus({ preventScroll: true })
       return
     }
-    if (target.closest('button,select,input,a')) return
+    if (target.closest('button,select,input,a,summary')) return
     const factor = e.shiftKey ? 100 : 40
     if (direction) actions.pan(-direction[0] * factor, -direction[1] * factor)
     else if (e.key === '+' || e.key === '=') actions.zoom(1.25)
@@ -592,6 +604,9 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
     else if (e.key === 'Home') actions.center()
     else return
     e.preventDefault()
+  }
+  cataloguePanel.ontoggle = () => {
+    if (latest) render(latest, true)
   }
   // A swapped-in local font can change a two-line chip after the map has stopped drawing.
   void document.fonts?.ready.then(() => {

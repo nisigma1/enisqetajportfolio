@@ -33,7 +33,7 @@
   min-block-size: 0;
 }
 
-#world-map .map-catalogue {
+#world-map .map-catalogue-panel {
   display: none;
 }
 
@@ -234,7 +234,7 @@
 #world-map .map-destination-icon svg { width: 1.12rem; height: 1.12rem; }
 
 @media (max-width: 650px) and (orientation: portrait) {
-  #world-map .map-console:has(.map-catalogue) {
+  #world-map .map-console:has(.map-catalogue-panel) {
     width: auto;
     right: var(--ui-right);
   }
@@ -243,10 +243,31 @@
     display: none;
   }
 
+  #world-map .map-catalogue-panel {
+    display: block;
+  }
+
+  #world-map .map-catalogue-panel summary {
+    min-height: 44px;
+    padding: .65rem .7rem;
+    border: 1px solid #a8bfce5c;
+    border-radius: .38rem;
+    background: #263443;
+    color: #fff4e2;
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  #world-map .map-catalogue-panel[open] summary {
+    margin-bottom: .4rem;
+  }
+
   #world-map .map-catalogue {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: .33rem;
+    max-height: min(42svh, 18rem);
+    overflow-y: auto;
   }
 
   #world-map .map-catalogue-place {
