@@ -1,3 +1,4 @@
+import { streetSurfaceLayer } from './house-visibility'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { metreUV, releaseSurface, surfaceMaterial } from './surfaces'
@@ -239,6 +240,7 @@ export class StreetModel {
       mesh.receiveShadow = true
       if (name.startsWith('Quay paving')) {
         mesh.castShadow = false
+        mesh.layers.set(streetSurfaceLayer)
         mesh.renderOrder = 4
       }
       parent.add(mesh)
