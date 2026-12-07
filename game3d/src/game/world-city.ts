@@ -94,6 +94,9 @@ export function cityBuildings(
   const glazing = surfaceMaterial('glass', { color: '#e0e6e1' })
   glazing.opacity = .22
   glazing.roughness = .24
+  let sideGlazing: T.MeshStandardMaterial | undefined
+  const sideGlazingPoses: T.Matrix4[] = []
+  const sidePane = new T.Object3D()
   let dead = false
   const rng = seeded(22078)
   const plaster = [
@@ -416,7 +419,18 @@ export function cityBuildings(
           box(wallX, centre, y + sill / 2, .21, sill, ww, tint)
           const cap = fh - sill - wh
           box(wallX, centre, y + sill + wh + cap / 2, .21, cap, ww, tint)
-          box(edge - side * .158, centre, cy, .024, wh, ww, '#424a42', 'neutral')
+          if (project && f === 0) {
+            // Fit one pane through the rabbet, with an open reveal on either side.
+            // The wall collider still keeps the visitor on the floor and behind glass.
+            sidePane.position.set(X(edge - side * .133, centre), base + cy,
+              Z(edge - side * .133, centre))
+            sidePane.rotation.y = yaw + side * Math.PI / 2
+            sidePane.scale.set(ww + .008, wh + .008, 1)
+            sidePane.updateMatrix()
+            sideGlazingPoses.push(sidePane.matrix.clone())
+          } else {
+            box(edge - side * .158, centre, cy, .024, wh, ww, '#424a42', 'neutral')
+          }
           const frame = edge - side * .075
           const betweenStiles = ww - .158
           for (const end of [-1, 1]) {
@@ -605,6 +619,21 @@ export function cityBuildings(
     'metal',
   )
   buildOutskirts(m)
+  if (sideGlazingPoses.length) {
+    const glass = surfaceMaterial('glass', { color: '#c5d2cc' })
+    glass.opacity = .24
+    glass.roughness = .24
+    glass.side = T.DoubleSide
+    glass.forceSinglePass = true
+    const pane = new T.PlaneGeometry(1, 1)
+    for (const mesh of spatialInstances(sideGlazingPoses, pane, glass)) {
+      mesh.name = 'Gallery side glazing'
+      group.add(mesh)
+      disposables.push(mesh)
+    }
+    disposables.push(pane, { dispose: () => releaseSurface(glass) })
+    sideGlazing = glass
+  }
   const tl = new T.TextureLoader()
   const ready = Promise.all([
     new GLTFLoader().loadAsync('/materials/joinery.glb'),
@@ -659,6 +688,11 @@ export function cityBuildings(
     glazing.envMap = reflection
     glazing.envMapIntensity = 0.7
     glazing.needsUpdate = true
+    if (sideGlazing) {
+      sideGlazing.envMap = reflection
+      sideGlazing.envMapIntensity = .7
+      sideGlazing.needsUpdate = true
+    }
     disposables.push(reflection)
   }
   return {

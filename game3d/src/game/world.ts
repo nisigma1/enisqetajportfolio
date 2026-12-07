@@ -17,6 +17,7 @@ import type { BakedDistrict } from './baked-mesh'
 import { StreetModel, type StreetPose } from './street-model'
 import { addSquareDirectory } from './square-directory'
 import { directoryMast } from './directory'
+import { streetSurfaceLayer } from './house-visibility'
 import { canalWater } from './canal-water'
 
 export const aerialGroundLayer = 4
@@ -109,6 +110,7 @@ export function createWorld(
     cutouts: {x: number; z: number; w: number; d: number}[] = [],
   ) {
     const mesh = plane(x, y, z, w, d, mat)
+    mesh.layers.set(streetSurfaceLayer)
     if (cutouts.length) {
       const X = [x-w/2,x+w/2,...cutouts.flatMap(c=>[c.x-c.w/2,c.x+c.w/2])].sort((a,b)=>a-b)
       const Z = [z-d/2,z+d/2,...new Set(cutouts.flatMap(c=>[c.z-c.d/2,c.z+c.d/2]))].sort((a,b)=>a-b)
@@ -139,6 +141,7 @@ export function createWorld(
       )
     mesh.geometry.computeTangents()
     const depth = new T.Mesh(mesh.geometry, streetDepth)
+    depth.layers.set(streetSurfaceLayer)
     depth.renderOrder = -9
     depth.position.copy(mesh.position)
     depth.rotation.copy(mesh.rotation)
@@ -177,6 +180,7 @@ export function createWorld(
     const apron = new T.Mesh(slope, outskirts)
     apron.name = 'Street continuation beyond the culvert'
     apron.receiveShadow = true
+    apron.layers.set(streetSurfaceLayer)
     apron.renderOrder = 7
     group.add(apron)
     disposables.push(slope)
@@ -433,6 +437,7 @@ export function createWorld(
   const waterMat = canalWater(waterUniform)
   const water = plane(0, -0.85, -6, 2 * canalEndX - .25, 3.12, waterMat)
   water.name = 'Canal'
+  water.layers.set(streetSurfaceLayer)
   disposables.push(waterMat)
   // Small transverse drains sit away from the bridge throat and clear axes.
   function drain(x: number,z: number) {
