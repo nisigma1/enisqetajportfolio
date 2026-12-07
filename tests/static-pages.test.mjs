@@ -14,6 +14,10 @@ test('the homepage offers two entry paths without loading the standalone game', 
   const script = game.match(/src="(\/explore-3d\/assets\/index-[^"]+\.js)"/)?.[1];
   assert.ok(script);
   await access(`dist${script}`);
+  const headers = await readFile('dist/_headers', 'utf8');
+  assert.match(headers, /^\/explore-3d\/\r?\n +Cache-Control: public, max-age=0, must-revalidate$/m);
+  assert.match(headers, /^\/explore-3d\/assets\/\*\r?\n +Cache-Control: public, max-age=31536000, immutable$/m);
+
   assert.doesNotMatch(game, /preload\.href = "\/assets\//);
   await assert.rejects(access('dist/explore-3d/review'), { code: 'ENOENT' });
 });

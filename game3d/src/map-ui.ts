@@ -123,6 +123,9 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
     }
   >()
   const texts = new Map<string, HTMLSpanElement>()
+  const pinSizes = new Map<string, { full: Point; compact: Point }>()
+  let pinSizeLayout = ''
+
   let selected = '',
     latest: MapView | undefined,
     ready = false
@@ -262,6 +265,27 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
     if (routeInfo.textContent !== caption) routeInfo.textContent = caption
     routeInfo.hidden = !caption
     routeInfo.classList.toggle('has-route', distance !== undefined && distance >= 1)
+    // Measure the label dimensions in two layout passes, then reuse them
+    // while the player, camera or projected route moves.
+    const pinLayout = w + 'x' + h + ':' + document.fonts.status
+    if (pinSizeLayout !== pinLayout) {
+      pinSizeLayout = pinLayout
+      const buttons = [...pins.values()].map(({ button }) => button)
+      const hidden = buttons.map(button => button.hidden)
+      for (const button of buttons) {
+        button.hidden = false
+        button.classList.remove('compact-pin')
+      }
+      const dimensions = (button: HTMLButtonElement) =>
+        ({ x: button.offsetWidth, y: button.offsetHeight })
+      const full = buttons.map(dimensions)
+      for (const button of buttons) button.classList.add('compact-pin')
+      const compact = buttons.map(dimensions)
+      buttons.forEach((button, index) => {
+        button.hidden = hidden[index]
+        pinSizes.set(button.dataset.pin!, { full: full[index], compact: compact[index] })
+      })
+    }
     const dense = w < 720 || h < 475
     const catalogueVisible = catalogue.offsetWidth > 0
     const angleDelta = Math.abs(((view.player.cameraBearing - view.player.bearing + 540) % 360) - 180)
@@ -366,8 +390,8 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
         ...reserved,
         ...corridors.map((corridor) => corridor.bounds),
       ]
-      const placePin = () => {
-        const bw = button.offsetWidth, bh = button.offsetHeight
+      const size = pinSizes.get(pin.id)!
+      const placePin = ({ x: bw, y: bh }: Point) => {
         const xs = labelPositions(rooftop.x, bw, w, edges, 'x')
         const ys = labelPositions(rooftop.y, bh, h, edges, 'y')
         const nextRoofs = dense
@@ -395,10 +419,10 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
         }
         return box
       }
-      let box = placePin()
+      let box = placePin(button.classList.contains('compact-pin') ? size.compact : size.full)
       if (!box && !button.classList.contains('compact-pin')) {
         button.classList.add('compact-pin')
-        box = placePin()
+        box = placePin(size.compact)
       }
       if (!box) {
         button.hidden = true
