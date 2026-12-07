@@ -35,7 +35,7 @@ export function createVenues(
       const project = buildingByProject.get(v.id)!
       const frontage = kit.dynamic(() => buildProjectFrontage(kit,v,project,projectDoorOpening(v.house!)))
       delete frontage.userData.dynamicShadow
-      depth.addVenue(frontage)
+      depth.addVenue(frontage, true)
       frontage.traverse(node => { node.userData.streetFacing = true })
       buildProjectRoom(kit, v)
     }

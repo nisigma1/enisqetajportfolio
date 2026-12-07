@@ -12,9 +12,19 @@
   "adaptation": {
     "reference": "Full-length reference photograph supplied for this portfolio",
     "likeness": "The supplied front portrait provides the eyes, chin and hair detail. Separate fitted acetate rims follow the browline. The jaw, nose and swept crown are shaped in 3D; the side and back are reconstructed.",
-    "wardrobe": "Black cotton T-shirt, charcoal denim and dark low-top sneakers, derived from the supplied styling reference",
+    "wardrobe": "Fitted black crew-neck T-shirt over charcoal denim and dark low-top shoes.",
     "animation": "Calibrated walk and run, with authored idle, takeoff, fall and landing. Each finger has separate base and tip joints for the introduction and gameplay.",
-    "rights": "The source body's CC0 dedication applies to the source asset. The portrait and reference-derived likeness are used for this portfolio."
+    "rights": "The source body's CC0 dedication applies to the source asset. The portrait and reference-derived likeness are used for this portfolio.",
+    "bodyAndHands": {
+      "anatomy": "MakeHuman hm08, default skin weights, male morph and young male skin. Retargeted arms and individually weighted digits.",
+      "shirt": "Crude Male Shirt, MakeHuman edited by Elvaerwyn. Refitted neckline, waist and sleeves.",
+      "license": "CC0 1.0",
+      "sources": [
+        "https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data",
+        "https://static.makehumancommunity.org/assets/assetpacks/shirts01.html",
+        "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html"
+      ]
+    }
   },
   "preprocessing": {
     "tool": "MediaPipe Face Landmarker",

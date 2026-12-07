@@ -149,7 +149,7 @@ export function createWorkspaceProps(scene: T.Group, point: (u: number, y: numbe
   chair.name = 'Workspace chair'
   actorProps.add(chair)
 
-  const seated = point(-.24, 0, -.66), parked = point(-.60, 0, -.47)
+  const seated = point(-.24, 0, -.77), parked = point(-.60, 0, -.47)
   let lastFrame = -1, lastProgress = -1
   const workspace: Workspace = {
     update(frame, chairProgress) {

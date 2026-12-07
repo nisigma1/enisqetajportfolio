@@ -37,10 +37,10 @@ export class FingerPose {
       const strike = .5 + .5 * Math.sin(time * (11 + digit * .86) + digit * 1.71 + side * 3.1)
       const keypress = strike ** 5 * (1 - welcome) * (1 - release)
       const atKeys = thumb ? .16 + .05 * keypress : .24 + .16 * keypress + digit * .027
-      const raised = thumb ? .19 : .105 + digit * .025
+      const raised = thumb ? .22 : .14 + digit * .046
       const rest = thumb ? .26 : .29 + digit * .057
       const curl = lerp(lerp(atKeys, raised, wave), rest, release)
-      const opening = [0, -.035, 0, .043, .088][digit]
+      const opening = [0, -.085, -.018, .055, .135][digit]
       const inward = [-.19, -.09, .034, .13, .21][digit]
       this.set(joint, curl, lerp(inward, opening, wave) * (1 - release) + inward * .8 * release)
     }

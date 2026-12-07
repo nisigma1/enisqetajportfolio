@@ -133,7 +133,7 @@ export class IntroPose {
     const greet = p.greeting * (1 - smoothstep(p.stand, 0, .5))
     const effort = Math.sin(Math.PI * rise)
     const hipHeight = p.seatHeight + .208
-    this.target.set(0, hipHeight, .035)
+    this.target.set(0, hipHeight, -.012)
     this.hips.parent!.worldToLocal(this.root.localToWorld(this.target))
     this.hips.position.copy(this.target).lerp(this.originalHips, rise)
 
@@ -141,9 +141,9 @@ export class IntroPose {
     this.look.subVectors(p.viewer, this.look).normalize()
     const wantedYaw = Math.atan2(-this.look.dot(this.right), this.look.dot(this.forward))
     const yaw = clamp(wantedYaw, -1.42, 1.42) * greet * (1 - settle)
-    this.turn(this.lowerSpine, this.right, -(.26 * (1 - rise) + .12 * effort))
+    this.turn(this.lowerSpine, this.right, -(.17 * (1 - rise) + .12 * effort))
     this.turn(this.chest, up, yaw * .28)
-    this.turn(this.chest, this.right, -(.11 * (1 - rise) + .33 * effort))
+    this.turn(this.chest, this.right, -(.075 * (1 - rise) + .33 * effort))
     this.turn(this.neck, up, yaw * .24)
     this.turn(this.head, up, yaw * .48)
     this.turn(this.head, this.right, -.045 * (1 - greet) * (1 - rise) + .12 * effort)
@@ -174,7 +174,7 @@ export class IntroPose {
         .addScaledVector(this.forward, -.108 + typing * beat * .009)
       this.target.y += .057 + typing * (.003 + beat * .003)
       if (arm.side > 0) {
-        this.inRoot(this.hint, .367 + greet * .023 * Math.sin(p.time * 6.4), hipHeight + .395, -.24)
+        this.inRoot(this.hint, .275 + .014 * Math.sin(p.time * 4.8), hipHeight + .335, -.19)
         this.target.lerp(this.hint, greet)
       } else {
         this.target.addScaledVector(this.forward, -.045 * greet)
@@ -182,7 +182,7 @@ export class IntroPose {
       }
       this.inRoot(this.hint, arm.side * .245, hipHeight - .025, -.17)
       this.target.lerp(this.hint, release).lerp(arm.idlePosition, relax)
-      this.inRoot(this.pole, arm.side * .47, hipHeight + .04, -.02)
+      this.inRoot(this.pole, arm.side * .37, hipHeight + .055, -.02)
       this.solve(arm, this.target, this.pole)
       this.wrist(arm, arm.side > 0 ? greet : 0, Math.max(relax, release * .92), p.time)
     }
@@ -236,7 +236,7 @@ export class IntroPose {
   private wrist(arm: Limb, greet: number, relax: number, time: number) {
     this.handY.copy(this.forward).addScaledVector(up, -.055)
     this.hint.copy(up).addScaledVector(this.forward, .085)
-      .addScaledVector(this.right, .19 + Math.sin(time * 6.4) * .20)
+      .addScaledVector(this.right, .12 + Math.sin(time * 4.8) * .11)
     this.handY.lerp(this.hint, greet).normalize()
     // The wrist's local X points to the back of the right palm and the front of the left.
     this.handX.copy(up).multiplyScalar(arm.side).lerp(this.hint.copy(this.look).negate(), greet)
