@@ -4,9 +4,8 @@ import * as T from 'three'
 export class StreetDepth {
   private material = new T.MeshBasicMaterial({ colorWrite: false })
   private copies: T.Mesh[] = []
-  private combined: T.BufferGeometry[] = []
 
-  addVenue(root: T.Group, staticFrontage = false) {
+  addVenue(root: T.Group) {
     const walls: T.Mesh[] = []
     root.traverse(node => {
       if (!(node instanceof T.Mesh) || node instanceof T.SkinnedMesh || node instanceof T.InstancedMesh) return
@@ -15,34 +14,6 @@ export class StreetDepth {
       if (!['District / plaster','District / stone','District / slate','District / wood'].includes(mat.name)) return
       walls.push(node)
     })
-    // Frontage batches are authored in the same local space. The depth pass
-    // needs only positions, even when colour draws use different materials.
-    if (staticFrontage && walls.length > 1) {
-      const points: number[] = []
-      const indices: number[] = []
-      const v = new T.Vector3()
-      for (const wall of walls) {
-        const offset = points.length / 3
-        const pos = wall.geometry.getAttribute('position')
-        for (let i = 0; i < pos.count; i++) {
-          v.fromBufferAttribute(pos, i)
-          points.push(v.x, v.y, v.z)
-        }
-        const index = wall.geometry.index
-        for (let i = 0; i < (index?.count ?? pos.count); i++) indices.push(offset + (index ? index.getX(i) : i))
-      }
-      const geometry = new T.BufferGeometry()
-      geometry.setAttribute('position', new T.Float32BufferAttribute(points, 3))
-      geometry.setIndex(indices)
-      const depth = new T.Mesh(geometry, this.material)
-      depth.name = 'Static frontage depth'
-      depth.renderOrder = -11
-      depth.matrixAutoUpdate = false
-      root.add(depth)
-      this.copies.push(depth)
-      this.combined.push(geometry)
-      return
-    }
     for (const wall of walls) {
       const depth = new T.Mesh(wall.geometry, this.material)
       depth.renderOrder = -11
@@ -55,7 +26,6 @@ export class StreetDepth {
 
   dispose() {
     this.copies.forEach(mesh => mesh.removeFromParent())
-    this.combined.forEach(geometry => geometry.dispose())
     this.material.dispose()
   }
 }
