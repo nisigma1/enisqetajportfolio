@@ -24,15 +24,16 @@ export function furnishHouse(m: Masonry, scene: T.Group, room: Interior, exterio
   }
   const resources: { dispose(): void }[] = []
   const print = (u: number, v: number, y: number, w: number, h: number, turn: number,
-    paint: (ink: CanvasRenderingContext2D) => void, pitch = 0, target = scene) => {
+    paint: (ink: CanvasRenderingContext2D) => void, pitch = 0, target = scene,
+    mask = false) => {
     const pad = document.createElement('canvas')
-    pad.width = 384
-    pad.height = Math.round(384 * h / w)
+    pad.width = mask ? 1024 : 384
+    pad.height = Math.round(pad.width * h / w)
     const ink = pad.getContext('2d')!
     paint(ink)
     const map = new T.CanvasTexture(pad)
     map.colorSpace = T.SRGBColorSpace
-    const mat = new T.MeshBasicMaterial({map, toneMapped: false})
+    const mat = new T.MeshBasicMaterial({map, toneMapped: false, alphaTest: mask ? .4 : 0})
     const geometry = new T.PlaneGeometry(w, h)
     const item = new T.Mesh(geometry, mat)
     item.position.copy(point(u, y, v))
@@ -260,14 +261,44 @@ export function furnishHouse(m: Masonry, scene: T.Group, room: Interior, exterio
 
   box(-.112, -1.157, .821, .87, .007, .240, '#50564d', 'neutral')
   box(-.24, -1.145, .828, .575, .015, .232, '#363e40', 'neutral')
-  for (let row = 0; row < 4; row++) for (let column = 0; column < 12; column++) {
-    if (row === 3 && column >= 3 && column < 8) continue
-    box(-.489 + .0453 * column, -1.2095 + row * .043, .839, .037, .012, .032,
-      column === 0 || column === 11 ? '#a49a80' : '#63716b', 'neutral')
-  }
-  box(-.489 + .0453 * 5, -1.0805, .839, .218, .012, .032, '#999981', 'neutral')
-  box(.242, -1.156, .836, .097, .025, .147, '#424c4d', 'neutral')
-  box(.242, -1.172, .851, .014, .008, .023, '#798280', 'neutral')
+  const keyRows: [string, number][][] = [
+    [['Esc', 1], ...'1234567890'.split('').map(letter => [letter, 1] as [string, number]), ['−', 1], ['=', 1], ['Back', 2]],
+    [['Tab', 1.5], ...'QWERTYUIOP'.split('').map(letter => [letter, 1] as [string, number]), ['[', 1], [']', 1], ['\\', 1.5]],
+    [['Caps', 1.75], ...'ASDFGHJKL'.split('').map(letter => [letter, 1] as [string, number]), [';', 1], ["'", 1], ['Enter', 2.25]],
+    [['Shift', 2.25], ...'ZXCVBNM'.split('').map(letter => [letter, 1] as [string, number]), [',', 1], ['.', 1], ['/', 1], ['Shift', 2.75]],
+    [['Ctrl', 1.25], ['Win', 1.25], ['Alt', 1.25], ['', 6.25], ['Alt', 1.25], ['Fn', 1.25], ['Menu', 1.25], ['Ctrl', 1.25]],
+  ]
+  const keyWidth = .550, keyDepth = .205, unit = keyWidth / 15, rowPitch = keyDepth / keyRows.length
+  const keyCentre = -.24, keyZ = -1.145
+  const keys: {label: string; u: number; v: number; width: number}[] = []
+  keyRows.forEach((row, rowIndex) => {
+    let left = keyCentre - keyWidth / 2
+    for (const [label, width] of row) {
+      const wide = width * unit
+      const u = left + wide / 2, v = keyZ - keyDepth / 2 + (rowIndex + .5) * rowPitch
+      const accent = label === 'Esc' || label === 'Enter'
+      box(u, v, .839, wide - .0038, .012, rowPitch - .0045,
+        accent ? '#72685b' : width > 1 ? '#41494c' : '#535d60', 'neutral')
+      keys.push({label, u, v, width: wide})
+      left += wide
+    }
+  })
+  // One printed mask follows the raised keys without obscuring the joints or fingers.
+  print(keyCentre, keyZ, .8455, keyWidth, keyDepth, 0, ink => {
+    const sw = ink.canvas.width, sh = ink.canvas.height
+    ink.textAlign = 'center'
+    ink.textBaseline = 'middle'
+    ink.fillStyle = '#e6e9e3'
+    for (const key of keys) {
+      ink.font = (key.label.length > 2 ? '21px' : '27px') + ' Arial, sans-serif'
+      ink.fillText(key.label, (key.u - keyCentre + keyWidth / 2) * sw / keyWidth,
+        (key.v - keyZ + keyDepth / 2) * sh / keyDepth)
+    }
+  }, -Math.PI / 2, scene, true)
+  const mouse = point(.242, .847, -1.156)
+  m.add('ball', '#41494d', mouse.x, mouse.y, mouse.z, .102, .044, .147, yaw, 0, 0, 'neutral')
+  box(.242, -1.183, .869, .015, .007, .026, '#798280', 'neutral')
+  box(.242, -1.205, .863, .0018, .003, .016, '#242a2d', 'neutral')
 
   box(-.34, desktopZ - .18, 1.27, .99, .575, .064, '#343839', 'metal', screenTurn)
   box(-.34, desktopZ - .162, .956, .076, .258, .075, '#4b5655', 'metal', screenTurn, -.14)
