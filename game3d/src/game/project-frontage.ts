@@ -186,6 +186,16 @@ export function buildProjectFrontage(k: VenueKit, venue: Venue, project: Exhibit
         canopy(k,bay.centre,bay.windowWidth+.105,bay.top+.10,front,.305,['#565855'],false)
       }
       break
+    case 'verification':
+      // A recessed anodised metal frame and a consistent illuminated lintel.
+      for (const bay of display) {
+        k.box(bay.centre,bay.top+.072,front+.129,bay.windowWidth+.12,.135,.21,style.frame,flat,'metal')
+        k.box(bay.centre,bay.top+.010,front+.232,bay.windowWidth*.89,.014,.013,'#b6e0d8',flat,'lamp')
+        for (const side of [-1,1]) {
+          k.box(bay.centre+side*(bay.windowWidth*.38),bay.bottom*.5,front+.049,.035,bay.bottom-.055,.056,trim,flat,'metal')
+        }
+      }
+      break
     case 'ledger':
       for (const bay of display) {
         for (let i=1;i<4;i++)

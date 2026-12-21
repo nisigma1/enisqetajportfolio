@@ -1,6 +1,6 @@
 // House numbers refer to the permanent footprints in houses.ts.
 export const projectBuildings = [
-  { id: 'chainlogic', house: 8, label: 'Document verification lab', kind: 'ledger', accent: '#596f87', wall: '#adb8be', wood: '#887d6c', icon: 'digital-pavilion' },
+  { id: 'chainlogic', house: 8, label: 'Document verification lab', kind: 'verification', accent: '#596f87', wall: '#adb8be', wood: '#887d6c', icon: 'digital-pavilion' },
   { id: 'malera-pos', house: 2, label: 'Checkout showroom', kind: 'terminal', accent: '#6f846e', wall: '#a9aa91', wood: '#ab8961', icon: 'service-hall' },
   { id: 'duo-bar', house: 10, label: 'Bar order counter', kind: 'counter', accent: '#966857', wall: '#977a6c', wood: '#956849', icon: 'service-hall' },
   { id: 'la-sicilia', house: 14, label: 'Restaurant service room', kind: 'table', accent: '#9d6c53', wall: '#b7a089', wood: '#9b7755', icon: 'service-hall' },

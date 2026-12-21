@@ -19,7 +19,7 @@ function backdrop(k: VenueKit, venue: Venue, x: number, z: number) {
   const ceiling = storeyHeight(venue.height)
   const height = Math.min(2.35,ceiling-.192)
   const gallery = project.icon==='eye'
-  const technical = project.kind==='chart'||project.kind==='terminal'||project.kind==='facade'
+  const technical = project.kind==='chart'||project.kind==='terminal'||project.kind==='facade'||project.kind==='verification'
   const paneWidth = gallery ? 2.09 : technical ? 1.94 : 2.24
   if (project.kind === 'easel') {
     k.box(x,height*.5,z-.261,paneWidth,height,.041,'#d3c7af',flat,'plaster')

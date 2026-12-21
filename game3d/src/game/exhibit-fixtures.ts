@@ -245,6 +245,51 @@ function wardrobe(f: ExhibitWorkshop, wood: string) {
   f.solid(0,.36,1.45,.65,1.66)
 }
 
+/** A physical representation of the documented receipt-and-code workflow. */
+function verificationDesk(f: ExhibitWorkshop) {
+  const graphite = '#334550', blue = '#536d80', paper = '#e9e7dd'
+  f.desk(1.62,'#a7b4b8',.84)
+  const panel = f.monitor(-.31,.879,.72,true)
+  // One display shows the three stages using a neutral instructional diagram.
+  // It represents the portfolio case study rather than a live verifier.
+  f.kit.paint(...f.at(panel.x,panel.y,panel.z+.006),panel.width,panel.height,(ctx,w,h) => {
+    ctx.save()
+    ctx.scale(w/512,h/288)
+    ctx.fillStyle='#142632'
+    ctx.fillRect(0,0,512,288)
+    ctx.fillStyle='#e8f0ef'
+    ctx.font='600 24px Inter, sans-serif'
+    ctx.fillText('DOCUMENT VERIFICATION',18,32)
+    for (const [i,label] of ['Report receipt','Confirmation code','Proof check'].entries()) {
+      const y=52+i*68
+      ctx.fillStyle=i===2?'#315d5b':'#2c4352'
+      ctx.fillRect(18,y,476,54)
+      ctx.fillStyle='#b9d5d7'
+      ctx.font='600 21px Inter, sans-serif'
+      ctx.fillText(String(i+1).padStart(2,'0'),32,y+34)
+      ctx.fillStyle='#e6efef'
+      ctx.font='500 21px Inter, sans-serif'
+      ctx.fillText(label,88,y+34)
+    }
+    ctx.fillStyle='#b7c4c8'
+    ctx.font='15px Inter, sans-serif'
+    ctx.fillText('Workflow illustration',18,278)
+    ctx.restore()
+  })
+  f.keyboard(-.31,.888,.43)
+  f.round(.42,.931,.32,.55,.142,.40,.018,graphite,'metal')
+  f.round(.42,1.012,.32,.53,.045,.39,.014,blue,'metal')
+  f.box(.42,.948,.523,.43,.023,.014,'#1d2933','metal')
+  f.box(.42,.954,.548,.35,.008,.017,paper)
+  f.box(.42,1.038,.33,.38,.006,.27,paper)
+  for (const z of [.225,.255,.285,.315,.345]) f.box(.38,1.043,z,.23,.002,.006,'#8c9a9e')
+  f.box(.55,1.043,.432,.08,.003,.07,'#344a58')
+  f.box(.65,1.020,.416,.027,.010,.011,'#b2dfc4','lamp')
+  // The separate code card is placed next to the receipt scanner.
+  f.round(.62,.883,.504,.18,.013,.11,.006,'#c6d6df')
+  for (const x of [.57,.598,.626,.654,.682]) f.box(x,.891,.504,.010,.003,.040,'#546d7d')
+}
+
 export function buildExhibitFixture(k: VenueKit, x: number, z: number, kind: Exhibit['kind'], accent: string, wood: string) {
   const f = new ExhibitWorkshop(k,x,z)
   switch (kind) {
@@ -256,6 +301,7 @@ export function buildExhibitFixture(k: VenueKit, x: number, z: number, kind: Exh
     case 'lightbox': displayArt(f,false,wood); break
     case 'easel': displayArt(f,true,wood); break
     case 'facade': cladding(f,wood); break
+    case 'verification': verificationDesk(f); break
     case 'workbench':
     case 'ledger': workingDesk(f,kind,wood); break
     case 'rack': wardrobe(f,wood); break

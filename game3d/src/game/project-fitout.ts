@@ -107,6 +107,24 @@ export function furnishProject(k: VenueKit, venue: Venue, project: Exhibit) {
       for (const px of [-.12,0,.12]) f.tube(px,1.036,.50,.028,.03,.040,cream,'metal',[Math.PI/2,0,0])
       break
     }
+    case 'verification': {
+      // A compact evidence cabinet on the side opposite the entrance.
+      f.round(0,.60,.29,1.00,1.16,.49,.025,'#455865','metal')
+      for (const y of [.24,.56,.88]) {
+        f.box(0,y,.543,.91,.265,.041,'#627986','metal')
+        f.box(-.30,y+.057,.570,.15,.027,.018,cream,'metal')
+        f.box(.32,y+.047,.570,.083,.017,.018,iron,'metal')
+      }
+      f.round(0,1.202,.29,1.02,.057,.53,.014,'#aebec2','quarry')
+      for (let i=0;i<3;i++) {
+        f.box(-.22+i*.011,1.25+i*.022,.32,.39,.022,.28,'#e0ded3')
+        f.box(-.22+i*.011,1.263+i*.022,.40,.25,.002,.025,'#80929a')
+      }
+      f.round(.31,1.281,.28,.20,.115,.24,.023,'#394b59','metal')
+      f.box(.31,1.342,.37,.13,.009,.018,'#b5d3c8','lamp')
+      f.solid(0,.29,1.02,.53,1.38)
+      break
+    }
     case 'ledger': {
       f.round(0,.844,.32,1.06,.066,.45,.02,wood,'wood')
       f.round(0,.414,.30,.992,.80,.41,.020,accent)
