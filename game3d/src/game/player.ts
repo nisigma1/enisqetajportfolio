@@ -11,8 +11,8 @@ import { FingerPose } from './finger-pose'
 const names = ['Idle', 'Walk', 'Run', 'Takeoff', 'Fall', 'Land'] as const
 type ActionName = (typeof names)[number]
 type Actions = Record<ActionName, T.AnimationAction>
-const url = '/avatar/district-explorer.glb?v=d347d05ebb73'
-const compactURL = '/avatar/district-explorer-mobile.glb?v=ce5d79d4a359'
+const url = '/avatar/district-explorer.glb?v=7fdc44ad98ce'
+const compactURL = '/avatar/district-explorer-mobile.glb?v=6ef4ec84dcad'
 let template: GLTF | undefined
 let loading: Promise<void> | undefined
 let instances = 0

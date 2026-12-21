@@ -7,6 +7,7 @@ type SoleSample = {
   influences?: { bone: T.Bone; offset: T.Vector3; weight: number }[]
 }
 type Leg = {
+  body: T.SkinnedMesh
   thigh: T.Object3D
   shin: T.Object3D
   ankle: T.Object3D
@@ -27,7 +28,6 @@ const maximumLift = 0.2
 /** Match the tread to the skinned boot, including heel/toe roll from the clip. */
 export class FootPlacement {
   private legs: Leg[] = []
-  private body?: T.SkinnedMesh
   private readonly probe = new T.Vector3()
   private readonly skinPoint = new T.Vector3()
   private readonly hip = new T.Vector3()
@@ -51,20 +51,33 @@ export class FootPlacement {
   private readonly strike = new T.Vector3()
 
   constructor(private root: T.Object3D, feet: Foot[]) {
+    const skins: T.SkinnedMesh[] = []
     root.traverse(node => {
-      if (node instanceof T.SkinnedMesh &&
-          node.geometry.attributes.position.count > (this.body?.geometry.attributes.position.count ?? 0))
-        this.body = node
+      if (node instanceof T.SkinnedMesh) skins.push(node)
     })
-    if (!this.body) return
     root.updateMatrixWorld(true)
     for (const foot of feet) {
       const shin = foot.heel.parent, thigh = shin?.parent
       if (!shin || !thigh) continue
-      const samples = this.soleSamples(this.body, foot)
-      if (!samples.length) continue
+      // The avatar can contain a densely modelled head, hair, trousers and
+      // shoes as separate primitives. Find the actual lowest weighted sole
+      // for each foot, independently of the number of vertices in a mesh.
+      let body: T.SkinnedMesh | undefined
+      let samples: SoleSample[] = []
+      let lowest = Infinity
+      for (const skin of skins) {
+        const candidate = this.soleSamples(skin, foot)
+        if (!candidate.length) continue
+        const floor = Math.min(...candidate.map(sample => this.solePosition(skin, sample).y))
+        if (floor < lowest) {
+          lowest = floor
+          body = skin
+          samples = candidate
+        }
+      }
+      if (!body) continue
       this.legs.push({
-        thigh, shin, ankle: foot.heel, samples, lift: 0,
+        body, thigh, shin, ankle: foot.heel, samples, lift: 0,
         contact: new T.Vector3(), pinPoint: new T.Vector3(), gap: Infinity, airborne: false,
         rotation: [thigh.quaternion.clone(), shin.quaternion.clone(), foot.heel.quaternion.clone()],
       })
@@ -108,8 +121,7 @@ export class FootPlacement {
         this.plant.copy(stance.contact)
       }
     }
-    const body = this.body
-    if (!body || !this.legs.length || floor < -0.6) return
+    if (!this.legs.length || floor < -0.6) return
     if (!grounded && (verticalVelocity > 0.05 || this.root.position.y - floor > 0.33)) {
       for (const leg of this.legs) {
         leg.pin = undefined
@@ -127,6 +139,7 @@ export class FootPlacement {
       : 0
     let struck = false
     for (const leg of this.legs) {
+      const { body } = leg
       leg.rotation[0].copy(leg.thigh.quaternion)
       leg.rotation[1].copy(leg.shin.quaternion)
       leg.rotation[2].copy(leg.ankle.quaternion)
@@ -182,10 +195,13 @@ export class FootPlacement {
       if (adjusted) this.solve(leg, leg.lift, dx, dz)
       // A small number of sole vertices blend into the shin. Resolve the
       // residual gap after the first solve with the same reach limit.
-      const resolved = adjusted ? this.clearance(body, leg) : clearance
+      let resolved = adjusted ? this.clearance(body, leg) : clearance
       const residual = Math.min(maximumLift - Math.max(leg.lift, 0), soleGap - resolved)
-      if (adjusted && residual > .002) this.solve(leg, residual)
-      leg.gap = adjusted ? Math.max(soleGap, resolved) : clearance
+      if (adjusted && residual > .002) {
+        this.solve(leg, residual)
+        resolved = this.clearance(body, leg)
+      }
+      leg.gap = resolved
       if (adjusted) leg.contact.setFromMatrixPosition(leg.ankle.matrixWorld)
       if (!grounded || leg.gap > .074) leg.airborne = true
       else if (leg.gap < .042 && leg.airborne) {
