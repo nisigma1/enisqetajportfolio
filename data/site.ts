@@ -62,6 +62,16 @@ export const nisigmaOnChain = {
 
 export const additionalWebsites = [
   {
+    slug: "chainlogic",
+    name: "ChainLogic",
+    type: "Blockchain document verification",
+    description: "Built with Gramoz Shala for BlockJump Kosovo, ChainLogic helps auditors check whether an NGO report matches the registered version using a receipt, a separate confirmation code and a blockchain-backed proof.",
+    url: "https://chainlogic.vip/",
+    domain: "chainlogic.vip",
+    alt: "ChainLogic’s public document verification website",
+    mobile: { width: 390, height: 844 },
+  },
+  {
     slug: "gramoz-shala",
     name: "Gramoz Shala",
     type: "Engineering portfolio",

@@ -10,12 +10,12 @@ export function LiveProjects() {
           <p className="portfolio-kicker">More work</p>
           <h2 id="live-projects-title">Websites in use</h2>
         </div>
-        <p>Websites for a façade specialist, an artist, a secondhand shop and two personal portfolios.</p>
+        <p>Document verification, business websites, an art gallery, a fashion catalog and professional portfolios.</p>
       </header>
       <ul className={styles.projects} role="list">
         {additionalWebsites.map((project) => (
           <li key={project.slug}>
-            <article id={project.slug === "alvento" ? "alvento" : undefined} className={styles.project} data-project={project.slug} aria-labelledby={`${project.slug}-title`}>
+            <article id={project.slug} className={styles.project} data-project={project.slug} aria-labelledby={`${project.slug}-title`}>
               <div className={styles.copy}>
                 <p className="portfolio-kicker">{project.type}</p>
                 <h3 id={`${project.slug}-title`}>{project.name}</h3>

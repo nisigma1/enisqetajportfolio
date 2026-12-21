@@ -351,7 +351,7 @@ test("work keeps all four real project proofs on the dedicated work route", asyn
   assert.doesNotMatch(main, /View 4K photo|Malera POS on the counter at DUO Bar|\/projects\/duo-bar\/(?:at-the-bar|terminal|orders)[^"]*\.webp/);
 });
 
-test("shows the five live websites with actual mobile and desktop covers and direct links", async () => {
+test("shows the six live websites with actual mobile and desktop covers and direct links", async () => {
   const worker = await getWorker();
   const response = await worker.fetch(new Request(publicOrigin + "/work", { headers: { accept: "text/html" } }), env, ctx);
   assert.equal(response.status, 200);
@@ -360,6 +360,7 @@ test("shows the five live websites with actual mobile and desktop covers and dir
   assert.ok(websites);
   assert.match(websites, /<h2 id="live-projects-title">Websites in use<\/h2>/);
   const projects = [
+    ["chainlogic", "ChainLogic", "https://chainlogic.vip/"],
     ["gramoz-shala", "Gramoz Shala", "https://gramozshala.com/", "gramoz-shala-hero"],
     ["besastore", "BesaStore", "https://besastore.site/", "besastore-home"],
     ["leonita-bajrami", "Leonita Bajrami", "https://leonita.art/", "leonita-bajrami-gallery"],
