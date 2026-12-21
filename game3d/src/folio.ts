@@ -75,7 +75,7 @@ function technologyNotes() {
 
 function storyChapters() {
   const content = {
-    audience: `<p>${facts('instagram', 'comedy')}</p><p>${milestoneCopy('audience', 'Crypto Albanian')}</p>`,
+    audience: `<p>${facts('instagram', 'comedy')}</p><p>${milestoneCopy('audience', 'Marketing')}</p>`,
     art: `<p>${facts('art')} ${milestoneCopy('art', 'Practice')}</p>${workshopPrints()}`,
     products: `<p>${facts('studies')}</p><p>${facts('broad')}</p><p>${escapeHtml(profile.studioDescription)} ${milestoneCopy('products', 'Public portfolio')}</p>
       <a class="text-route" href="#/read/work">Browse all projects</a>`,

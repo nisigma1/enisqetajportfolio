@@ -82,10 +82,10 @@ const atelier = (writing: Writing, place: Placement) => installation('atelier', 
 export const atelierInstallations: Installation[] = [
   atelier({ id: 'bio', title: profile.name, label: 'Atelier nameplate', copy: [profile.bio, biography.development] },
     { centre: [-1.50, 1.41, 0.382], size: [0.77, 1.02], spawn: [-1.34, 2.32], distance: 1.53, radius: 1.60 }),
-  atelier({ id: 'story/audience', title: 'Audience', label: 'Desk phone', copy: [biography.instagram, biography.comedy] },
+  atelier({ id: 'story/audience', title: 'Marketing', label: 'Desk phone', copy: [biography.instagram, biography.comedy] },
     { centre: [-0.74, 1.111, -2.13], size: [0.091, 0.182], tilt: -0.22,
       spawn: [-0.66, -1.57], distance: 0.248, radius: 0.83 }),
-  atelier({ id: 'story/art', title: 'Art', label: 'Sketchbook', copy: [biography.art, detail('art', 'Practice')] },
+  atelier({ id: 'story/art', title: 'Design', label: 'Sketchbook', copy: [biography.art, detail('art', 'Practice')] },
     { centre: [-0.335, 1.096, -2.54], size: [0.26, 0.335], tilt: -1.08,
       spawn: [-1.29, -2.58], distance: 0.45, radius: 1.00 }),
   atelier({ id: 'story/education', title: 'Education', label: 'Study notebook', copy: [biography.studies] },
@@ -98,10 +98,10 @@ export const atelierInstallations: Installation[] = [
     { centre: [0.655, 1.164, -2.16], size: [0.416, 0.322], tilt: -0.20,
       spawn: [0.75, -1.34], distance: 0.59, radius: 0.92 }),
   ...[
-    { id: 'story/technology', title: 'Crypto Albanian',
-      copy: [detail('audience', 'Crypto Albanian'), detail('technology', 'BCA')] },
-    { id: 'story/qubic', title: 'Qubic', copy: [detail('technology', 'Qubic')] },
-    { id: 'story/hackathon', title: '“Coolab”', copy: [detail('technology', 'Hackathon')] },
+    { id: 'story/technology', title: 'Crypto School',
+      copy: [detail('audience', 'Marketing'), detail('technology', 'Crypto School')] },
+    { id: 'story/nisigma-onchain', title: 'Nisigma OnChain', copy: [detail('technology', 'Nisigma OnChain')] },
+    { id: 'story/ai-smm', title: 'AI SMM', copy: [detail('technology', 'AI SMM')] },
   ].map((entry, index) => {
     const x = (index - 1) * 0.81
     return atelier({ ...entry, label: 'Field notes' },

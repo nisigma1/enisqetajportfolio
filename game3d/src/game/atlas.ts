@@ -52,13 +52,13 @@ export function atlasArrival(venue: Venue, station?: Station) {
 export function resolveArrival(route: string) {
   if (!route.startsWith('district/')) return
   const [, id, ...parts] = route.split('/')
-  if (id === 'freskim-home' && !parts.length) return {
+  if ((id === 'enis-home' || id === 'freskim-home') && !parts.length) return {
     venue: undefined,
     station: undefined,
     label: freskimHouseName,
     position: houseEntrance(freskimHouse, 1.75),
     heading: districtHouses[freskimHouse][5],
-    hash: '#/district/freskim-home',
+    hash: '#/district/enis-home',
   }
   const formerVenues: Record<string,string> = {
     'service-hall': 'malera-pos', 'gallery-court': 'besiana-photography',

@@ -599,7 +599,7 @@ const menuItems = [
   ['read/work', 'Projects', 'atelier'],
   ['read/bio', 'Bio', 'book'],
   ['read/story', 'Story', 'book'],
-  ['district/freskim-home', 'Enis’s house', 'marker'],
+  ['district/enis-home', 'Enis’s house', 'marker'],
   ['settings', 'Settings', 'settings'],
   ['help', 'Help', 'help'],
 ] as const
@@ -658,6 +658,8 @@ function returnToWorld() {
   } else navigate(districtRoute)
 }
 function normalized(key: string) {
+  if (key === 'story/qubic') return 'story/nisigma-onchain'
+  if (key === 'story/hackathon') return 'story/ai-smm'
   if (key === 'atelier' || key === 'studio') return 'bio'
   if (key === 'story') return 'story/audience'
   return key
@@ -671,7 +673,7 @@ function renderRoute() {
     target = reading ? normalized(raw.slice(5)) : id
   const readingProject = reading ? findCatalogProject(target) : undefined
   const arrival = resolveArrival(raw)
-  if (arrival && arrival.hash !== url && raw !== 'district/freskim-home') {
+  if (arrival && arrival.hash !== url && raw !== 'district/enis-home') {
     history.replaceState(history.state, '', arrival.hash)
     renderRoute()
     return

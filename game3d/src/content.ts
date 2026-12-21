@@ -29,50 +29,49 @@ export interface Project {
   collaborators: string[]
 }
 export const biography = {
-  instagram: 'When I was 15, my Instagram page had 100,000 followers.',
-  comedy: 'I published comedy videos there, and many of them received more than one million views each.',
-  art: 'I graduated from an art high school in Pejë.',
-  studies: 'I’m a third-year Computer Science student at UBT in Kosovo.',
-  broad: 'I work as a content writer for Reddit at BROAD, an American company that also operates in Kosovo.',
+  instagram: 'I studied Marketing at the University of Prishtina.',
+  comedy: 'My work connects market research, brand strategy and digital products.',
+  art: 'I focus on clear digital experiences for businesses.',
+  studies: 'I completed a bachelor’s degree in Marketing and am pursuing a master’s degree in Banking and Finance at the University of Prishtina.',
+  broad: 'I build websites, business applications and AI automations through Malera Studio.',
   development: 'I build apps and web products, and I’ve worked on ideas involving on-chain data and blockchain.',
 }
 export const profile = {
   name: 'Enis Qetaj',
   role: 'Creative Developer & Product Builder',
   discipline: 'Creative developer',
-  tagline: 'From drawing to working products.',
-  bio: 'I’m a developer with a background in art.',
-  age: 21,
+  tagline: 'Software for businesses. On-chain research for markets.',
+  bio: 'I’m Enis Qetaj, founder of Malera Studio and an independent crypto market researcher.',
   location: 'Kosovo',
   status: 'Provided' as Status,
   studio: 'Malera Studio',
   studioRole: 'Founder',
   studioDescription:
-    'I founded Malera Studio at 21. This district brings together projects from my product work.',
+    'I founded Malera Studio in Kosovo. This district brings together projects from my product work.',
   studioResponsibility: 'I worked on this project through Malera Studio.',
 }
 // Short inscriptions shared by the physical atelier and its reading view.
 export const atelierChapters = [
   {
     id: 'audience',
-    title: 'Audience',
-    caption: 'Instagram at 15',
-    detail: 'Comedy videos',
-    inscription: '100,000 followers at 15. Many comedy videos passed one million views each.',
+    title: 'Marketing',
+    caption: 'Marketing & research',
+    detail: 'Brand strategy',
+    inscription: 'Market research, brand strategy and digital content.',
   },
   {
     id: 'art',
-    title: 'Art',
-    caption: 'Art high school',
-    detail: 'Pejë, Kosovo',
-    inscription: 'Drawing and composition in Pejë.',
+    title: 'Design',
+    caption: 'Product design',
+    detail: 'Digital experiences',
+    inscription: 'Designing useful, clear experiences for businesses.',
   },
   {
     id: 'products',
     title: 'Products',
     caption: 'Apps and web products',
     detail: 'Malera Studio',
-    inscription: 'Computer Science at UBT. Reddit content writer at BROAD.',
+    inscription: 'Websites, business software and AI automation.',
   },
 ] as const
 export const contact = {
@@ -119,30 +118,30 @@ export interface Milestone {
 export const milestones: Milestone[] = [
   {
     id: 'audience',
-    title: 'Audience',
-    summary: 'Comedy and content',
+    title: 'Marketing',
+    summary: 'Marketing and content',
     date: null,
     status: 'Provided',
     material: null,
     details: [
       {
-        label: 'Crypto Albanian',
-        text: 'I created content and managed social media for Crypto Albanian.',
+        label: 'Marketing',
+        text: 'I studied market research, brand strategy, SEO and content creation.',
         status: 'Provided',
       },
     ],
   },
   {
     id: 'art',
-    title: 'Art',
-    summary: 'Drawing and composition',
+    title: 'Design',
+    summary: 'Digital product design',
     date: null,
     status: 'Provided',
     material: null,
     details: [
       {
         label: 'Practice',
-        text: 'My practice began with drawing and composition.',
+        text: 'My practice connects business needs with usable interfaces.',
         status: 'Provided',
       },
       {
@@ -155,24 +154,24 @@ export const milestones: Milestone[] = [
   {
     id: 'technology',
     title: 'Technology & milestones',
-    summary: 'Blockchain, community and competitions',
+    summary: 'Crypto markets, on-chain research and AI training',
     date: null,
     status: 'Provided',
     material: null,
     details: [
       {
-        label: 'BCA',
-        text: 'I completed the BCA programme at Crypto Albanian.',
+        label: 'Crypto School',
+        text: 'I completed Crypto School training in technical, fundamental and on-chain analysis.',
         status: 'Provided',
       },
       {
-        label: 'Qubic',
-        text: 'I served as a Qubic ambassador for the Balkans and held the top ranking in the content category of its global ambassador programme for an extended period. The exact dates are still to be confirmed.',
+        label: 'Nisigma OnChain',
+        text: 'I created Nisigma OnChain on CryptoQuant to study blockchain activity and capital flows.',
         status: 'Provided',
       },
       {
-        label: 'Hackathon',
-        text: 'I placed in the top ten at a hackathon known to me as “Coolab”. The official event name, edition, category and team credits are still to be confirmed.',
+        label: 'AI SMM',
+        text: 'I completed Hallakate’s AI Social Media Marketing training.',
         status: 'Provided',
       },
     ],
@@ -206,14 +205,14 @@ export const sources: {
 }[] = [
   {
     id: 'profile',
-    title: 'Portfolio editorial brief supplied by the user. Historical Instagram figures, Pejë art high school, UBT studies, BROAD employment and product practice are user-provided.',
+    title: 'Enis Qetaj’s public portfolio and background page.',
     url: null,
     status: 'Provided',
   },
   {
     id: 'bca',
-    title: 'Crypto Albanian BCA programme',
-    url: 'https://cryptolbanian.net/bca',
+    title: 'Crypto School training and applied experience',
+    url: 'https://enisqetaj.com/background',
     status: 'Provided',
   },
   {
@@ -225,10 +224,10 @@ export const sources: {
 ]
 export const missingMaterials = [
   'An original signed drawing or scan, its title, date, medium and permission to display it.',
-  'A portrait or short film if desired, approved audience analytics and dated comedy video links.',
-  'The BCA certificate, Qubic appointment and ranking evidence, including the measurement period.',
-  'The official hackathon name, edition, date, category, team members, individual contribution and results record.',
-  'Official art high school name, attendance dates, Instagram username, dated evidence and count of individual videos over one million views.',
+  'Approved project evidence and current professional profile.',
+  'Education and training evidence suitable for publication.',
+  'Project dates, individual contributions and results records.',
+  'Current education status and approved supporting sources.',
   'For each project: dates, collaborators, individual contribution, design decisions and attributable outcomes.',
   'Approved final product captures, release notes, a personal email, a CV and personal profile URLs.',
 ]

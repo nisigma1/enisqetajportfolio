@@ -13,8 +13,8 @@ const inks: Record<string, Inks> = {
   'story/work': ['#f1e7d2', '#323531', '#9d443d'],
   'story/studio': ['#8a3c29', '#fff2d9', '#ffd28b'],
   'story/technology': ['#e6dfc6', '#273b37', '#426f5e'],
-  'story/qubic': ['#dbe7e0', '#253e43', '#4b707b'],
-  'story/hackathon': ['#eedccb', '#3c302b', '#9a5c3d'],
+  'story/nisigma-onchain': ['#dbe7e0', '#253e43', '#4b707b'],
+  'story/ai-smm': ['#eedccb', '#3c302b', '#9a5c3d'],
   contact: ['#20453d', '#fff4df', '#fbcf86'],
 }
 
