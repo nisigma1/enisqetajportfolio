@@ -26,47 +26,51 @@ const nextTask = () => new Promise<void>(resolve => window.setTimeout(resolve, 0
  * Its material can be made visible as soon as this upload has been submitted. */
 export function queueExhibitUploads(renderer: T.WebGLRenderer, defer: () => boolean) {
   let tail: Promise<void> = Promise.resolve()
-  return async (texture: T.Texture, released: () => boolean) => {
+  return (texture: T.Texture, released: () => boolean) => {
     const picture = texture.image
     const flipY = texture.flipY
-    let prepared: ImageBitmap | undefined
-    if (picture instanceof HTMLImageElement && picture.decode) {
-      await picture.decode()
-      // The landscape screenshots use the same raster size. That is where
-      // preflipping reduced the upload wall time on the tested adapter.
-      if (picture.naturalWidth === 1280 && picture.naturalHeight === 800 &&
-          !released() && typeof createImageBitmap === 'function') {
-        prepared = await createImageBitmap(picture, {
-          imageOrientation: flipY ? 'flipY' : 'from-image', premultiplyAlpha: 'none',
-        }).catch(() => undefined)
-      }
+    const waitForIdle = async () => {
+      while (!released() && defer())
+        await new Promise<void>(resolve => window.setTimeout(resolve, 70))
+      return !released() && !renderer.getContext().isContextLost()
     }
     const upload = tail.then(async () => {
-      if (released()) return
+      if (!await waitForIdle()) return
       if (!document.hidden && 'requestIdleCallback' in window) {
         await new Promise<void>(resolve => window.requestIdleCallback(() => resolve(), { timeout: 70 }))
       } else await nextTask()
-      // A nearby exhibit can finish decoding after the visitor has started
-      // walking again. Keep that queued upload out of the movement frames.
-      while (!released() && defer())
-        await new Promise<void>(resolve => window.setTimeout(resolve, 70))
-      if (released() || renderer.getContext().isContextLost()) return
-      if (prepared) {
-        texture.image = prepared
-        texture.flipY = false
+      if (!await waitForIdle()) return
+
+      // Decode only the head of the upload queue. When walking resumes, this
+      // bounds the number of full-size prepared bitmaps retained in memory.
+      let prepared: ImageBitmap | undefined
+      try {
+        if (picture instanceof HTMLImageElement && picture.decode) {
+          await picture.decode()
+          if (picture.naturalWidth === 1280 && picture.naturalHeight === 800 &&
+              !released() && typeof createImageBitmap === 'function') {
+            prepared = await createImageBitmap(picture, {
+              imageOrientation: flipY ? 'flipY' : 'from-image', premultiplyAlpha: 'none',
+            }).catch(() => undefined)
+          }
+        }
+        if (!await waitForIdle()) return
+        if (prepared) {
+          texture.image = prepared
+          texture.flipY = false
+        }
+        renderer.initTexture(texture)
+      } finally {
+        // Keep the original image for an automatic WebGL context restore.
+        if (prepared) {
+          texture.image = picture
+          texture.flipY = flipY
+          prepared.close()
+        }
       }
-      renderer.initTexture(texture)
     })
     tail = upload.catch(() => {})
-    try { await upload } finally {
-      if (prepared) {
-        // Keep the file-backed image for an automatic WebGL context restore.
-        // The completed upload already has the matching vertical orientation.
-        texture.image = picture
-        texture.flipY = flipY
-        prepared.close()
-      }
-    }
+    return upload
   }
 }
 
