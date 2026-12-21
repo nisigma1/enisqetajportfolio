@@ -103,7 +103,7 @@ export function canalWater(time: { value: number }) {
         diffuseColor.rgb *= mix(1.0,.46,passage);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         vec3 canalNormal = normalize(vec3(slope.x,1.0,slope.y));
-        normal = normalize(mat3(viewMatrix)*canalNormal);`)
+        normal = mat3(viewMatrix)*canalNormal;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = clamp(roughnessFactor + .052*swell + .052*(1.-core), .12, .31);`)
       .replace('#include <opaque_fragment>', `
@@ -129,14 +129,21 @@ export function canalWater(time: { value: number }) {
         course *= mix(.56,1.,joint);
         vec3 reflectedStone = mix(vec3(.032,.035,.028),vec3(.19,.167,.132),course*(.62+.26*swell));
         color = mix(color,reflectedStone,wall*(.17+.77*fresnel));
-        // A ray towards the underside can only hit within the deck footprint.
-        float bankRatio = clamp((p.y-(${canalCenter.toFixed(2)}))/1.5,-1.,1.);
-        float arch = sqrt(max(0.,1.-bankRatio*bankRatio));
-        float deckT = (.27+1.15*arch)/max(.001,ray.y);
+        // Intersect the reflected ray with the elliptical masonry soffit.
+        // Reject rays that reach a canal bank before the arch.
+        vec2 archOrigin = vec2((p.y+6.0)/1.50, -.23/1.15);
+        vec2 archDirection = vec2(ray.z/1.50, ray.y/1.15);
+        float a = dot(archDirection,archDirection);
+        float b = dot(archOrigin,archDirection);
+        float c = dot(archOrigin,archOrigin)-1.0;
+        float discriminant = b*b-a*c;
+        float deckT = (-b+sqrt(max(0.,discriminant)))/max(a,.000001);
         vec2 deckHit = p+ray.xz*deckT;
         float deck = max(1.-smoothstep(${half(0)}-.08,${half(0)}+.07,abs(deckHit.x-${bridge(0)})),
                          1.-smoothstep(${half(1)}-.08,${half(1)}+.07,abs(deckHit.x-(${bridge(1)}))));
-        deck *= (1.-smoothstep(1.41,1.55,abs(deckHit.y-(${canalCenter.toFixed(2)}))))*step(.001,ray.y);
+        float aboveSpring = smoothstep(.0,.09,ray.y*deckT-.23);
+        deck *= aboveSpring * step(.0001,ray.y) * step(0.,discriminant)
+          * step(0.,deckT) * step(deckT,crossing+.03);
         color = mix(color,vec3(.023,.032,.029)*(1.+swell*.52),deck*(.51+.30*fresnel));
         // Near the stone a slow, narrow meniscus catches reflected light.
         float waterline = 1.-smoothstep(.014,.108,abs(shore-.042-(detail.b-.5)*.072));
