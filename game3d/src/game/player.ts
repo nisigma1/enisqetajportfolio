@@ -11,8 +11,8 @@ import { FingerPose } from './finger-pose'
 const names = ['Idle', 'Walk', 'Run', 'Takeoff', 'Fall', 'Land'] as const
 type ActionName = (typeof names)[number]
 type Actions = Record<ActionName, T.AnimationAction>
-const url = '/avatar/district-explorer.glb?v=9e9b66fabc0d'
-const compactURL = '/avatar/district-explorer-mobile.glb?v=e2e0ee3c61e9'
+const url = '/avatar/district-explorer.glb?v=99fc68da5c25'
+const compactURL = '/avatar/district-explorer-mobile.glb?v=e79983589f48'
 let template: GLTF | undefined
 let loading: Promise<void> | undefined
 let instances = 0
@@ -136,7 +136,7 @@ export class Player {
               if (!(material instanceof T.MeshStandardMaterial)) continue
               lightAvatar(material)
               material.metalness = 0
-              if (material.name.startsWith('Enis |')) {
+              if (material.name === 'Original fictional character portrait') {
                 material.envMapIntensity = .72
                 material.roughness = .86
                 material.normalScale.setScalar(.58)
