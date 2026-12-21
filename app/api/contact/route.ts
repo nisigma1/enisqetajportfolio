@@ -60,21 +60,34 @@ export async function POST(request: Request) {
     );
   }
 
+  // Count bytes before decoding so a streamed request cannot allocate an
+  // arbitrarily large string, even when it omits Content-Length.
+  const reader = request.body?.getReader();
+  const decoder = new TextDecoder();
   let raw = "";
+  let received = 0;
   try {
-    raw = await request.text();
+    while (reader) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      received += value.byteLength;
+      if (received > maxRequestBytes) {
+        void reader.cancel().catch(() => {});
+        return NextResponse.json(
+          { ok: false, message: "The message is too large to send." },
+          { status: 413 },
+        );
+      }
+      raw += decoder.decode(value, { stream: true });
+    }
+    raw += decoder.decode();
   } catch {
     return NextResponse.json(
       { ok: false, message: "The message could not be read. Nothing was sent." },
       { status: 400 },
     );
-  }
-
-  if (new TextEncoder().encode(raw).byteLength > maxRequestBytes) {
-    return NextResponse.json(
-      { ok: false, message: "The message is too large to send." },
-      { status: 413 },
-    );
+  } finally {
+    reader?.releaseLock();
   }
 
   let payload: Payload;
@@ -129,6 +142,7 @@ export async function POST(request: Request) {
   try {
     const resendResponse = await fetch("https://api.resend.com/emails", {
       method: "POST",
+      signal: AbortSignal.timeout(8000),
       headers: {
         Authorization: `Bearer ${resendApiKey}`,
         "Content-Type": "application/json",

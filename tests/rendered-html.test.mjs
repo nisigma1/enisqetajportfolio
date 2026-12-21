@@ -648,6 +648,53 @@ test("contact endpoint validates input and delivers email through Resend", async
       ctx,
     );
     assert.equal(invalid.status, 422);
+    const countBeforeOversize = resendRequests.length;
+    let reads = 0;
+    const oversized = new ReadableStream({
+      pull(controller) {
+        reads++;
+        if (reads === 12) controller.close();
+        else controller.enqueue(new Uint8Array(8192));
+      },
+    });
+    const oversizedResponse = await worker.fetch(
+      new Request("http://localhost/api/contact", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: oversized,
+        duplex: "half",
+      }),
+      env,
+      ctx,
+    );
+    assert.equal(oversizedResponse.status, 413);
+    assert.ok(reads < 12, "oversized request is rejected before reading the entire stream");
+    assert.equal(resendRequests.length, countBeforeOversize);
+    const unicode = "Përshëndetje, kam një projekt për të diskutuar.";
+    const encoded = new TextEncoder().encode(JSON.stringify({
+      name: "Test User", email: "test@example.com", project: "Digital Project", message: unicode,
+    }));
+    const split = encoded.indexOf(195) + 1;
+    const unicodeResponse = await worker.fetch(
+      new Request("http://localhost/api/contact", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: new ReadableStream({
+          start(controller) {
+            controller.enqueue(encoded.slice(0, split));
+            controller.enqueue(encoded.slice(split));
+            controller.close();
+          },
+        }),
+        duplex: "half",
+      }),
+      env,
+      ctx,
+    );
+    assert.equal(unicodeResponse.status, 200);
+    assert.ok(JSON.parse(resendRequests.at(-1).init.body).text.includes(unicode));
+    assert.ok(resendRequests.at(-1).init.signal instanceof AbortSignal);
+
   } finally {
     globalThis.fetch = originalFetch;
     if (previousApiKey === undefined) delete process.env.RESEND_API_KEY;
