@@ -45,7 +45,6 @@ export function localPoint(
     z: z - dx * Math.sin(yaw) + dz * Math.cos(yaw),
   }
 }
-export const ballRadius = 0.11
 export const home: XZ = { x: districtPlan.axisX, z: 6.7 }
 const atelier: Venue = {
   id: 'atelier', name: 'Enis Qetaj', place: 'Malera Atelier', action: 'Open the atelier',

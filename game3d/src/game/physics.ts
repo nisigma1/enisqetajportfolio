@@ -1,6 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-compat'
 import {
-  ballRadius,
   bounds,
   home,
   playerCollisionRadius,
@@ -14,7 +13,6 @@ export const stepTime = 1 / 60
 const radius = playerCollisionRadius,
   halfSegment = 0.605,
   footOffset = radius + halfSegment
-export const ballHome = { x: 3.9, y: 0.34, z: 4.35 }
 const outsideDistrict = ({x, z}: XZ) =>
   x < bounds.left - 1 || x > bounds.right + 1 || z < bounds.back - 1 || z > bounds.front + 1
 let init: Promise<void> | undefined
@@ -22,10 +20,9 @@ export async function initPhysics() {
   await (init ??= RAPIER.init())
 }
 
-/** Fixed-step capsule, actual walkable surfaces and a light dynamic street football. */
+/** Fixed-step capsule, actual walkable surfaces. */
 export class DistrictPhysics {
   readonly world = new RAPIER.World({ x: 0, y: -17, z: 0 })
-  readonly ball: RAPIER.RigidBody
   private body: RAPIER.RigidBody
   private capsule: RAPIER.Collider
   private controller: RAPIER.KinematicCharacterController
@@ -111,22 +108,8 @@ export class DistrictPhysics {
     this.controller.enableSnapToGround(0.19)
     this.controller.setMaxSlopeClimbAngle(Math.PI * 0.26)
     this.controller.setMinSlopeSlideAngle(Math.PI * 0.3)
-    this.controller.setApplyImpulsesToDynamicBodies(true)
+    this.controller.setApplyImpulsesToDynamicBodies(false)
     this.controller.setCharacterMass(56)
-    this.ball = this.world.createRigidBody(
-      RAPIER.RigidBodyDesc.dynamic()
-        .setTranslation(ballHome.x, ballHome.y, ballHome.z)
-        .setLinearDamping(0.66)
-        .setAngularDamping(0.48)
-        .setCcdEnabled(true),
-    )
-    this.world.createCollider(
-      RAPIER.ColliderDesc.ball(ballRadius)
-        .setMass(0.43)
-        .setRestitution(0.42)
-        .setFriction(0.69),
-      this.ball,
-    )
     this.world.step()
   }
   stop() {
@@ -218,12 +201,6 @@ export class DistrictPhysics {
     ) {
       this.warp(home)
       this.respawned = true
-    }
-    const ball = this.ball.translation()
-    if (ball.y < -2 || outsideDistrict(ball)) {
-      this.ball.setTranslation(ballHome, true)
-      this.ball.setLinvel({ x: 0, y: 0, z: 0 }, true)
-      this.ball.setAngvel({ x: 0, y: 0, z: 0 }, true)
     }
     return { vx: m.x / stepTime, vz: m.z / stepTime }
   }

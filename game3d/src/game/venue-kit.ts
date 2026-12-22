@@ -501,7 +501,7 @@ export class VenueKit {
     draw: (ctx: CanvasRenderingContext2D, tile: number) => void,
   ) {
     this.prints.set(id, { centre, w, h, rotation, screen, draw })
-    const tile = 768
+    const tile = capacity > 1 ? 512 : 768
     if (!this.pages) {
       const columns = Math.ceil(Math.sqrt(capacity))
       const canvas = makeCanvas(tile * columns, tile * Math.ceil(capacity / columns))
@@ -562,7 +562,7 @@ export class VenueKit {
     material.polygonOffsetFactor = -1
     material.polygonOffsetUnits = -1
     const geometry = new T.PlaneGeometry(page.w, page.h)
-    geometry.rotateX(page.rotation[0]).rotateY(page.rotation[1]).translate(...page.centre)
+    geometry.translate(0,0,.006).rotateX(page.rotation[0]).rotateY(page.rotation[1]).translate(...page.centre)
     const mesh = new T.Mesh(geometry, material)
     mesh.name = 'Inspection print / ' + id
     mesh.receiveShadow = !page.screen

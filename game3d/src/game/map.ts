@@ -1,6 +1,6 @@
 import { bounds, localPoint, type XZ } from './level'
 import { bridges, canal, canalPortalX, districtPlan, walkPads } from './terrain'
-import { districtHouses, freskimHouse, houseEntrance } from './houses'
+import { districtHouses, freskimHouse } from './houses'
 import { icon } from './icons'
 import { mapDestinations } from './atlas'
 import { escapeHtml as esc } from '../folio'
@@ -49,11 +49,8 @@ export function mapDrawing(mini: boolean, selected: string, player: XZ, yaw = 0)
     rectangle(x, (canal.north + canal.rampStart) / 2, width,
       canal.rampStart - canal.north, '#99958b', '#c4b895'),
   ).join('')
-  const residences = districtHouses.map(([x, z, w, d, , yaw], index) => {
-    const featured = index === freskimHouse
-    return building(x, z, yaw, w / 2, -d / 2, d / 2,
-      featured ? '#655d72' : '#344b51', featured ? '#bcb1da' : '#627174')
-  }).join('')
+  const [hx,hz,hw,hd,,hyaw] = districtHouses[freskimHouse]
+  const residences = building(hx,hz,hyaw,hw/2,-hd/2,hd/2,'#655d72','#bcb1da')
   const work = mapDestinations.map(item => {
     const { x, z, yaw, footprint: [halfWidth, back, front] } = item.venue
     const { entrance } = item.venue
@@ -67,20 +64,22 @@ export function mapDrawing(mini: boolean, selected: string, player: XZ, yaw = 0)
     const active = item.id === selected && !mini
     const radius = mini ? 3.8 : 6.8
     const entry = xy(item.position)
-    const roof = item.id === 'atelier' ? houseEntrance(freskimHouse, 0) : item.roof
+    const roof = item.roof
     const label = point(roof.x, roof.z)
     const north = venue.z < midChannel
     const y = label.y + (north ? -24 : item.id === 'atelier' ? 48 : 27)
     const labelX = Math.max(45, Math.min(W - 45, label.x))
+    const showLabel = active || item.id === 'atelier'
     return `<g ${mini ? '' : `class="map-pin" data-select="${esc(item.id)}"`}>
-      ${mini ? '' : `<path d="M${entry} L${labelX},${y + (north ? 5 : -10)}"
+      <title>${esc(item.name)}</title>
+      ${mini || !showLabel ? '' : `<path d="M${entry} L${labelX},${y + (north ? 5 : -10)}"
         stroke="${item.color}" stroke-opacity=".62" stroke-width="1"/>`}
       <g transform="translate(${entry})">
         ${active ? `<circle r="${radius + 3}" fill="none" stroke="#fff0bf" stroke-width="1.5"/>` : ''}
         <circle r="${radius}" fill="${item.color}" stroke="#21313b" stroke-width="1.4"/>
         ${mini ? '' : `<g transform="translate(-5 -5)" color="#202c30">${icon(item.icon).replace('<svg ', '<svg width="10" height="10" ')}</g>`}
       </g>
-      ${mini ? '' : `<text x="${labelX}" y="${y}" class="blueprint-label"
+      ${mini || !showLabel ? '' : `<text x="${labelX}" y="${y}" class="blueprint-label"
         fill="${active ? '#ffebbf' : '#e9eedc'}" text-anchor="middle">${esc(item.name)}</text>`}
     </g>`
   }).join('')
@@ -91,6 +90,7 @@ export function mapDrawing(mini: boolean, selected: string, player: XZ, yaw = 0)
     <rect width="${W}" height="${H}" fill="#1a2b30"/>
     ${rectangle(0, center.z, bounds.right - bounds.left, bounds.front - bounds.back, '#293d40', '#5c6b69')}
     ${routes}${water}${culverts}${crossings}${residences}${work}
+    ${mini ? '' : `<text x="${point(hx,hz).x}" y="${point(hx,hz).y+3}" class="blueprint-label" fill="#eee5ff" text-anchor="middle">Home</text>`}
     ${mini ? '' : `<g fill="#f5ebd2" font-family="Inter, system-ui, sans-serif" font-size="8" text-anchor="middle" letter-spacing=".5">
       <text x="${canalLabel.x}" y="${canalLabel.y + 2.8}">CANAL</text>
       <text x="${plaza.x}" y="${plaza.y + 2.8}">LANTERN SQUARE</text>

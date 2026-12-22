@@ -1,12 +1,13 @@
 import * as T from 'three'
 import { buildingByHouse } from './exhibits'
 import { architecture, displayBays, storeyHeight } from './project-architecture'
-import { districtHouses, houseColumns, houseDoor, houseDoorWidth, houseSideWindow } from './houses'
+import { activeHouseIndices, districtHouses, houseColumns, houseDoor, houseDoorWidth, houseSideWindow } from './houses'
 
 export const streetSurfaceLayer = 2
 export const residentialLayer = (index: number) => 5 + index
 
-const entrances = districtHouses.map(([x, z, width, depth, height, yaw], index) => {
+const entrances = activeHouseIndices.map(index => {
+  const [x, z, width, depth, height, yaw] = districtHouses[index]
   const c = Math.cos(yaw), s = Math.sin(yaw)
   const front = depth / 2
   const doorway = new T.Box3()

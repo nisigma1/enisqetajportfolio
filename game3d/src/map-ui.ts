@@ -93,7 +93,6 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
   const catalogueButton = document.createElement('summary')
   catalogueButton.textContent = 'Choose a destination'
   cataloguePanel.append(catalogueButton)
-  const compactMap = matchMedia('(max-width: 650px) and (orientation: portrait)')
   const catalogue = document.createElement('div')
   catalogue.className = 'map-catalogue'
   catalogue.setAttribute('role', 'group')
@@ -299,7 +298,6 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
       })
     }
     const dense = w < 720 || h < 475
-    const compact = compactMap.matches
     const angleDelta = Math.abs(((view.player.cameraBearing - view.player.bearing + 540) % 360) - 180)
     const split = angleDelta > 7.5
     player.classList.toggle('split-bearing', split)
@@ -396,7 +394,7 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
       if (off) continue
       const anchor = px(pin),
         rooftop = px(pin.roof)
-      button.classList.toggle('compact-pin', compact && pin.id !== selected)
+      button.classList.toggle('compact-pin', pin.id !== selected)
       // Candidate edges include true targets, nearby controls and projected bridge bounds.
       const edges = [
         ...reserved,

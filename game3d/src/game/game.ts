@@ -15,7 +15,6 @@ import { sketchStationId, stations } from './stations'
 export type { MapView } from './world-view'
 import { Player } from './player'
 import { GameInput, orbitSlop } from './input'
-import { createFootball } from './football'
 import { currentPlace, interactionAt } from './interactions'
 import { groundAt, home, venues, type Obstacle, type Venue, type XZ } from './level'
 import type { DistrictSound } from './sound'
@@ -197,8 +196,7 @@ export async function startGame(
   const physics = new DistrictPhysics(obstacles),
     avatar = new Player(scene),
     cam = new FollowCamera(),
-    view = new WorldView(obstacles),
-    football = createFootball()
+    view = new WorldView(obstacles)
   performance.mark('origin:collision-and-avatar-ready')
   // Object close-ups have their own lens. The sun still sees the photographer's body.
   cam.camera.layers.enable(Player.bodyLayer)
@@ -206,10 +204,9 @@ export async function startGame(
   district.sun.shadow.camera.layers.enable(Player.bodyLayer)
   const interiors = new HouseVisibility()
   interiors.illuminate(district.sun.shadow.camera)
-  avatar.root.userData.dynamicShadow = football.userData.dynamicShadow = true
+  avatar.root.userData.dynamicShadow = true
   visibleAvatar = avatar
   avatar.setQuality(graphics.detail)
-  scene.add(football)
   if (import.meta.env.VITE_FULL_SHADOW_PASS !== '1')
     shadows = new SunShadowCache(renderer, scene, district.sun)
   let starting = true
@@ -240,7 +237,6 @@ export async function startGame(
   let lastShadowX = Infinity,
     lastShadowZ = Infinity,
     shadowUntil = 0
-  const lastBallShadow = new T.Vector3(Infinity, Infinity, Infinity)
   const doorShadows = obstacles.filter(door => door.enabled !== undefined)
     .map(door => ({ door, x: door.x, z: door.z }))
   const atlasFacing = new T.Vector3()
@@ -374,8 +370,6 @@ export async function startGame(
       grounded: String(grounded),
       near: near?.id ?? '',
       cameraDistance: cam.distance.toFixed(3),
-      ballX: physics.ball.translation().x.toFixed(2),
-      ballZ: physics.ball.translation().z.toFixed(2),
       locomotion: avatar.root.userData.locomotion ?? 'Idle',
       followView: cam.isPortrait ? 'portrait' : 'normal',
       verticalVelocity: physics.vy.toFixed(3),
@@ -724,10 +718,6 @@ export async function startGame(
       physics.vy,
     )
     if (strike && !paused && !transferring) sound.step(Math.hypot(xVel, zVel) > 4, strike.x, strike.z)
-    const ball = physics.ball.translation(),
-      orientation = physics.ball.rotation()
-    football.position.set(ball.x, ball.y, ball.z)
-    football.quaternion.copy(orientation)
     receptionFocus.visible = view.mode === 'walk' && !paused && !transferring &&
       Math.hypot(x - reception.spawn.x, z - reception.spawn.z) <= reception.radius &&
       closestStation(x, y, z, 'atelier') === reception
@@ -739,14 +729,11 @@ export async function startGame(
     avatar.root.visible = view.mode !== 'walk' || cam.distance > 0.48
     if (now >= nextShadow) {
       const playerMoved = Math.abs(x - lastShadowX) + Math.abs(z - lastShadowZ) > .025
-      const ballMoved = Math.abs(ball.x - lastBallShadow.x) + Math.abs(ball.y - lastBallShadow.y) +
-        Math.abs(ball.z - lastBallShadow.z) > .016
       const doorMoved = doorShadows.some(mark => Math.abs(mark.x - mark.door.x) + Math.abs(mark.z - mark.door.z) > .012)
-      if (playerMoved || ballMoved || doorMoved || !physics.grounded || now < shadowUntil || !nextShadow) {
+      if (playerMoved || doorMoved || !physics.grounded || now < shadowUntil || !nextShadow) {
         renderer.shadowMap.needsUpdate = true
         lastShadowX = x
         lastShadowZ = z
-        lastBallShadow.set(ball.x, ball.y, ball.z)
         for (const mark of doorShadows) {
           mark.x = mark.door.x
           mark.z = mark.door.z
@@ -978,8 +965,6 @@ export async function startGame(
     district.dispose()
     sites.dispose()
     avatar.dispose()
-    football.geometry.dispose()
-    football.material.dispose()
     receptionFocus.geometry.dispose()
     receptionFocus.material.dispose()
     physics.dispose()

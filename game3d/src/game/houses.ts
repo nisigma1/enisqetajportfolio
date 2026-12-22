@@ -25,6 +25,8 @@ export const districtHouses = [
 
 export const freskimHouse = 16
 export const freskimHouseName = 'Enis’s house'
+// Keep stable house IDs for saved links, while constructing only the portfolio buildings.
+export const activeHouseIndices = [...buildingByHouse.keys(), freskimHouse].sort((a,b)=>a-b)
 export const houseDoorWidth = (index: number) => buildingByHouse.has(index) ? 1.44 : 1.26
 export const houseDoorHeight = 2.26
 
@@ -59,11 +61,14 @@ export function houseSideWindow(depth: number, floorHeight: number) {
   return { bay, width, height, sill }
 }
 
-const roomPlans = districtHouses.map(([x, z, w, d, , yaw], index) => ({
-  x, z, yaw, face: d / 2, halfWidth: w / 2 - .23, halfDepth: d / 2 - .23, door: houseDoor(index, w),
-  clearance: houseDoorWidth(index) / 2 - .09,
-  c: Math.cos(yaw), s: Math.sin(yaw),
-}))
+const roomPlans = activeHouseIndices.map(index => {
+  const [x, z, w, d, , yaw] = districtHouses[index]
+  return {
+    x, z, yaw, face: d / 2, halfWidth: w / 2 - .23, halfDepth: d / 2 - .23, door: houseDoor(index, w),
+    clearance: houseDoorWidth(index) / 2 - .09,
+    c: Math.cos(yaw), s: Math.sin(yaw),
+  }
+})
 
 function ease(value: number) {
   const t = Math.max(0, Math.min(1, value))

@@ -6,7 +6,7 @@ import { installDistantSky } from './distant-sky'
 import { readReflection } from './reflections'
 import { Masonry, seeded } from './world-kit'
 import { surfaceMaterial, releaseSurface } from './surfaces'
-import { districtHouses, freskimHouse, houseColumns, houseDoor, houseDoorHeight, houseDoorWidth, houseSideWindow } from './houses'
+import { activeHouseIndices, districtHouses, freskimHouse, houseColumns, houseDoor, houseDoorHeight, houseDoorWidth, houseSideWindow } from './houses'
 import { furnishHouse } from './house-interior'
 import { buildingByHouse } from './exhibits'
 import { architecture } from './project-architecture'
@@ -14,65 +14,6 @@ import { residentialLayer } from './house-visibility'
 
 type Joinery = 'single' | 'double'
 export const outlyingStreetY = { north: .83, south: -.067 }
-
-function buildOutskirts(m: Masonry) {
-  const long = [[-26.4, -10.7], [-7, 9], [12.8, 26.3]] as const
-  const sides = [[-35.4, -21.6], [-18.5, -8.6], [-3.2, 9.1], [12.4, 24.5]] as const
-  const west = sides.map(([from, to]) => [-to, -from] as const)
-  const frontage = [
-    [0, 28.4, Math.PI, long], [0, -39.4, 0, long],
-    [32.25, 0, -Math.PI / 2, sides], [-32.25, 0, Math.PI / 2, west],
-  ] as const
-  const colors = ['#a99a85', '#ada592', '#978d7e', '#b3a591', '#a29989']
-  const slate = ['#777b73', '#887266', '#767977', '#9c8070']
-  const random = seeded(52019)
-  for (const [row, [x, z, yaw, blocks]] of frontage.entries()) {
-    const c = Math.cos(yaw), s = Math.sin(yaw)
-    const point = (u: number, v: number) => [x + c * u + s * v, z - s * u + c * v]
-    for (const [block, [start, end]] of blocks.entries()) {
-      const span = end - start, centre = (start + end) / 2
-      const [, streetZ] = point(centre, .7)
-      const base = streetZ < -7.5 ? outlyingStreetY.north : outlyingStreetY.south
-      const blockBox = (u: number, v: number, y: number, w: number, h: number, d: number,
-        color: string, finish: keyof Masonry['finishes']) => {
-        const [bx, bz] = point(u,v)
-        m.box(bx, base + y, bz, w, h, d, color, yaw, finish)
-      }
-      // One low stone pavement follows each complete street frontage.
-      blockBox(centre, .36, .032, span + .6, .064, 1.62, '#8a897c', 'matte')
-      const units = span > 13 ? 3 : 2
-      let left = start
-      for (let i = 0; i < units; i++) {
-        const width = i === units - 1 ? end - left : span / units * (.89 + random() * .19)
-        const u = left + width / 2, depth = 5.6 + random() * 2.8
-        const v = (i + block) % 4 === 2 ? -.24 : 0
-        const height = 4.62 + random() * 2.38
-        const wall = colors[(row + i + block * 2) % colors.length]
-        blockBox(u, v - depth/2, (height - .04) / 2, width - .001, height + .04, depth, wall, 'plaster')
-        blockBox(u, v - .025, .27, width, .54, .117, '#77756a', 'matte')
-        for (let floor = 0; floor < Math.floor(height / 2.25); floor++) {
-          const y = 1.43 + floor * 2.26
-          for (const bay of [-1, 1])
-            blockBox(u + bay * width * .218, v + .019, y, Math.min(.83,width*.165), 1.16, .043,
-              ['#454a46', '#4f4e46', '#444e49'][(block + i + floor) % 3], 'neutral')
-        }
-        const roof = slate[(row * 2 + block + i) % slate.length]
-        const profile = (row + block + i * 2) % 5
-        if (profile === 2) {
-          blockBox(u, v - depth/2, height + .101, width + .14, .214, depth + .16, '#77786c', 'slate')
-          blockBox(u, v + .017, height + .26, width + .11, .23, .148, '#9b8e7b', 'matte')
-        } else {
-          const rise = 1.14 + random() * .72, [rx,rz] = point(u,v-depth/2)
-          m.add(profile === 0 ? 'pyramid' : 'gable', roof, rx, base + height + rise/2, rz,
-            width+.14, rise, depth+.17, yaw, 0, 0, 'slate')
-          if (profile === 3) blockBox(u - width*.23, v - depth*.52, height + rise + .06,
-            .37, .76, .42, '#a58672', 'plaster')
-        }
-        left += width
-      }
-    }
-  }
-}
 
 export function cityBuildings(
   m: Masonry,
@@ -108,7 +49,7 @@ export function cityBuildings(
     '#e4e1d4',
     '#d4aaa1',
   ]
-  for (let b = 0; b < districtHouses.length; b++) {
+  for (const b of activeHouseIndices) {
     const [x, z, w, d, h, yaw] = districtHouses[b],
       base = z < -7.5 ? 0.9 : 0,
       cs = Math.cos(yaw),
@@ -584,41 +525,6 @@ export function cityBuildings(
       )
     }
   }
-  m.box(-17.3, 5.4, -33, 3.2, 10.8, 3.35, '#ded2be', 0, 'plaster')
-  obstruct(-17.3, -33, 3.2, 3.35, 0, 11.2, 0)
-  m.box(-17.3, 11, -33, 3.54, 0.35, 3.65, '#c4b8a8')
-  m.box(-17.3, 12.19, -33, 2.69, 2.1, 2.75, '#ccbfa7', 0, 'plaster')
-  for (const dx of [-0.55, 0.55])
-    m.box(-17.3 + dx, 12.15, -31.6, 0.67, 1.24, 0.056, '#403e35', 0, 'wood')
-  m.add(
-    'pyramid',
-    '#8d9390',
-    -17.3,
-    15.05,
-    -33,
-    3.52,
-    4.14,
-    3.56,
-    0,
-    0,
-    0,
-    'slate',
-  )
-  m.add(
-    'column',
-    '#615d50',
-    -17.3,
-    17.34,
-    -33,
-    0.065,
-    1.0,
-    0.065,
-    0,
-    0,
-    0,
-    'metal',
-  )
-  buildOutskirts(m)
   if (sideGlazingPoses.length) {
     const glass = surfaceMaterial('glass', { color: '#c5d2cc' })
     glass.opacity = .24

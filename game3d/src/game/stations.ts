@@ -79,41 +79,29 @@ function installation(venueId: string, writing: Writing, place: Placement): Inst
 }
 
 const atelier = (writing: Writing, place: Placement) => installation('atelier', writing, place)
-export const atelierInstallations: Installation[] = [
-  atelier({ id: 'bio', title: profile.name, label: 'Atelier nameplate', copy: [profile.bio, biography.development] },
-    { centre: [-1.50, 1.41, 0.382], size: [0.77, 1.02], spawn: [-1.34, 2.32], distance: 1.53, radius: 1.60 }),
-  atelier({ id: 'story/audience', title: 'Marketing', label: 'Desk phone', copy: [biography.instagram, biography.comedy] },
-    { centre: [-0.74, 1.111, -2.13], size: [0.091, 0.182], tilt: -0.22,
-      spawn: [-0.66, -1.57], distance: 0.248, radius: 0.83 }),
-  atelier({ id: 'story/art', title: 'Design', label: 'Sketchbook', copy: [biography.art, detail('art', 'Practice')] },
-    { centre: [-0.335, 1.096, -2.54], size: [0.26, 0.335], tilt: -1.08,
-      spawn: [-1.29, -2.58], distance: 0.45, radius: 1.00 }),
-  atelier({ id: 'story/education', title: 'Education', label: 'Study notebook', copy: [biography.studies] },
-    { centre: [2.91, 1.226, -3.57], size: [0.406, 0.57], yaw: -Math.PI / 2, tilt: -0.15,
-      spawn: [1.98, -3.65], distance: 0.79, radius: 1.04 }),
-  atelier({ id: 'story/work', title: 'Current work', label: 'Editorial copy desk', copy: [biography.broad] },
-    { centre: [-2.13, 1.146, -4.49], size: [0.54, 0.57], tilt: -0.19,
-      spawn: [-1.91, -3.61], distance: 0.80, radius: 1.01 }),
-  atelier({ id: 'story/studio', title: profile.studio, label: 'Product workbench', copy: [profile.studioDescription, 'Explore the products and client work displayed across the district.'] },
-    { centre: [0.655, 1.164, -2.16], size: [0.416, 0.322], tilt: -0.20,
-      spawn: [0.75, -1.34], distance: 0.59, radius: 0.92 }),
-  ...[
-    { id: 'story/technology', title: 'Crypto School',
-      copy: [detail('audience', 'Marketing'), detail('technology', 'Crypto School')] },
-    { id: 'story/nisigma-onchain', title: 'Nisigma OnChain', copy: [detail('technology', 'Nisigma OnChain')] },
-    { id: 'story/ai-smm', title: 'AI SMM', copy: [detail('technology', 'AI SMM')] },
-  ].map((entry, index) => {
-    const x = (index - 1) * 0.81
-    return atelier({ ...entry, label: 'Field notes' },
-      { centre: [x, 1.17, -4.48], size: [0.49, 0.64], tilt: -0.22,
-        spawn: [x, -3.25], distance: 0.89, radius: 1.02 })
-  }),
-  atelier({ id: 'contact', title: 'Contact', label: 'Studio reception', copy: [contact.description],
-    links: [{ label: contact.label, url: contact.url }] },
-    { centre: [1.67, 1.31, -1.07], size: [0.735, 0.60], yaw: -0.64, tilt: -0.23,
-      // Stand beside the desk, beyond the aperture and clear of the jamb.
-      spawn: [0.52, -0.82], distance: 0.79, radius: 0.82 }),
+const storyPanels: Writing[] = [
+  { id: 'bio', title: profile.name, label: 'About', copy: [profile.bio, biography.development] },
+  { id: 'story/audience', title: 'Marketing', label: 'Marketing', copy: [biography.instagram, biography.comedy] },
+  { id: 'story/art', title: 'Design', label: 'Design', copy: [biography.art, detail('art', 'Practice')] },
+  { id: 'story/education', title: 'Education', label: 'Education', copy: [biography.studies] },
+  { id: 'story/work', title: 'Current work', label: 'Work', copy: [biography.broad] },
+  { id: 'story/studio', title: profile.studio, label: 'Studio', copy: [profile.studioDescription, 'Explore the products and client work displayed across the district.'] },
+  { id: 'story/technology', title: 'Crypto School', label: 'Technology', copy: [detail('audience', 'Marketing'), detail('technology', 'Crypto School')] },
+  { id: 'story/nisigma-onchain', title: 'Nisigma OnChain', label: 'Technology', copy: [detail('technology', 'Nisigma OnChain')] },
+  { id: 'story/ai-smm', title: 'AI SMM', label: 'Technology', copy: [detail('technology', 'AI SMM')] },
+  { id: 'contact', title: 'Contact', label: 'Contact', copy: [contact.description], links: [{ label: contact.label, url: contact.url }] },
 ]
+export const atelierInstallations: Installation[] = storyPanels.map((writing,index) => {
+  const back = index < 4
+  const side = index < 7 ? -1 : 1
+  const x = back ? -2.4 + index * 1.6 : side * 3.16
+  const z = back ? -4.79 : -1.04 - ((index-4)%3)*1.45
+  const yaw = back ? 0 : -side * Math.PI/2
+  return atelier(writing, {
+    centre: [x,1.53,z], size: [1.20,1.08], yaw,
+    spawn: back ? [x,-3.66] : [side*2.03,z], distance: 1.62, radius: .82,
+  })
+})
 
 export const sketchStationId = 'atelier/sketch'
 const sketch = atelier({

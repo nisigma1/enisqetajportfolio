@@ -6,6 +6,7 @@ import { walkingRoute } from './walking-route'
 import { mapDestinations } from './atlas'
 import { directoryFaces, nearestDirectory } from './directory'
 import { stations, type Station } from './stations'
+import { districtHouses, freskimHouse } from './houses'
 
 type ScreenPoint = { x: number; y: number }
 export interface MapView {
@@ -21,7 +22,7 @@ export interface MapView {
 }
 
 const atlasEye = new T.Vector3(0, 68, 20)
-const atlasCentre = new T.Vector3(0, 0, -3)
+const atlasCentre = new T.Vector3(0, 0, -5)
 const groundDistance = Math.hypot(atlasEye.x, atlasEye.z)
 const rightX = atlasEye.z / groundDistance,
   rightZ = -atlasEye.x / groundDistance
@@ -183,7 +184,7 @@ export class WorldView {
     this.projected = undefined
     const c = this.atlas
     const aspect = this.w / this.h
-    const half = Math.max(21, 22.7 / aspect) / this.zoom
+    const half = Math.max(32, 30 / aspect) / this.zoom
     c.left = -half * aspect
     c.right = -c.left
     c.top = half
@@ -331,6 +332,7 @@ export class WorldView {
         ...walkPads.map(({x, z, w, d}) => box(x, z, w, d)),
       ],
       landmarks: [
+        { id: 'home', name: 'Enis’s house', ...project(districtHouses[freskimHouse][0],districtHouses[freskimHouse][1],districtHouses[freskimHouse][4]+1.1) },
         { id: 'square', name: 'Lantern Square', ...ground(districtPlan.axisX, districtPlan.square.z) },
         { id: 'canal', name: 'Canal Walk', ...ground(-15.6, -8.25) },
       ],

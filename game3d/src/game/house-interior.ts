@@ -45,7 +45,6 @@ export function furnishHouse(m: Masonry, scene: T.Group, room: Interior, exterio
   const studio = index === freskimHouse
   const project = buildingByHouse.get(index)
   const timber = project?.wood ?? ['#b09573', '#a4805e', '#bb9b79'][index % 3]
-  const textile = ['#697e77', '#92746b', '#677384', '#787957'][index % 4]
   const casing = studio ? '#cfb797' : ['#b7a58b', '#b7ad95', '#ad967d'][index % 3]
   const back = rear + .28
   const face = depth / 2, door = houseDoor(index, width)
@@ -91,68 +90,6 @@ export function furnishHouse(m: Masonry, scene: T.Group, room: Interior, exterio
   box(0, 0, height - .208, .52, .060, .28, '#b0a38f', 'neutral')
   box(0, 0, height - .242, .46, .011, .224, '#e5cfa7', 'neutral')
   if (project) return
-  // Furniture follows the rear wall and keeps a clear route from the door.
-  if (!studio) {
-    const side = door < 0 ? 1 : -1
-    const u = side * Math.min(width * .26, 1.48)
-    if (index % 3 === 0) {
-      box(u, back + .42, .24, 1.72, .35, .73, '#6d6353')
-      for (const seat of [-1, 1]) {
-        box(u + seat * .363, back + .37, .455, .707, .15, .70, textile, 'neutral')
-        box(u + seat * .363, back + .10, .712, .705, .35, .188, textile, 'neutral', 0, -.11)
-      }
-      for (const a of [-.785, .785]) {
-        box(u + a, back + .35, .54, .145, .244, .79, textile, 'neutral')
-        box(u + a, back + .42, .043, .116, .089, .63, '#635446')
-      }
-      collision(u, back + .38, 1.77, .85, 0, .92)
-    } else if (index % 3 === 1) {
-      box(u, back + .12, .79, 1.45, 1.50, .26, '#8e755d')
-      for (const side of [-1, 1]) box(u + side * .713, back + .205, .79, .056, 1.53, .43, timber)
-      for (const y of [.27, .69, 1.12, 1.54]) {
-        box(u, back + .22, y, 1.368, .052, .48, timber)
-        for (let j = 0; j < 5; j++)
-          box(u + (j - 2) * .15, back + .24, y + .14, .11, .22 + (j % 3) * .038, .18,
-            ['#597172', '#aba584', '#8e654f', '#737761', '#a38d78'][j], 'neutral')
-      }
-      collision(u, back + .14, 1.49, .61, 0, 1.58)
-    } else {
-      // Leave an actual opening in the worktop for the stainless basin.
-      box(u, back + .265, .353, 1.56, .67, .49, '#817d65', 'neutral')
-      const sinkX = u + .463, sinkZ = back + .344, sinkWidth = .434, sinkDepth = .353
-      const left = u - .8085, right = u + .8085, wall = back + .0045, front = back + .5995
-      const cutLeft = sinkX - sinkWidth / 2, cutRight = sinkX + sinkWidth / 2
-      const cutBack = sinkZ - sinkDepth / 2, cutFront = sinkZ + sinkDepth / 2
-      for (const [a, b, rear, edge] of [
-        [left, cutLeft, wall, front], [cutRight, right, wall, front],
-        [cutLeft, cutRight, wall, cutBack], [cutLeft, cutRight, cutFront, front],
-      ]) box((a + b) / 2, (rear + edge) / 2, .797, b - a, .067, edge - rear, '#c2ab86', 'matte')
-      box(u, back + .256, .993, 1.54, .30, .042, '#bca492', 'matte')
-      for (const x of [-.508, 0, .508]) {
-        box(u + x, back + .52, .384, .48, .647, .044, '#a48a6b')
-        box(u + x, back + .547, .619, .147, .023, .025, '#554e3e', 'metal')
-      }
-      for (const sign of [-1, 1]) {
-        box(sinkX + sign * (sinkWidth / 2 - .011), sinkZ, .777, .022, .106, sinkDepth, '#747c76', 'metal')
-        box(sinkX, sinkZ + sign * (sinkDepth / 2 - .011), .777, sinkWidth - .044, .106, .022, '#747c76', 'metal')
-        box(sinkX + sign * sinkWidth / 2, sinkZ, .833, .032, .010, sinkDepth + .032, '#a09f91', 'metal')
-        box(sinkX, sinkZ + sign * sinkDepth / 2, .833, sinkWidth - .032, .010, .032, '#a09f91', 'metal')
-      }
-      box(sinkX, sinkZ, .728, sinkWidth - .04, .012, sinkDepth - .04, '#6c746d', 'metal')
-      const drain = point(sinkX, .736, sinkZ - .028)
-      m.add('column', '#343b36', drain.x, drain.y, drain.z, .055, .004, .055, 0, 0, 0, 'metal')
-      box(sinkX, back + .128, .910, .023, .155, .023, '#a4a294', 'metal')
-      box(sinkX, back + .186, .985, .027, .022, .130, '#a4a294', 'metal')
-      box(sinkX, back + .247, .972, .027, .041, .023, '#91968a', 'metal')
-      collision(u, back + .302, 1.617, .595, 0, .86)
-    }
-    box(-u * .43, back + .34, .35, .64, .69, .59, timber)
-    box(-u * .43, back + .34, .724, .70, .063, .65, '#b3a385')
-    box(-u * .43, back + .34, .829, .23, .16, .22, '#a88365', 'matte')
-    collision(-u * .43, back + .34, .70, .65, 0, .76)
-    return
-  }
-
   // The painted lining follows the same side openings as the masonry.
   for (const side of [-1, 1]) {
     const wall = side * (width / 2 - .218), col = '#d3c6b1'

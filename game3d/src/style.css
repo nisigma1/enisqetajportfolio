@@ -21,7 +21,7 @@
 }
 :root {
   color-scheme: dark;
-  --district-poster: url('/media/district-poster.webp?v=opening-view');
+  --district-poster: url('/media/district-poster.webp?v=focused-district');
   --paper: #f5f2df;
   --mute: #bcc7c9;
   --accent: #ffd299;
@@ -38,7 +38,7 @@
   box-sizing: border-box;
 }
 @media (max-width: 700px) and (orientation: portrait) {
-  :root { --district-poster: url('/media/district-poster-mobile.webp?v=opening-view'); }
+  :root { --district-poster: url('/media/district-poster-mobile.webp?v=focused-district'); }
 }
 body {
   margin: 0;
