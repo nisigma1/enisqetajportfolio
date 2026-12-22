@@ -200,6 +200,13 @@ export class VenueKit {
     }
     mesh.setAttribute('tangent', new T.BufferAttribute(tangents, 4))
   }
+  signBacklight(geometry: T.BufferGeometry, map: T.Texture) {
+    const material = new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false })
+    this.maps.push(map)
+    this.owned.push(material)
+    this.batch(material, geometry)
+  }
+
   private batch(m: T.Material, g: T.BufferGeometry) {
     let batch = this.geometries.get(m)
     if (!batch) {
@@ -757,7 +764,7 @@ export class VenueKit {
     const add = (mat: T.Material, joined: T.BufferGeometry) => {
       const mesh = new T.Mesh(joined, mat)
       mesh.castShadow =
-        mat !== this.mats.lamp &&
+        !mat.transparent && mat !== this.mats.lamp &&
         mat !== this.mats.glass &&
         mat !== this.signMat &&
         mat !== this.plates?.material && mat !== this.pages?.paper && mat !== this.pages?.screen

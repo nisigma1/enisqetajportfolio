@@ -257,7 +257,7 @@ export function cityBuildings(
         pose.updateMatrix()
         if (!openings.has(key)) openings.set(key, [])
         openings.get(key)!.push(pose.matrix)
-        if (!entry && f > 0 && (i + f + b) % 4 === 0) {
+        if (!entry && f > 0 && (!project || f > 1) && (i + f + b) % 4 === 0) {
           box(
             center,
             streetFace + 0.28,

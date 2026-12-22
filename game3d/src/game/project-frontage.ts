@@ -4,10 +4,10 @@ import type { Exhibit } from './exhibits'
 import type { Venue } from './level'
 import { architecture, displayBays, storeyHeight, type Architecture } from './project-architecture'
 import type { V3, VenueKit } from './venue-kit'
+import { buildWordmark } from './project-wordmarks'
 
 type Bay = ReturnType<typeof displayBays>[number]
 const flat: V3 = [0, 0, 0]
-const cream = '#eee3c8'
 
 function archPane(k: VenueKit, x: number, z: number, w: number, low: number, high: number, style: Architecture) {
   const r = w / 2, spring = high - Math.min(.32, r * .49)
@@ -90,10 +90,12 @@ export function buildProjectFrontage(k: VenueKit, venue: Venue, project: Exhibit
   const total = half*2, columns = houseColumns(total)
   const bays = displayBays(total,columns,project.house%columns,style,storey)
   const centre = door.centre, halfDoor = door.width/2, trim=style.trim
-  const signY = Math.min(2.65,storey+.031), paneZ = front+.18
-  const gallery = project.kind === 'lightbox' || project.kind === 'easel'
-  const signWidth = Math.min(total-.27,gallery ? 3.37 : 2.73)
-  const signX = T.MathUtils.clamp(centre,-half+signWidth/2+.08,half-signWidth/2-.08)
+  const signY = 2.80
+  const projection = project.house % 4 === 1 && signY + .27 > storey
+  const mount = projection && signY - .27 < storey
+  const paneZ = front + (projection ? .26 : .055)
+  const signWidth = Math.min(total - .72, 3.80)
+  const signX = T.MathUtils.clamp(centre, -half + signWidth/2 + .32, half - signWidth/2 - .32)
   const display = bays.filter(bay=>!bay.entry)
 
   for (const bay of bays) {
@@ -111,22 +113,7 @@ export function buildProjectFrontage(k: VenueKit, venue: Venue, project: Exhibit
     k.box(centre,.023,front+.032,door.width-.077,.013,.223,trim,flat,style.surface)
   }
 
-  const historic = ['table','ledger','easel'].includes(project.kind)
-  const signHeight = project.kind==='ledger' ? .269 : .312
-  k.box(signX,signY,paneZ-.038,signWidth+.073,signHeight+.049,.086,trim,flat,style.frameSurface)
-  k.paint(signX,signY,paneZ+.008,signWidth,signHeight,(ctx,w,h)=>{
-    ctx.fillStyle=gallery ? '#e5dbc7' : style.frame
-    ctx.fillRect(0,0,w,h)
-    ctx.fillStyle=gallery ? '#202b2a' : cream
-    ctx.textAlign='center'
-    ctx.textBaseline='middle'
-    const ratio=signWidth/signHeight
-    ctx.scale(w/(h*ratio),1)
-    ctx.font = historic ? '600 55px Georgia, serif' : '600 59px Inter, sans-serif'
-    ctx.fillText(venue.name,h*ratio/2,h/2+1,h*ratio*.94)
-  })
-  for (const side of [-1,1])
-    k.cylinder(signX+side*(signWidth/2+.007),signY,paneZ+.013,.024,.024,.013,trim,8,'metal',[Math.PI/2,0,0])
+  buildWordmark(k,project.id,signX,signY,paneZ,signWidth,.53,mount)
 
   switch (project.kind) {
     case 'terminal':

@@ -21,7 +21,7 @@
 }
 :root {
   color-scheme: dark;
-  --district-poster: url('/media/district-poster.webp?v=focused-district');
+  --district-poster: url('/media/district-poster.webp?v=channel-signs');
   --paper: #f5f2df;
   --mute: #bcc7c9;
   --accent: #ffd299;
@@ -38,7 +38,7 @@
   box-sizing: border-box;
 }
 @media (max-width: 700px) and (orientation: portrait) {
-  :root { --district-poster: url('/media/district-poster-mobile.webp?v=focused-district'); }
+  :root { --district-poster: url('/media/district-poster-mobile.webp?v=channel-signs'); }
 }
 body {
   margin: 0;

@@ -1,4 +1,4 @@
-import { profile } from '../content'
+import { buildWordmark } from './project-wordmarks'
 import { VenueKit, buildShell } from './venue-kit'
 import type { VenueMotion } from './venue-motion'
 import { buildAtelierStations } from './station-objects'
@@ -18,7 +18,7 @@ export function buildAtelier(k: VenueKit): VenueMotion {
   k.box(0,(height+2.32)/2,-.10,opening,height-2.32,.22,wall,[0,0,0],'plaster')
   k.collider(0,-.10,opening,.22,2.32,height)
   k.box(0,2.35,.045,opening+.20,.10,.18,frame,[0,0,0],'wood')
-  k.sign(0,2.78,.03,4.4,.38,profile.name+' · Atelier','#303d3d','#fff0d1')
+  buildWordmark(k,'atelier',0,2.78,.03,4.4,.47,true)
   k.box(0,.936,-2.44,1.48,.08,.70,wood,[0,0,0],'wood')
   for (const side of [-1,1]) for (const end of [-1,1])
     k.box(side*.63,.46,-2.44+end*.28,.075,.91,.075,frame,[0,0,0],'wood')
