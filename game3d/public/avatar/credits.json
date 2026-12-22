@@ -10,11 +10,11 @@
     "scope": "Original body, skeleton, original material and source walk and run"
   },
   "adaptation": {
-    "reference": "Original fictional character portrait generated for this portfolio",
-    "likeness": "An original fictional character with an authored facial texture projected onto a rigged 3D head.",
+    "reference": "Original fictional character based on MakeHuman anatomical mesh",
+    "likeness": "One continuous anatomical head and neck from the CC0 MakeHuman mesh, with fitted eyes and rig weights.",
     "wardrobe": "Fitted black crew-neck T-shirt over charcoal denim and dark low-top shoes.",
     "animation": "Calibrated walk and run, with authored idle, takeoff, fall and landing. Each finger has separate base and tip joints for the introduction and gameplay.",
-    "rights": "The source body's CC0 dedication applies to the source asset. The fictional portrait was generated for this portfolio.",
+    "rights": "The source body's CC0 dedication applies to the source asset. The anatomical head and skin are derived from the CC0 MakeHuman assets.",
     "bodyAndHands": {
       "anatomy": "MakeHuman hm08, default skin weights, male morph and young male skin. Retargeted arms and individually weighted digits.",
       "shirt": "Crude Male Shirt, MakeHuman edited by Elvaerwyn. Refitted neckline, waist and sleeves.",
