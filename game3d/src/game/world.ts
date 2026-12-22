@@ -436,7 +436,7 @@ export function createWorld(
     contact(x,y,z,.84*s,.84*s)
   }
   // Only street furniture with a clear navigational purpose remains.
-  for (const [x,z] of [[-4.6,-3.75],[7.4,-3.75],[-5.6,5.15],[8.4,5.15]]) lamp(x,z)
+  for (const [x,z] of [[-4.6,-3.75],[7.4,-3.75],[-9.1,5.15],[8.4,5.15]]) lamp(x,z)
   for (const [x,z,a] of [[-8.2,-3.58,0],[11,-3.58,0]]) bench(x,z,a)
   for (const [x,z,s] of [[-5.35,.47,.91],[8.12,.47,.91],[-5.17,-12,.93],[7.45,-12,.93]]) tree(x,z,s)
   disposables.push(addSquareDirectory(group, m, obstacles))
