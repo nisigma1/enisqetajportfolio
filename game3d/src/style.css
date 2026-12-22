@@ -21,6 +21,7 @@
 }
 :root {
   color-scheme: dark;
+  --district-poster: url('/media/district-poster.webp?v=opening-view');
   --paper: #f5f2df;
   --mute: #bcc7c9;
   --accent: #ffd299;
@@ -35,6 +36,9 @@
 }
 * {
   box-sizing: border-box;
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  :root { --district-poster: url('/media/district-poster-mobile.webp?v=opening-view'); }
 }
 body {
   margin: 0;
@@ -123,7 +127,7 @@ input:focus-visible {
 }
 #stage[data-renderer='fallback'],
 #stage[data-renderer='lost'] {
-  background: #29374d url('/media/district-poster.webp?v=project-facades') center/cover no-repeat;
+  background: #29374d var(--district-poster) center/cover no-repeat;
   cursor: default;
 }
 #stage[data-renderer='lost'] canvas {
@@ -1082,7 +1086,7 @@ body.unavailable .minimap {
   display: none;
 }
 #stage[data-renderer='loading'] {
-  background: #29374d url('/media/district-poster.webp?v=project-facades') center/cover no-repeat;
+  background: #29374d var(--district-poster) center/cover no-repeat;
 }
 #stage[data-renderer='loading']:not([data-first-view]) canvas {
   visibility: hidden;
