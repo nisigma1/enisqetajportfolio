@@ -85,6 +85,24 @@ export function furnishHouse(m: Masonry, scene: T.Group, room: Interior, exterio
       box(edge - side * .228, v, sideWindowY, .071, sideWindowHeight - .022, .052, casing)
       box(edge - side * .306, v, sideSill - .052, .22, .093, sideWindowWidth + .21,
         studio ? '#a08763' : timber)
+      if (studio) {
+        // Shallow oak blinds sit inside the window return. Keep the bottom
+        // two thirds free so that the typing silhouette reads against daylight.
+        const e = edge - side * .332, head = sideSill + sideWindowHeight
+        const drops = v < 0 ? 7 : 5
+        box(e, v, head+.051, .094, .095, sideWindowWidth+.19, '#594636')
+        for (let i=0; i<drops; i++) {
+          const p = point(e, head-.018-i*.061, v)
+          m.add('box', i%2 ? '#bd9666' : '#b49168', p.x,p.y,p.z,
+            .074,.013,sideWindowWidth+.082,yaw,side*.66,0,'wood')
+        }
+        box(e,v,head-drops*.061,.071,.024,sideWindowWidth+.084,'#755639')
+        for (const offset of [-.36,.36]) {
+          box(e-side*.02,v+offset*sideWindowWidth,head-drops*.0305,
+            .011,drops*.061,.016,'#d6b688')
+        }
+        box(edge-side*.28,v,sideWindowY-.08,.038,.123,.035,'#b69a62','metal')
+      }
     }
   }
   box(0, 0, height - .208, .52, .060, .28, '#b0a38f', 'neutral')
@@ -121,9 +139,9 @@ export function furnishHouse(m: Masonry, scene: T.Group, room: Interior, exterio
   glassPad.height = 224
   const glassInk = glassPad.getContext('2d')!
   const frost = glassInk.createLinearGradient(16, 0, 137, glassPad.height)
-  frost.addColorStop(0, '#9daca4')
-  frost.addColorStop(.58, '#78877e')
-  frost.addColorStop(1, '#5e706a')
+  frost.addColorStop(0, '#9fbeca')
+  frost.addColorStop(.52, '#ded8bd')
+  frost.addColorStop(1, '#78877d')
   glassInk.fillStyle = frost
   glassInk.fillRect(0, 0, glassPad.width, glassPad.height)
   const reflectedLight = glassInk.createRadialGradient(35, 46, 7, 35, 46, 118)
@@ -143,6 +161,21 @@ export function furnishHouse(m: Masonry, scene: T.Group, room: Interior, exterio
   rakingLight.addColorStop(.66, 'rgba(237, 241, 224, 0)')
   glassInk.fillStyle = rakingLight
   glassInk.fillRect(0, 0, glassPad.width, glassPad.height)
+  // Soft shadows on the privacy glass from the lower rail and the mullion.
+  for (const axis of [0, 1]) {
+    const falloff = glassInk.createLinearGradient(0,0,axis ? 0 : 160,axis ? 224 : 0)
+    for (const [t, opacity] of [[0,.36],[.08,0],[.92,0],[1,.32]]) {
+      falloff.addColorStop(t,'rgba(65,48,33,' + opacity + ')')
+    }
+    glassInk.fillStyle = falloff
+    glassInk.fillRect(0,0,160,224)
+  }
+  const centre = glassInk.createLinearGradient(65,0,95,0)
+  centre.addColorStop(0,'rgba(71,55,34,0)')
+  centre.addColorStop(.52,'rgba(71,55,34,.36)')
+  centre.addColorStop(1,'rgba(71,55,34,0)')
+  glassInk.fillStyle = centre
+  glassInk.fillRect(65,0,30,224)
   const glassMap = new T.CanvasTexture(glassPad)
   glassMap.colorSpace = T.SRGBColorSpace
   const paneGeometry = new T.PlaneGeometry(sideWindowWidth, sideWindowHeight)

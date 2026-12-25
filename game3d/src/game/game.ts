@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { SunShadowCache } from './shadow-cache'
+import { RestingView } from './resting-view'
 import { HouseVisibility } from './house-visibility'
 import { setSurfaceReflectionBasis } from './surface-light'
 import { Graphics, readGraphics, type GraphicsPreferences } from './graphics'
@@ -138,7 +139,7 @@ export async function startGame(
   let startCompleted = false
   let requestRedraw: (() => void) | undefined
   const detailExtras = district.ready.then((results) => {
-    results.forEach((r, i) => { if (r.status === 'rejected') unavailable(['sky','joinery','trees'][i]) })
+    results.forEach((r, i) => { if (r.status === 'rejected') unavailable(['sky','joinery','trees','billboard'][i]) })
     shadows?.invalidate()
     host.dataset.streetReady = 'true'
     performance.mark('origin:street-extras-settled')
@@ -270,7 +271,9 @@ export async function startGame(
       } else interact()
     },
   )
+  const resting = new RestingView()
   requestRedraw = () => {
+    resting.reset()
     panelDirty = true
     nextPausedFrame = 0
     schedule()
@@ -525,12 +528,15 @@ export async function startGame(
     sound.signal(venue.id)
     events.use(venue)
   }
-  function drawView(c: T.Camera) {
+  function drawView(c: T.Camera, idle = false) {
     renderer.info.reset()
-    interiors.prepare(c)
-    setSurfaceReflectionBasis(scene,c)
+    if (idle) resting.align(c, avatar.root.position)
     shadows?.beforeRender()
+    const partial = resting.begin(renderer, c, avatar.root.position, idle)
+    interiors.prepare(c, partial ? resting.crop : undefined)
+    setSurfaceReflectionBasis(scene,c)
     renderer.render(scene, c)
+    resting.finish(renderer, partial)
     // Each camera clears depth on its next frame. Only color is presented.
     graphics.gl.invalidateFramebuffer(graphics.gl.FRAMEBUFFER,[graphics.gl.DEPTH])
     shadows?.afterRender()
@@ -681,7 +687,7 @@ export async function startGame(
         oldZ = physics.z
         const { dx, dz, jump } = input.read(cam.movementYaw)
         if (dx || dz || jump) cam.resumeFollow()
-        sites.updateDoors(physics, stepTime, reduced)
+        if (sites.updateDoors(physics, stepTime, reduced)) resting.reset()
         const v = physics.step(dx, dz, jump)
         if (physics.respawned) {
           cam.reset()
@@ -742,7 +748,9 @@ export async function startGame(
         nextShadow = now + (graphics.detail === 'low' ? 75 : graphics.detail === 'ultra' ? 20 : 34)
       }
     }
-    drawView(view.camera(cam.camera))
+    drawView(view.camera(cam.camera), startCompleted && !mobile && !paused && !transferring &&
+      !detailLoading && !exhibitLoading && !sketchRunning && view.mode === 'walk' &&
+      avatar.root.visible && now > shadowUntil && now - lastMotion > 1200 && !moving())
     if (limitQueue) queuePresentation()
     if (view.mode === 'map') events.mapFrame(view.projectMap(physics, avatar.root.rotation.y, atlasCameraYaw))
     if (host.dataset.renderer !== 'webgl') {
@@ -862,6 +870,7 @@ export async function startGame(
     'webglcontextlost',
     (e) => {
       e.preventDefault()
+      resting.reset()
       contextGeneration++
       releaseFrameFences()
       lost = true
@@ -883,6 +892,7 @@ export async function startGame(
       const generation = ++contextGeneration
       void restoreSurfaceSources().then(() => {
         if (destroyed || generation !== contextGeneration) return
+        sites.restorePrints()
         lost = false
         prior = accum = nextShadow = 0
         shadows?.invalidate()
@@ -983,6 +993,7 @@ export async function startGame(
     receptionFocus.geometry.dispose()
     receptionFocus.material.dispose()
     physics.dispose()
+    resting.dispose()
     renderer.dispose()
     canvas.remove()
   }

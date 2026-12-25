@@ -10,7 +10,8 @@ import {
   type SurfaceQuality,
 } from './surfaces'
 import { bounds, type Obstacle } from './level'
-import { bridges, canal, canalEndX, canalOutlets, canalPortalX, districtPlan, groundAt } from './terrain'
+import { bridgeRails } from './bridge-rail'
+import { billboard, bridgeApproaches, bridges, canal, canalEndX, canalOutlets, canalPortalX, districtPlan, groundAt } from './terrain'
 import { makeBench, makeLamp, guard } from './street-furniture'
 import { makeQuayGround } from './quay-ground'
 import type { BakedDistrict } from './baked-mesh'
@@ -19,6 +20,7 @@ import { addSquareDirectory } from './square-directory'
 import { directoryMast } from './directory'
 import { streetSurfaceLayer } from './house-visibility'
 import { canalWater } from './canal-water'
+import { addMaleraBillboard } from './malera-billboard'
 
 export const aerialGroundLayer = 4
 
@@ -159,8 +161,10 @@ export function createWorld(
     }
   }
   paved(0, southGround.z, bankWidth, southGround.length, 0, pavingMat, 2.5)
-  const serviceLane={x:0,z:-21.6,w:35,d:1.85}
-  paved(0, northGround.z, bankWidth, northGround.length, canal.northHeight, pavingMat, 2.5, [serviceLane])
+  // Continue the cycle lane past both end shops and interrupt it at the
+  // pedestrian crossing. The lane is cut out, never overlaid.
+  const { lane } = districtPlan
+  paved(0, northGround.z, bankWidth, northGround.length, canal.northHeight, pavingMat, 2.5, [lane])
   const outerWidth = 187
   paved(0, 50.5, outerWidth, 110, outlyingStreetY.south, outskirts, 2.08)
   paved(0, -55.5, outerWidth, 96, outlyingStreetY.north, outskirts, 2.08)
@@ -197,8 +201,22 @@ export function createWorld(
   const stoneTones = ['#d0c3ab','#c8bfae','#dacfba','#c4bdaf']
   const quayGround = streetModel('quay', makeQuayGround).finish(group, [], 'Quay paving')
   disposables.push(quayGround)
-  // The service lane follows the back of the north row.
-  paved(serviceLane.x,serviceLane.z,serviceLane.w,serviceLane.d,canal.northHeight,asphalt,2.08)
+  const crossing = districtPlan.axisX
+  const { crossingWidth } = lane
+  for (const sign of [-1, 1]) {
+    const edge = crossing + sign * crossingWidth / 2
+    const end = sign * lane.w / 2
+    const width = Math.abs(end - edge)
+    paved((end + edge) / 2, lane.z, width, lane.d, canal.northHeight, asphalt, 2.08)
+    for (const side of [-1, 1]) {
+      const z = lane.z + side * (lane.d / 2 - .055)
+      m.box((end+edge)/2, canal.northHeight-.026,z,width,.064,.11,'#aeaca1',0,'quarry')
+    }
+    for (const offset of [.1,.24]) {
+      m.box(edge + sign * offset, canal.northHeight-.01, lane.z, .053, .029, lane.d-.23, '#ded1ad',0,'matte')
+    }
+  }
+  paved(crossing,lane.z,crossingWidth,lane.d,canal.northHeight,limestone,1.53)
   const lampGlows: {
     x: number
     y: number
@@ -341,10 +359,10 @@ export function createWorld(
     for (const dx of [-.064, 0, .064])
       m.box(x + dx, -.586, face + toward * .059, .012, .14, .018, '#878274', 0, 'metal')
   }
-  for (const b of bridges) {
+  for (const b of bridgeApproaches) {
     const x = b.x,
       w = b.width
-    m.box(x, 0.642, -6, w, 0.375, 3.04, '#bab7a9')
+    m.box(x, canal.northHeight - .275, -6, w, .406, 3.04, '#bab7a9')
     // Each bay follows the existing radial ribs. The stone soffit joins
     // them across the span below the walking deck.
     for (let i = 0; i < 12; i++) {
@@ -364,34 +382,7 @@ export function createWorld(
       for (let i = 0; i < 12; i++)
         m.beam(arch(i), arch(i + 1), 0.23, stoneTones[i % 4], 'box', 'matte')
     }
-    const half=w/2
-    for (const end of [-1, 1]) {
-      const railX = x + end * (half - 0.08)
-      const base=x===bridges[0].x?.045:0
-      guard(m,{x:railX,z:-7.55,y:.9},{x:railX,z:-4.5,y:.9},groundAt)
-      guard(m,{x:railX,z:-4.5,y:.9},{x:railX,z:canal.rampStart,y:base},groundAt,true)
-      for (let n = 0; n < 5; n++) {
-        const za = -7.5 + 1.26 * (n + 0.5),
-          y = za <= -4.5 ? 0.9 : Math.max(0, (0.9 * (-1.2 - za)) / 3.3)
-        reg(railX, za, 0.15, 1.26, y - 0.1, y + 1.00)
-      }
-      for (const z of [-7.75, -4.22]) {
-        const pillarY = groundAt(railX,z)
-        const foot = Math.min(...[-1, 1].flatMap(side => [-1, 1].map(end =>
-          groundAt(railX + side * .207, z + end * .216)))) - .012
-        const plinth = pillarY + .111
-        m.box(railX, (foot + plinth) / 2, z, .414, plinth - foot, .432, '#aba594', 0, 'quarry')
-        for (let row = 0; row < 3; row++) {
-          const y = pillarY + .112 + (row + .5) * .254
-          m.box(railX, y, z, .352, .248, .386, stoneTones[row], 0, 'quarry')
-          if (row < 2) m.box(railX, y + .127, z, .330, .008, .364, '#8a8476', 0, 'quarry')
-        }
-        m.box(railX, pillarY + .896, z, .396, .064, .416, '#b9b3a4', 0, 'quarry')
-        m.box(railX, pillarY + .941, z, .478, .040, .489, '#d1c7b3', 0, 'quarry')
-        m.add('coping', '#d6cbb7', railX, pillarY + 1.044, z, .466, .169, .477, 0, 0, 0, 'quarry')
-        reg(railX, z, .47, .48, foot, pillarY + 1.17)
-      }
-    }
+    bridgeRails(m, b, reg)
   }
   const waterUniform = { value: 0 }
   const waterMat = canalWater(waterUniform)
@@ -435,7 +426,9 @@ export function createWorld(
     reg(x,z,.54*s,.54*s,y+2.80*s,y+3.72*s)
     contact(x,y,z,.84*s,.84*s)
   }
-  // Only street furniture with a clear navigational purpose remains.
+  const sign = addMaleraBillboard(group, m, obstacles)
+  disposables.push(sign)
+  contact(billboard.x, groundAt(billboard.x, billboard.z), billboard.z, 1.52, 1.32)
   for (const [x,z] of [[-4.6,-3.75],[7.4,-3.75],[-9.1,5.15],[8.4,5.15]]) lamp(x,z)
   for (const [x,z,a] of [[-8.2,-3.58,0],[11,-3.58,0]]) bench(x,z,a)
   for (const [x,z,s] of [[-5.35,.47,.91],[8.12,.47,.91],[-5.17,-12,.93],[7.45,-12,.93]]) tree(x,z,s)
@@ -485,7 +478,7 @@ export function createWorld(
     }
     return setSurfaceQuality(q)
   }
-  const ready = Promise.allSettled([ambientSky.ready, buildings.ready, planting.ready]).then(results => {
+  const ready = Promise.allSettled([ambientSky.ready, buildings.ready, planting.ready, sign.ready]).then(results => {
     group.updateWorldMatrix(true, true)
     // Water animation changes its material uniform. The street geometry itself is fixed.
     group.traverse(node => {

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { blockTextureURL, readBlocks } from './block-textures'
+import { blockTextureURL, readBlocks, restoreBlocks } from './block-textures'
 import { planarTangents, specializeSurface, surfaceReflectionBasis } from './surface-light'
 
 export type SurfaceKind =
@@ -94,6 +94,7 @@ async function decodeImage(path: string) {
 
 /** A restored context needs its own upload, sourced from the original map. */
 export async function restoreSurfaceSources() {
+  await restoreBlocks()
   for (const [texture, source] of [...bitmapSources]) {
     if (!source.uploaded) continue
     const bitmap = await readBitmap(source.path)

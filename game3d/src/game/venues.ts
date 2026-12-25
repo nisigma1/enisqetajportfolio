@@ -62,7 +62,12 @@ export function createVenues(
   }
   return {
     updateDoors(player: { x: number; z: number }, dt: number, reduced: boolean) {
-      for (const { door } of buildings.values()) door?.update(player, dt, reduced)
+      let changed = false
+      for (const { door } of buildings.values()) if (door?.update(player, dt, reduced)) changed = true
+      return changed
+    },
+    restorePrints() {
+      for (const { kit } of buildings.values()) kit.restorePrints()
     },
     focusPrint(id: string | undefined, width: number, height: number) {
       for (const { kit } of buildings.values()) kit.focusPrint(id, width, height)

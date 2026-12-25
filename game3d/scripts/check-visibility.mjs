@@ -66,7 +66,75 @@ try {
   assert.ok(camera.layers.test(hidden.layers))
 
   visibility.dispose()
-  console.log('Visibility, shadow copies, instance colours and culling checks passed.')
+
+  const { canal, bridgeApproaches, bridgeTreads, groundAt } = await server.ssrLoadModule('/src/game/terrain.ts')
+  const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-6, `${actual} != ${expected}`)
+  for (const approach of bridgeApproaches) {
+    const { x } = approach
+    close(groundAt(x, canal.north), canal.pavement)
+    close(groundAt(x, canal.north + canal.threshold / 2), (canal.northHeight + canal.pavement) / 2)
+    close(groundAt(x, canal.north + canal.threshold), canal.northHeight)
+    close(groundAt(x, canal.south), canal.northHeight)
+    if (approach.steps) {
+      const treads = bridgeTreads(approach)
+      assert.equal(treads.length, 8)
+      for (const tread of treads) close(groundAt(x, tread.z), tread.height)
+    } else {
+      close(groundAt(x, (canal.rampStart + canal.south) / 2), (approach.base + canal.northHeight) / 2)
+    }
+  }
+  assert.ok(groundAt(0, -6) > 0 && groundAt(-6, -6) < 0)
+
+  const { RestingView } = await server.ssrLoadModule('/src/game/resting-view.ts')
+  const idle = new RestingView()
+  let clipped = false, copies = 0, blits = 0
+  const original = new T.Vector4(2, 3, 11, 13)
+  const scissor = original.clone()
+  const renderer = {
+    domElement: { width: 3840, height: 2160 },
+    getPixelRatio: () => 1,
+    shadowMap: { needsUpdate: false },
+    getScissorTest: () => clipped,
+    setScissorTest: value => { clipped = value },
+    getScissor: target => target.copy(scissor),
+    setScissor: rect => scissor.copy(rect),
+    render: () => { blits++ },
+    copyFramebufferToTexture: () => { copies++ },
+  }
+  const player = new T.Vector3(1.4, .925, -24)
+  const frame = (allowed = true) => {
+    const partial = idle.begin(renderer, camera, player, allowed)
+    assert.equal(clipped, partial)
+    if (partial) {
+      assert.ok(scissor.z * scissor.w > 0 && scissor.z * scissor.w < 3840 * 2160 * .48)
+      assert.ok(idle.crop.elements.every(Number.isFinite))
+    }
+    idle.finish(renderer, partial)
+    assert.equal(clipped, false)
+    assert.ok(scissor.equals(original))
+    return partial
+  }
+  pose(1.4, -20)
+  for (let i = 0; i < 6; i++) assert.equal(frame(), false)
+  assert.equal(frame(), true)
+  assert.equal(copies, 1)
+  assert.equal(blits, 1)
+  pose(1.4001, -20)
+  idle.align(camera, player)
+  assert.equal(frame(), true)
+  pose(1.5, -20)
+  idle.align(camera, player)
+  assert.equal(frame(), false)
+  for (let i = 0; i < 8; i++) assert.equal(frame(false), false)
+  renderer.domElement.width = 1920
+  for (let i = 0; i < 8; i++) assert.equal(frame(), false)
+  renderer.domElement.width = 3840
+  pose(1.4, 6)
+  player.set(1.4, .045, 2)
+  for (let i = 0; i < 8; i++) assert.equal(frame(), false, 'water must stay animated')
+  assert.equal(copies, 1)
+  idle.dispose()
+  console.log('Visibility, shadow copies, instance colours, both bridges and idle redraw checks passed.')
 } finally {
   await server.close()
 }

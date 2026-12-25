@@ -6,9 +6,11 @@ import { installDistantSky } from './distant-sky'
 import { readReflection } from './reflections'
 import { Masonry, seeded } from './world-kit'
 import { surfaceMaterial, releaseSurface } from './surfaces'
+import { specializeSurface, surfaceReflectionBasis } from './surface-light'
 import { activeHouseIndices, districtHouses, freskimHouse, houseColumns, houseDoor, houseDoorHeight, houseDoorWidth, houseSideWindow } from './houses'
 import { furnishHouse } from './house-interior'
 import { buildingByHouse } from './exhibits'
+import { upperStreet } from './upper-street'
 import { architecture } from './project-architecture'
 import { residentialLayer } from './house-visibility'
 
@@ -90,7 +92,6 @@ export function cityBuildings(
       t = 0.26,
       stone = ['#c8c2b3', '#d8cbb6', '#bdb8a7'][b % 3],
       dark = '#605c51'
-    const shutterPaint = style?.frame ?? ['#606d60', '#786858', '#575f65'][b % 3]
     const collision = (u: number, v: number, width: number, depth: number, low: number, high: number, turn = 0) =>
       obstruct(X(u, v), Z(u, v), width, depth, base + low, base + high, yaw + turn)
     const cols = houseColumns(w),
@@ -117,6 +118,7 @@ export function cityBuildings(
     roomProps.traverse(node => node.layers.set(layer))
     if (furnishings) disposables.push(furnishings)
     const upperProjection = b % 4 === 1 ? 0.19 : 0
+    const upper = upperStreet(project?.kind ?? 'home', box, w, face, face+upperProjection, fh, h, cols)
     const rise = d * (.22 + (b % 3) * .034)
     const ridge = h + rise
     const frontRun = face + upperProjection
@@ -135,10 +137,11 @@ export function cityBuildings(
         const pi = (fw - ww) / 2,
           jamb = streetFace - 0.12,
           cap = fh - sill - wh
-        box(center - (ww + pi) / 2, jamb, startY + fh / 2, pi, fh, t, tint)
-        box(center + (ww + pi) / 2, jamb, startY + fh / 2, pi, fh, t, tint)
-        if (sill > 0.01) box(center, jamb, startY + sill / 2, ww, sill, t, tint)
-        box(center, jamb, startY + sill + wh + cap / 2, ww, cap, t, tint)
+        const finishTone = f ? upper.wall : tint
+        box(center - (ww + pi) / 2, jamb, startY + fh / 2, pi, fh, t, finishTone)
+        box(center + (ww + pi) / 2, jamb, startY + fh / 2, pi, fh, t, finishTone)
+        if (sill > 0.01) box(center, jamb, startY + sill / 2, ww, sill, t, finishTone)
+        box(center, jamb, startY + sill + wh + cap / 2, ww, cap, t, finishTone)
         if (!entry) {
           const cy = startY + sill + wh / 2
           const recess = ['#4c5246', '#62574a', '#46504d'][(i + f + b) % 3]
@@ -173,20 +176,12 @@ export function cityBuildings(
           // The underside return forms a drip line below the projecting sill.
           box(center, streetFace + .116, startY + sill - .089,
             ww + .117, .019, .218, '#aaa28f', 'quarry')
-          if (pi > .24 && (f === 0 || b % 3 === 2))
+          if (pi > .24 && f === 0)
             box(center, streetFace + .028, startY + sill + wh + .040,
               ww + .232, .092, .110, stone, 'quarry')
         }
-        if (!entry && f > 0 && (b % 4 === 1 || b % 4 === 3) && !wide && pi >= .27) {
-          // A partly opened outer shutter leaves the glass and window reveal visible.
-          const leaf = Math.min(.38, pi - .035), x = center + ww / 2 + leaf / 2 + .025
-          const cy = startY + sill + wh / 2
-          box(x, streetFace + .048, cy, leaf, wh - .04, .07, shutterPaint, 'wood')
-          for (let slat = 1; slat <= 7; slat++)
-            box(x, streetFace + .087, cy + (slat / 8 - .5) * (wh - .10),
-              leaf - .066, .025, .027, '#aaa091', 'wood', -.18)
-        }
-        if (!entry && f > 0 && (b % 4 === 0 || b % 5 === 2) && i === 0) {
+        if (!entry && f > 0) upper.windowBay(center, startY+sill, ww, wh, f, i)
+        if (!entry && f > 0 && !upper.modern && (b % 4 === 0 || b % 5 === 2) && i === 0) {
           const bottom=startY+sill+.075
           box(center, streetFace+.165, bottom, ww*.80, .16, .265, '#916e54', 'wood')
           box(center, streetFace+.188, bottom+.075, ww*.85, .035, .29, '#b08b63', 'wood')
@@ -206,7 +201,7 @@ export function cityBuildings(
           box(center, streetFace+.17, 2.40, ww+.33, .095, .43, '#6f735d', 'metal', -.18)
         }
         if (entry) {
-          const doorTone = b === freskimHouse ? '#39534c' : shutterPaint
+          const doorTone = '#39534c'
           for (const side of [-1, 1]) {
             box(center + side * (ww / 2 + .039), face + .027, 1.108, .078, 2.216, .19, doorTone, 'wood')
             box(center + side * (ww / 2 + .012), face - .147, 1.106, .024, 2.188, .212, '#8c7966', 'wood')
@@ -257,39 +252,6 @@ export function cityBuildings(
         pose.updateMatrix()
         if (!openings.has(key)) openings.set(key, [])
         openings.get(key)!.push(pose.matrix)
-        if (!entry && f > 0 && (!project || f > 1) && (i + f + b) % 4 === 0) {
-          box(
-            center,
-            streetFace + 0.28,
-            startY + 0.33,
-            ww + 0.31,
-            0.105,
-            0.66,
-            stone,
-            'matte',
-          )
-          box(
-            center,
-            streetFace + 0.56,
-            startY + 0.97,
-            ww + 0.31,
-            0.039,
-            0.044,
-            '#363f38',
-            'metal',
-          )
-          for (let j = 0; j < 8; j++)
-            box(
-              center + ((j - 3.5) * ww) / 7,
-              streetFace + 0.57,
-              startY + 0.65,
-              0.019,
-              0.65,
-              0.019,
-              '#4b5047',
-              'metal',
-            )
-        }
       }
       if (f && (b % 4 !== 2 || f === floors - 1))
         box(
@@ -348,6 +310,7 @@ export function cityBuildings(
       // Build the sidewall around each opening so reveals remain visible at oblique angles.
       for (let f = 0; f < floors; f++) {
         const y = f * fh
+        const wallTone = f ? upper.wall : tint
         const rowDepth = d + (f ? upperProjection : 0)
         const { bay, width: ww, height: wh, sill } = houseSideWindow(rowDepth, fh)
         const finish = style?.frame ?? (b % 3 ? '#7a7868' : '#5b6251')
@@ -356,10 +319,10 @@ export function cityBuildings(
           const centre = -face + (i + .5) * bay
           const cy = y + sill + wh / 2
           for (const end of [-1, 1])
-            box(wallX, centre + end * (ww + pier) / 2, y + fh / 2, .21, fh, pier, tint)
-          box(wallX, centre, y + sill / 2, .21, sill, ww, tint)
+            box(wallX, centre + end * (ww + pier) / 2, y + fh / 2, .21, fh, pier, wallTone)
+          box(wallX, centre, y + sill / 2, .21, sill, ww, wallTone)
           const cap = fh - sill - wh
-          box(wallX, centre, y + sill + wh + cap / 2, .21, cap, ww, tint)
+          box(wallX, centre, y + sill + wh + cap / 2, .21, cap, ww, wallTone)
           if (project && f === 0) {
             // Fit one pane through the rabbet, with an open reveal on either side.
             // The wall collider still keeps the visitor on the floor and behind glass.
@@ -423,6 +386,8 @@ export function cityBuildings(
     if (!project) for (const [left, right] of [[-w / 2, doorCenter - doorHalf - .015], [doorCenter + doorHalf + .015, w / 2]]) {
       if (right > left) box((left + right) / 2, face + .071, .32, right - left, .065, .127, stone, 'matte')
     }
+    upper.cornice()
+    if (upper.modern) continue
     for (const side of [-1, 1]) {
       const gableZ = upperProjection / 2
       m.add(
@@ -452,7 +417,7 @@ export function cityBuildings(
         w + .30,
         .121,
         run / Math.cos(angle),
-        ['#ac8371', '#999d99', '#8d9294', '#b48c77', '#93978d'][b % 5],
+        upper.roof,
         'slate',
         side * angle,
       )
@@ -561,6 +526,17 @@ export function cityBuildings(
       roughness: 1,
       metalness: 1,
     })
+    // The joinery has one UV set and one combined ARM texture. Sample it
+    // once, even where several upper windows fill most of the view.
+    metal.onBeforeCompile = shader => {
+      shader.uniforms.surfaceReflectionBasis = surfaceReflectionBasis
+      shader.fragmentShader = specializeSurface(shader.fragmentShader, false, true)
+        .replace('#include <uv_pars_fragment>', `#include <uv_pars_fragment>
+          #define vNormalMapUv vMapUv
+          #define vRoughnessMapUv vMapUv`)
+        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metalness * texelRoughness.b;')
+    }
+    metal.customProgramCacheKey = () => 'joinery-arm'
     const cleanup = new Set<T.Material>()
     for (const child of asset.scene.children) {
       const poses = openings.get(child.name as Joinery)

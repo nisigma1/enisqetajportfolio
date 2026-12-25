@@ -16,6 +16,13 @@ for (let i = 0; i < 5; i++) {
   pcf = pcf.replace(`vogelDiskSample( ${i}, 5, phi )`,
     `(rotation * vec2(${scale(Math.cos(theta) * r)}, ${scale(Math.sin(theta) * r)}))`)
 }
+// Only the sun casts shadows in the district. Its orthographic matrix
+// always produces w=1, unlike a spotlight's perspective projection.
+pcf = pcf.replaceAll('shadowCoord.xyz /= shadowCoord.w;', `
+  #if NUM_SPOT_LIGHT_SHADOWS > 0
+    shadowCoord.xyz /= shadowCoord.w;
+  #endif`)
+
 const directional = ShaderChunk.lights_fragment_begin.replace(
   /(getDirectionalLightInfo\( directionalLight, directLight \);)([\s\S]*?)(RE_Direct\( directLight,[^;]+;)/,
   `$1
@@ -24,6 +31,25 @@ const directional = ShaderChunk.lights_fragment_begin.replace(
   if (dot(geometryNormal, directLight.direction) > 0.0) {
     $2
     if (any(greaterThan(directLight.color, vec3(0.0)))) { $3 }
+  }`,
+)
+
+// All three specular channels of standard, zero-metalness surfaces are
+// identical. Share one Schlick term across the diffuse and GGX lobes. Use
+// Three's original visibility, distribution, DFG and compensation functions.
+const matteSun = directional.replace(
+  /if \(any\(greaterThan\(directLight\.color, vec3\(0\.0\)\)\)\) \{ RE_Direct\( directLight,[^;]+; \}/,
+  `if (any(greaterThan(directLight.color, vec3(0.0)))) {
+    vec3 H = normalize(directLight.direction + geometryViewDir);
+    float F = F_Schlick(0.04, 1.0, saturate(dot(geometryViewDir, H)));
+    float nl = saturate(dot(geometryNormal, directLight.direction));
+    float nv = saturate(dot(geometryNormal, geometryViewDir));
+    float a = pow2(material.roughness);
+    float visibility = V_GGX_SmithCorrelated(a, nl, nv);
+    float distribution = D_GGX(a, saturate(dot(geometryNormal, H)));
+    vec3 light = nl * directLight.color;
+    reflectedLight.directSpecular += light * (F * (visibility * distribution)) * material.multiScatteringCompensation.x;
+    reflectedLight.directDiffuse += light * BRDF_Lambert(material.diffuseContribution) * (1.0 - F);
   }`,
 )
 
@@ -74,9 +100,10 @@ export function planarTangents(shader: { vertexShader: string; fragmentShader: s
 // scattering factors. Combine their diffuse irradiance before applying them.
 const dielectricLighting = `
   #if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_PMREM)
-    vec3 singleScatter = vec3(0.0), multiScatter = vec3(0.0);
-    computeMultiscattering(material.dfg, material.specularColor, material.specularF90,
-      singleScatter, multiScatter);
+    const float avg = 0.04 + (1.0 - 0.04) * 0.047619;
+    float singleScatter = 0.04 * material.dfg.x + material.dfg.y;
+    float energy = 1.0 - (material.dfg.x + material.dfg.y);
+    float multiScatter = singleScatter * avg / (1.0 - energy * avg) * energy;
     reflectedLight.indirectDiffuse = (irradiance + iblIrradiance) * RECIPROCAL_PI
       * material.diffuseContribution * (1.0 - singleScatter - multiScatter);
     reflectedLight.indirectSpecular = radiance * singleScatter
@@ -88,7 +115,7 @@ const dielectricLighting = `
 export function specializeSurface(fragment: string, dielectric: boolean, useSceneBasis = false) {
   const shaded = fragment
     .replace('#include <envmap_physical_pars_fragment>', useSceneBasis ? sceneEnvironment : environment)
-    .replace('#include <lights_fragment_begin>', directional)
+    .replace('#include <lights_fragment_begin>', dielectric ? matteSun : directional)
     .replace('#include <shadowmap_pars_fragment>', pcf)
   // Stone, plaster, wood, paving and bark have zero metalness in every preset.
   // A literal lets the compiler discard the conductor-only multiscattering terms.

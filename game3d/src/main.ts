@@ -874,6 +874,7 @@ function renderRoute() {
     }
   } else if (mode === 'map') {
     el('#atlas-progress').textContent = visitProgress()
+    mapUI.markVisits(visited)
     const saved = history.state?.originAtlas
     const place = mapDestinations.some(item => item.id === saved?.place) ? saved.place : ''
     if (fallback) fallbackMap(place, saved?.stop)

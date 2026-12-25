@@ -132,13 +132,14 @@ class InstanceView {
 
   select(frustum: T.Frustum, walls: RearWall[]) {
     const { view, source, boxes, indices } = this
-    let count = 0, changed = false
+    let count = 0, first = boxes.length, last = -1
     next: for (let i = 0; i < boxes.length; i++) {
       const box = boxes[i]
       if (!frustum.intersectsBox(box)) continue
       for (const wall of walls) if (wall.hides(box)) continue next
       if (indices[count] !== i) {
-        changed = true
+        if (last < 0) first = count
+        last = count
         indices[count] = i
         for (let k = 0; k < 16; k++)
           view.instanceMatrix.array[16 * count + k] = source.instanceMatrix.array[16 * i + k]
@@ -150,9 +151,17 @@ class InstanceView {
       count++
     }
     view.count = count
-    if (changed) {
+    // A turn often replaces just the trailing windows. Upload the changed
+    // span, including gaps, as one range per attribute. Keep earlier pending
+    // ranges if the camera changed again before Three submitted this mesh.
+    if (last >= first) {
+      const length = last + 1 - first
+      view.instanceMatrix.addUpdateRange(first * 16, length * 16)
       view.instanceMatrix.needsUpdate = true
-      if (view.instanceColor) view.instanceColor.needsUpdate = true
+      if (view.instanceColor) {
+        view.instanceColor.addUpdateRange(first * 3, length * 3)
+        view.instanceColor.needsUpdate = true
+      }
     }
     return count > 0
   }
@@ -160,6 +169,9 @@ class InstanceView {
 
 export class HouseVisibility {
   private readonly projection = new T.Matrix4()
+  private readonly previous = new T.Matrix4()
+  private previousCamera?: T.Camera
+  private previousLayers = 0
   private readonly frustum = new T.Frustum()
   private readonly eye = new T.Vector3()
   private readonly walls = activeHouseIndices.map(index => new RearWall(index))
@@ -190,9 +202,18 @@ export class HouseVisibility {
     for (const { instances } of this.batches) instances?.view.dispose()
   }
 
-  prepare(camera: T.Camera) {
+  prepare(camera: T.Camera, crop?: T.Matrix4) {
     camera.updateWorldMatrix(true, false)
     this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    // Restrict only the culling frustum to the active pixels. The visible
+    // projection and the light camera remain untouched.
+    if (crop) this.projection.premultiply(crop)
+    // Only immutable world batches are included. The animated avatar,
+    // doors and workspace use Three's normal per-frame culling.
+    if (camera === this.previousCamera && camera.layers.mask === this.previousLayers &&
+        this.projection.equals(this.previous)) return
+    this.previousCamera = camera
+    this.previous.copy(this.projection)
     camera.layers.mask &= ~interiorMask
     camera.layers.enable(streetSurfaceLayer)
     this.eye.setFromMatrixPosition(camera.matrixWorld)
@@ -241,6 +262,7 @@ export class HouseVisibility {
       if (visible && instances) visible = instances.select(this.frustum, this.visibleWalls)
       mesh.layers.mask = visible ? mask : (1 << shadowOnlyLayer)
     }
+    this.previousLayers = camera.layers.mask
   }
 
   illuminate(camera: T.Camera) {

@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { MeshGroup } from './baked-mesh'
 import type { Obstacle } from './level'
 import { cutBlock } from './street-model'
+import { specializeSurface, surfaceReflectionBasis } from './surface-light'
 import {
   surfaceMaterial,
   metreUV,
@@ -116,6 +117,14 @@ export class VenuePalette {
   }
 
   constructor() {
+    // Sign lettering, fittings and painted panels use the same dielectric
+    // lighting as the street. Share its per-camera reflection transform.
+    const paint = this.mats.paint
+    paint.onBeforeCompile = shader => {
+      shader.uniforms.surfaceReflectionBasis = surfaceReflectionBasis
+      shader.fragmentShader = specializeSurface(shader.fragmentShader, true, true)
+    }
+    paint.customProgramCacheKey = () => 'venue enamel'
     const glass = this.mats.glass
     glass.opacity = 0.12
     const baseCompile = glass.onBeforeCompile
@@ -169,6 +178,8 @@ export class VenueKit {
     screen: T.MeshBasicMaterial
     columns: number
     count: number
+    restore: () => void
+    paint: (() => void)[]
   }
   private nextBatch = 0
   readonly world: T.Matrix4
@@ -579,20 +590,36 @@ export class VenueKit {
       display.name = 'Station screen'
       this.maps.push(map)
       this.owned.push(paper, display)
-      this.pages = { canvas, map, paper, screen: display, columns, count: 0 }
+      // Retain the recipes for close reading and device recovery. Once all
+      // pages are on the GPU, the CPU copies cost more than 40 MB on the tour.
+      const { width, height } = canvas
+      const paint: (() => void)[] = []
+      map.onUpdate = () => { canvas.width = canvas.height = 1 }
+      const restore = () => {
+        if (canvas.width === width) return
+        canvas.width = width
+        canvas.height = height
+        for (const drawTile of paint) drawTile()
+        map.needsUpdate = true
+      }
+      this.pages = { canvas, map, paper, screen: display, columns, count: 0, restore, paint }
     }
     const page = this.pages
     const index = page.count++
     if (index >= capacity) throw new Error('Station atlas full')
     const left = (index % page.columns) * tile, top = Math.floor(index / page.columns) * tile
-    const ctx = page.canvas.getContext('2d')!
-    ctx.save()
-    ctx.translate(left, top)
-    ctx.beginPath()
-    ctx.rect(0, 0, tile, tile)
-    ctx.clip()
-    draw(ctx, tile)
-    ctx.restore()
+    const drawTile = () => {
+      const ctx = page.canvas.getContext('2d')!
+      ctx.save()
+      ctx.translate(left, top)
+      ctx.beginPath()
+      ctx.rect(0, 0, tile, tile)
+      ctx.clip()
+      draw(ctx, tile)
+      ctx.restore()
+    }
+    page.paint.push(drawTile)
+    drawTile()
     page.map.needsUpdate = true
     const geometry = new T.PlaneGeometry(w, h).toNonIndexed()
     const uv = geometry.attributes.uv
@@ -642,6 +669,7 @@ export class VenueKit {
     } }
   }
 
+  restorePrints() { this.pages?.restore() }
   resizeScreen(width: number, height: number) { return this.fitScreen?.(width, height) }
   private async loadPicture(url: string) {
     const map = await new T.TextureLoader().loadAsync(url)

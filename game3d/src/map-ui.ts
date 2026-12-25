@@ -99,6 +99,25 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
   catalogue.setAttribute('aria-label', 'Choose a destination')
   cataloguePanel.append(catalogue)
   find('.map-select-field').before(cataloguePanel)
+  // One set of destination controls. Move it into the unused right margin
+  // on widescreen, or the collapsible drawer when space is limited.
+  const wide = matchMedia('(min-width: 1024px) and (min-height: 555px) and (min-aspect-ratio: 3/2)')
+  const guide = document.createElement('aside')
+  guide.className = 'atlas-guide'
+  guide.setAttribute('aria-label', 'District directory')
+  guide.innerHTML = '<h3>Places</h3>'
+  find('.map-console').before(guide)
+  function layoutGuide() {
+    guide.hidden = !wide.matches
+    cataloguePanel.open = false
+    const parent = wide.matches ? guide : cataloguePanel
+    parent.append(catalogue)
+  }
+  layoutGuide()
+  wide.addEventListener('change', () => {
+    layoutGuide()
+    if (latest) render(latest, true)
+  })
   const routeInfo = document.createElement('p')
   routeInfo.className = 'map-route-info'
   routeInfo.setAttribute('role', 'status')
@@ -139,7 +158,17 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
   const shore = (canal.north + canal.south) / 2
   const places = [...mapDestinations].sort((a, b) =>
     Number(a.venue.z > shore) - Number(b.venue.z > shore) || a.venue.x - b.venue.x)
-  for (const item of places) {
+  let lastBank = ''
+  for (const [i, item] of places.entries()) {
+    const bank = item.venue.z > shore ? 'South' : 'North'
+    if (lastBank !== bank) {
+      const heading = document.createElement('h4')
+      heading.textContent = bank + ' bank'
+      catalogue.append(heading)
+      lastBank = bank
+    }
+    const number = String(i + 1).padStart(2, '0')
+    const badge = '<i aria-hidden="true">' + number + '</i>'
     selector.add(new Option(item.name, item.id))
     const line = document.createElementNS(ns, 'line'),
       dot = document.createElementNS(ns, 'circle')
@@ -153,19 +182,27 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
     button.setAttribute('aria-label', item.name)
     button.title = item.name
     button.style.setProperty('--pin', item.color)
-    button.innerHTML =
-      '<i>' + icon(item.icon) + '</i><span>' + esc(item.name) + '</span>'
+    button.dataset.bank = bank
+    button.innerHTML = badge + '<span>' + esc(item.name) + '</span>'
     button.onclick = () => actions.select(item.id)
     layer.append(button)
     const choice = document.createElement('button')
     choice.type = 'button'
     choice.className = 'map-catalogue-place'
     choice.style.setProperty('--pin', item.color)
-    choice.innerHTML = '<span>' + esc(item.name) + '</span>'
+    choice.dataset.bank = bank
+    choice.innerHTML = badge + '<span>' + esc(item.name) + '</span>'
+    const pair = (highlight: boolean) => {
+      for (const node of [choice, button]) node.classList.toggle('paired', highlight)
+    }
+    for (const node of [choice, button]) {
+      node.onmouseenter = node.onfocus = () => pair(true)
+      node.onmouseleave = node.onblur = () => pair(false)
+    }
     choice.onclick = () => {
       cataloguePanel.open = false
       actions.select(item.id)
-      catalogueButton.focus({ preventScroll: true })
+      if (!wide.matches) catalogueButton.focus({ preventScroll: true })
     }
     catalogue.append(choice)
     pins.set(item.id, { button, choice, line, dot })
@@ -241,6 +278,7 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
       const pressed = String(key === id)
       button.setAttribute('aria-pressed', pressed)
       choice.setAttribute('aria-pressed', pressed)
+      if (key === id && wide.matches && !root.hidden) choice.scrollIntoView({block: 'nearest'})
     }
     selectionText()
   }
@@ -304,11 +342,12 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
     find('#atlas-view-key').hidden = !split
     const reserved: Box[] = []
     for (const node of [
+      guide,
       find('.atlas-heading'),
       find('.map-console'),
       find('.map-tools'),
     ]) {
-      if (!node) continue
+      if (node.hidden) continue
       const b = node.getBoundingClientRect()
       reserved.push({
         x: b.x - frame.left + b.width / 2,
@@ -549,6 +588,7 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
     for (const button of tools) button.disabled = !ready
   }
   function reset() {
+    cataloguePanel.open = false
     clearPointers()
     setReady(false)
     latest = undefined
@@ -570,6 +610,13 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
   root.onkeydown = (e) => {
     if (!ready) return
     const target = e.target as HTMLElement
+    if (e.key === 'Escape' && cataloguePanel.open) {
+      e.preventDefault()
+      e.stopPropagation()
+      cataloguePanel.open = false
+      catalogueButton.focus({preventScroll:true})
+      return
+    }
     const direction = arrows[e.key]
     const pin = target.closest<HTMLButtonElement>('.world-pin')
     if (direction && pin) {
@@ -615,6 +662,15 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
     select,
     child,
     reset,
+    markVisits(visited: ReadonlySet<string>) {
+      for (const { id, name } of places) {
+        const pair = pins.get(id)!
+        for (const node of [pair.choice, pair.button]) {
+          node.classList.toggle('visited', visited.has(id))
+          node.setAttribute('aria-label', name + (visited.has(id) ? ', visited' : ''))
+        }
+      }
+    },
     refresh() {
       if (latest) render(latest, true)
     },

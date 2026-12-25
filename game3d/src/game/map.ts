@@ -1,5 +1,5 @@
 import { bounds, localPoint, type XZ } from './level'
-import { bridges, canal, canalPortalX, districtPlan, walkPads } from './terrain'
+import { billboard, bridges, canal, canalPortalX, districtPlan, walkPads } from './terrain'
 import { districtHouses, freskimHouse } from './houses'
 import { icon } from './icons'
 import { mapDestinations } from './atlas'
@@ -38,6 +38,10 @@ function building(
 
 export function mapDrawing(mini: boolean, selected: string, player: XZ, yaw = 0) {
   const midChannel = (canal.south + canal.north) / 2
+  const { lane, axisX } = districtPlan
+  const sign = point(billboard.x, billboard.z)
+  const crossing = rectangle(lane.x, lane.z, lane.w, lane.d, '#35474b', '#78817a') +
+    rectangle(axisX, lane.z, lane.crossingWidth, lane.d, '#99958b', '#c4b895')
   const routes = walkPads.map(pad =>
     rectangle(pad.x, pad.z, pad.w, pad.d, pad.id === 'square' ? '#899084' : '#686f69', '#a6a998'),
   ).join('')
@@ -89,7 +93,9 @@ export function mapDrawing(mini: boolean, selected: string, player: XZ, yaw = 0)
     <style>.blueprint-label{font:600 11px Inter,system-ui,sans-serif;paint-order:stroke;stroke:#1a2b30;stroke-width:4;stroke-linejoin:round}</style>
     <rect width="${W}" height="${H}" fill="#1a2b30"/>
     ${rectangle(0, center.z, bounds.right - bounds.left, bounds.front - bounds.back, '#293d40', '#5c6b69')}
-    ${routes}${water}${culverts}${crossings}${residences}${work}
+    ${routes}${crossing}${water}${culverts}${crossings}${residences}${work}
+    <rect x="-10" y="-1.5" width="20" height="3" fill="#260995" stroke="#e3fc14"
+      transform="translate(${sign.x} ${sign.y}) rotate(${-billboard.yaw * 180 / Math.PI})"/>
     ${mini ? '' : `<text x="${point(hx,hz).x}" y="${point(hx,hz).y+3}" class="blueprint-label" fill="#eee5ff" text-anchor="middle">Home</text>`}
     ${mini ? '' : `<g fill="#f5ebd2" font-family="Inter, system-ui, sans-serif" font-size="8" text-anchor="middle" letter-spacing=".5">
       <text x="${canalLabel.x}" y="${canalLabel.y + 2.8}">CANAL</text>
