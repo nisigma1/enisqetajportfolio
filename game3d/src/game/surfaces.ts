@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { blockTextureURL, readBlocks } from './block-textures'
-import { specializeSurface, surfaceReflectionBasis } from './surface-light'
+import { planarTangents, specializeSurface, surfaceReflectionBasis } from './surface-light'
 
 export type SurfaceKind =
   | 'paving'
@@ -241,12 +241,23 @@ export function surfaceMaterial(
   material.normalScale.setScalar(
     kind === 'plaster' ? 0.43 : kind === 'paving' ? 0.84 : 0.72,
   )
-  // Each instanced primitive's local dimensions are recovered before UV authoring.
-  // This keeps saw marks along a bench slat, even when the whole bench is rotated.
+  // The city's tangent-bearing primitives are metric boxes and road planes.
+  // Vertex-painted batches also carry curved joinery and need interpolation.
+  const planar = !material.vertexColors && material.metalness === 0
   material.onBeforeCompile = (shader) => {
+    if (planar && shader.vertexTangents) planarTangents(shader)
     const useSceneBasis = kind !== 'glass'
     shader.uniforms.surfaceReflectionBasis = surfaceReflectionBasis
     shader.fragmentShader = specializeSurface(shader.fragmentShader, material.metalness === 0, useSceneBasis)
+    // All three maps are authored in the same metre coordinates. Use one
+    // interpolator when the colour map is available, even for unbatched planes.
+    if (shader.map) {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <uv_pars_fragment>', `
+        #include <uv_pars_fragment>
+        #define vNormalMapUv vMapUv
+        #define vRoughnessMapUv vMapUv
+      `)
+    }
     shader.uniforms.metricUVScale = { value: 1 / metres[kind] }
     shader.vertexShader = 'uniform float metricUVScale;\n' + shader.vertexShader
     if (packedRoughness.has(kind)) {
@@ -279,6 +290,7 @@ export function surfaceMaterial(
         diffuseColor.rgb*=mix(vec3(.84,.88,.89),vec3(1.24,1.16,1.08),variation);`,
         )
     }
+    // Recover local dimensions before assigning UVs so grain follows rotated slats.
     const metricOrigin = kind === 'plaster' ? `
         // Adjacent jambs and walls share the coating across their construction seams.
         vec3 offset = instanceMatrix[3].xyz;
@@ -321,7 +333,8 @@ export function surfaceMaterial(
   material.customProgramCacheKey = () => (kind === 'paving' ? 'paving' :
     kind === 'plaster' ? 'continuous-plaster' : kind === 'wood' ? 'directional-wood' :
       packedRoughness.has(kind) ? 'packed-surface' : 'district-surface') +
-    (material.metalness === 0 ? '/dielectric' : '/mixed') + (kind === 'glass' ? '/local-reflection' : '/scene-reflection')
+    (material.metalness === 0 ? '/dielectric' : '/mixed') + (kind === 'glass' ? '/local-reflection' : '/scene-reflection') +
+    (planar ? '/planar' : '')
   materials.set(material, kind)
   // The owner awaits setSurfaceQuality after construction, before gameplay starts.
   if (residents.size) void apply(kind, level, revision).catch(() => {})

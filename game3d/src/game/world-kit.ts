@@ -160,7 +160,7 @@ export class Masonry {
         const large = data.filter(({ matrix }) => {
           const e = matrix.elements
           const x = Math.hypot(e[0], e[1], e[2]), y = Math.hypot(e[4], e[5], e[6]), z = Math.hypot(e[8], e[9], e[10])
-          return Math.max(x * y, y * z, x * z) > 9
+          return Math.max(x * y, y * z, x * z) > 1
         })
         if (large.length) {
           const depth = new T.InstancedMesh(g, this.occlusion, large.length)

@@ -11,11 +11,18 @@ export class StreetDepth {
       if (!(node instanceof T.Mesh) || node instanceof T.SkinnedMesh || node instanceof T.InstancedMesh) return
       const mat = node.material
       if (Array.isArray(mat) || mat.side !== T.FrontSide || mat.transparent || mat.alphaTest > 0 || !mat.depthWrite) return
-      if (!['District / plaster','District / stone','District / slate','District / wood'].includes(mat.name)) return
+      // Let screens and prints write depth before the frames and walls behind
+      // them. They already draw opaque, so a second draw is unnecessary.
+      if (mat instanceof T.MeshBasicMaterial && (mat.map || node.geometry instanceof T.PlaneGeometry)) {
+        node.renderOrder = -8
+        return
+      }
+      if (!['District / plaster','District / stone','District / slate','District / wood','District / quarry'].includes(mat.name)) return
       walls.push(node)
     })
     for (const wall of walls) {
       const depth = new T.Mesh(wall.geometry, this.material)
+      depth.layers.mask = wall.layers.mask
       depth.renderOrder = -11
       depth.name = 'Solid venue depth'
       depth.matrixAutoUpdate = false

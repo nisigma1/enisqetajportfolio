@@ -35,19 +35,18 @@ export function createVenues(
       const project = buildingByProject.get(v.id)!
       const frontage = kit.dynamic(() => buildProjectFrontage(kit,v,project,projectDoorOpening(v.house!)))
       delete frontage.userData.dynamicShadow
-      depth.addVenue(frontage)
       frontage.traverse(node => { node.userData.streetFacing = true })
       buildProjectRoom(kit, v)
     }
     kit.root.name = v.name
     kit.finish()
-    if (v.house === undefined) depth.addVenue(kit.root)
-    else {
+    if (v.house !== undefined) {
       kit.printLayer = residentialLayer(v.house)
       kit.root.traverse(node => {
         if (!node.userData.streetFacing) node.layers.set(kit.printLayer)
       })
     }
+    depth.addVenue(kit.root)
     scene.add(kit.root)
     kit.root.updateWorldMatrix(true, true)
     // Only animated parts need their transforms updated after the first frame.

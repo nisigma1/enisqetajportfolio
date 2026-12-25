@@ -4,6 +4,7 @@ import { architecture, displayBays, storeyHeight } from './project-architecture'
 import { activeHouseIndices, districtHouses, houseColumns, houseDoor, houseDoorWidth, houseSideWindow } from './houses'
 
 export const streetSurfaceLayer = 2
+const shadowOnlyLayer = 3
 export const residentialLayer = (index: number) => 5 + index
 
 const entrances = activeHouseIndices.map(index => {
@@ -56,6 +57,20 @@ export class HouseVisibility {
   private readonly projection = new T.Matrix4()
   private readonly frustum = new T.Frustum()
   private readonly eye = new T.Vector3()
+  private readonly facades: { mesh: T.Mesh; bounds: T.Box3 }[] = []
+
+  constructor(scene: T.Scene) {
+    // Three's sphere for a long row of windows or a wide, thin sign extends
+    // through the shop. Use its fixed world box to reject it at the doorway.
+    scene.traverse(mesh => {
+      if (!(mesh instanceof T.Mesh) || mesh.matrixWorldAutoUpdate || mesh.layers.mask !== 1) return
+      if (!(mesh instanceof T.InstancedMesh) && !mesh.userData.streetFacing) return
+      const source = mesh instanceof T.InstancedMesh ? mesh : mesh.geometry
+      if (!source.boundingBox) source.computeBoundingBox()
+      const bounds = source.boundingBox!.clone().applyMatrix4(mesh.matrixWorld).expandByScalar(.01)
+      this.facades.push({ mesh, bounds })
+    })
+  }
 
   prepare(camera: T.Camera) {
     camera.layers.mask &= ~interiorMask
@@ -64,6 +79,9 @@ export class HouseVisibility {
     this.eye.setFromMatrixPosition(camera.matrixWorld)
     this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     this.frustum.setFromProjectionMatrix(this.projection, camera.coordinateSystem)
+    for (const { mesh, bounds } of this.facades) {
+      mesh.layers.set(this.frustum.intersectsBox(bounds) ? 0 : shadowOnlyLayer)
+    }
     for (const entry of entrances) {
       const dx = this.eye.x - entry.x, dz = this.eye.z - entry.z
       const localDepth = dx * entry.s + dz * entry.c
@@ -95,6 +113,7 @@ export class HouseVisibility {
   }
 
   illuminate(camera: T.Camera) {
+    camera.layers.enable(shadowOnlyLayer)
     camera.layers.mask |= interiorMask
   }
 }

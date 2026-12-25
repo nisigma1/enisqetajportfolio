@@ -56,6 +56,35 @@ const sceneEnvironment = environment
   .replace('reflectVec = (vec4(reflectVec, 0.0) * viewMatrix).xyz;', '')
   .replace('envMapRotation * reflectVec', 'surfaceReflectionBasis * reflectVec')
 
+// A metric box has the same orthonormal tangent frame at all three corners
+// of a face, as do the road planes. Preserve smooth normals on other meshes.
+export function planarTangents(shader: { vertexShader: string; fragmentShader: string }) {
+  const flat = (source: string) => source.replaceAll('varying vec3', 'flat varying vec3')
+  shader.vertexShader = shader.vertexShader.replace('#include <normal_pars_vertex>',
+    flat(ShaderChunk.normal_pars_vertex))
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <normal_pars_fragment>', flat(ShaderChunk.normal_pars_fragment))
+    .replace('#include <normal_fragment_begin>', ShaderChunk.normal_fragment_begin
+      .replace(/normalize\( (vNormal|vTangent|vBitangent) \)/g, '$1'))
+    .replace('#include <lights_physical_fragment>', ShaderChunk.lights_physical_fragment
+      .replace(/vec3 dxy = [^;]+;\s*float geometryRoughness = [^;]+;/, 'const float geometryRoughness = 0.0;'))
+}
+
+// With zero metalness the hemisphere and environment use the same dielectric
+// scattering factors. Combine their diffuse irradiance before applying them.
+const dielectricLighting = `
+  #if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_PMREM)
+    vec3 singleScatter = vec3(0.0), multiScatter = vec3(0.0);
+    computeMultiscattering(material.dfg, material.specularColor, material.specularF90,
+      singleScatter, multiScatter);
+    reflectedLight.indirectDiffuse = (irradiance + iblIrradiance) * RECIPROCAL_PI
+      * material.diffuseContribution * (1.0 - singleScatter - multiScatter);
+    reflectedLight.indirectSpecular = radiance * singleScatter
+      + iblIrradiance * RECIPROCAL_PI * multiScatter;
+  #else
+    #include <lights_fragment_end>
+  #endif`
+
 export function specializeSurface(fragment: string, dielectric: boolean, useSceneBasis = false) {
   const shaded = fragment
     .replace('#include <envmap_physical_pars_fragment>', useSceneBasis ? sceneEnvironment : environment)
@@ -63,5 +92,7 @@ export function specializeSurface(fragment: string, dielectric: boolean, useScen
     .replace('#include <shadowmap_pars_fragment>', pcf)
   // Stone, plaster, wood, paving and bark have zero metalness in every preset.
   // A literal lets the compiler discard the conductor-only multiscattering terms.
-  return dielectric ? shaded.replace('#include <metalnessmap_fragment>', 'const float metalnessFactor = 0.0;') : shaded
+  return dielectric ? shaded
+    .replace('#include <metalnessmap_fragment>', 'const float metalnessFactor = 0.0;')
+    .replace('#include <lights_fragment_end>', dielectricLighting) : shaded
 }

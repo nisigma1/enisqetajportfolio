@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { displayFace, textFace } from '../type'
-import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { MeshGroup } from './baked-mesh'
 import type { Obstacle } from './level'
 import { cutBlock } from './street-model'
@@ -44,6 +44,48 @@ const origin = new T.Vector3(),
 const unit = new T.Vector3(1, 1, 1),
   rotation = new T.Quaternion()
 const boxGeo = new T.BoxGeometry()
+
+// Venue batches are freshly merged, non-indexed Float32 triangles. Compact
+// them in place: each write is at or behind the current read cursor. Positions
+// select candidates only. All attributes must match, including seam normals.
+function indexVenueBatch(geometry: T.BufferGeometry) {
+  const attributes = Object.values(geometry.attributes)
+  if (attributes.some(attribute => attribute instanceof T.InterleavedBufferAttribute)) return
+  const position = geometry.getAttribute('position')
+  const buckets = new Map<number, number>()
+  const next = new Int32Array(position.count)
+  const indices = new Uint32Array(position.count)
+  let count = 0
+  function matches(a: number, b: number) {
+    for (const { array, itemSize } of attributes) {
+      for (let j = 0; j < itemSize; ++j) {
+        if (array[a * itemSize + j] !== array[b * itemSize + j]) return false
+      }
+    }
+    return true
+  }
+  for (let i = 0; i < position.count; i++) {
+    const key = position.getX(i) + position.getY(i) * 31 + position.getZ(i) * 997
+    const first = buckets.get(key) ?? -1
+    let match = first
+    while (match !== -1 && !matches(i, match)) match = next[match]
+    if (match === -1) {
+      match = count++
+      next[match] = first
+      buckets.set(key, match)
+      for (const { array, itemSize } of attributes) {
+        for (let j = 0; j < itemSize; ++j) array[match * itemSize + j] = array[i * itemSize + j]
+      }
+    }
+    indices[i] = match
+  }
+  for (const [name, attribute] of Object.entries(geometry.attributes)) {
+    const { array, itemSize } = attribute
+    geometry.setAttribute(name, new T.BufferAttribute(array.slice(0, count * itemSize), itemSize, attribute.normalized))
+  }
+  geometry.setIndex(new T.BufferAttribute(count < 65536 ? new Uint16Array(indices) : indices, 1))
+}
+
 const makeCanvas = (w: number, h: number) => {
   const c = document.createElement('canvas')
   c.width = w
@@ -156,9 +198,14 @@ export class VenueKit {
     mesh.applyMatrix4(
       new T.Matrix4().compose(origin.set(...pos), rotation, unit.set(...scale)),
     )
-    if (finish !== 'lamp' && finish !== 'paint') {
+    // Solid enamel, metal and glass use vertex colour and environment light.
+    // No texture samples use the extruder's UVs or a tangent basis here.
+    if (finish === 'lamp' || finish === 'paint' || finish === 'metal' || finish === 'glass') {
+      mesh.deleteAttribute('uv')
+      mesh.deleteAttribute('tangent')
+    } else {
       metreUV(mesh, finish)
-      if (finish !== 'glass') this.surfaceTangents(mesh)
+      this.surfaceTangents(mesh)
     }
     const col = new T.Color(c)
     const colors = new Float32Array(mesh.attributes.position.count * 3)
@@ -777,13 +824,8 @@ export class VenueKit {
     for (const [mat, batch] of this.geometries) {
       const joined = mergeGeometries(batch)
       if (!joined) throw new Error('Incompatible venue geometry')
-      // Reuse fully identical corners in large static room batches. UV, color,
-      // normal and tangent all participate in the key, preserving finish seams.
-      if (!joined.index && joined.attributes.position.count >= 384) {
-        const indexed = mergeVertices(joined, 1e-7)
-        add(mat, indexed)
-        joined.dispose()
-      } else add(mat, joined)
+      if (!joined.index && joined.attributes.position.count >= 384) indexVenueBatch(joined)
+      add(mat, joined)
       batch.forEach((geo) => geo.dispose())
     }
     this.geometries.clear()

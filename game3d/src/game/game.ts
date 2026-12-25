@@ -202,7 +202,7 @@ export async function startGame(
   cam.camera.layers.enable(Player.bodyLayer)
   view.atlas.layers.enable(Player.bodyLayer)
   district.sun.shadow.camera.layers.enable(Player.bodyLayer)
-  const interiors = new HouseVisibility()
+  const interiors = new HouseVisibility(scene)
   interiors.illuminate(district.sun.shadow.camera)
   avatar.root.userData.dynamicShadow = true
   visibleAvatar = avatar
