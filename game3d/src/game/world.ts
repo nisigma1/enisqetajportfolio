@@ -469,6 +469,7 @@ export function createWorld(
       mesh.setMatrixAt(i, o.matrix)
     })
     mesh.renderOrder = list[0].color === '#25273f' ? 1 : 2
+    mesh.userData.fixedInstances = true
     group.add(mesh)
     disposables.push(g, mat, mesh)
   }

@@ -49,6 +49,7 @@ export function spatialInstances(matrices: T.Matrix4[], geometry: T.BufferGeomet
   }
   return [...cells.values()].map(cell => {
     const mesh = new T.InstancedMesh(geometry, material, cell.length)
+    mesh.userData.fixedInstances = true
     cell.forEach((matrix, i) => mesh.setMatrixAt(i, matrix))
     mesh.computeBoundingSphere()
     return mesh

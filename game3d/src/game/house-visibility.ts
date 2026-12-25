@@ -53,34 +53,153 @@ const entrances = activeHouseIndices.map(index => {
 })
 const interiorMask = entrances.reduce((mask, entry) => mask | (1 << entry.layer), 0)
 
+// The rear wall in world-city is solid for its full height. Project its
+// inset rectangle away from the eye. A box must fit behind all four edges
+// at BOTH ends of its depth interval to be safely hidden by one wall.
+class RearWall {
+  private readonly corners: T.Vector3[]
+  private readonly centre: T.Vector3
+  private readonly bounds: T.Box3
+  private readonly edges = Array.from({ length: 4 }, () => new T.Plane())
+  private readonly back = new T.Plane()
+
+  constructor(index: number) {
+    const [x, z, w, d, h, yaw] = districtHouses[index]
+    const side = new T.Vector3(Math.cos(yaw), 0, -Math.sin(yaw))
+    const normal = new T.Vector3(Math.sin(yaw), 0, Math.cos(yaw))
+    this.centre = new T.Vector3(x, (z < -7.5 ? .9 : 0) + h / 2, z)
+      .addScaledVector(normal, -d / 2 + .105)
+    this.back.setFromNormalAndCoplanarPoint(normal, this.centre)
+    this.corners = [[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v]) => {
+      const point = this.centre.clone().addScaledVector(side, u * (w / 2 - .04))
+      point.y += v * (h / 2 - .04)
+      return point
+    })
+    this.bounds = new T.Box3().setFromPoints(this.corners)
+  }
+
+  prepare(eye: T.Vector3, frustum: T.Frustum) {
+    if (!frustum.intersectsBox(this.bounds)) return false
+    // Don't use an occluder that the near plane can cut away.
+    for (const point of this.corners) if (frustum.planes[5].distanceToPoint(point) < .05) return false
+    const distance = this.back.distanceToPoint(eye)
+    if (Math.abs(distance) < .22) return false
+    if (distance > 0) this.back.negate()
+    for (let i = 0; i < 4; i++) {
+      const edge = this.edges[i].setFromCoplanarPoints(eye, this.corners[i], this.corners[(i+1)%4])
+      if (edge.distanceToPoint(this.centre) < 0) edge.negate()
+    }
+    return true
+  }
+
+  hides(bounds: T.Box3) {
+    if (!behind(this.back, bounds)) return false
+    for (const edge of this.edges) if (!behind(edge, bounds)) return false
+    return true
+  }
+}
+
+function behind({ normal: n, constant }: T.Plane, { min, max }: T.Box3) {
+  return n.x * (n.x >= 0 ? min.x : max.x) +
+    n.y * (n.y >= 0 ? min.y : max.y) +
+    n.z * (n.z >= 0 ? min.z : max.z) + constant > .01
+}
+
+/** Keep original matrices for the sun. Only the view copy is compacted,
+ * retaining order and colours. An unchanged view uploads no instance data. */
+class InstanceView {
+  readonly view: T.InstancedMesh
+  private readonly boxes: T.Box3[] = []
+  private readonly indices: Int32Array
+
+  constructor(readonly source: T.InstancedMesh) {
+    if (!source.boundingSphere) source.computeBoundingSphere()
+    const view = this.view = source.clone(false)
+    view.castShadow = false
+    view.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    view.instanceColor?.setUsage(T.DynamicDrawUsage)
+    source.layers.set(shadowOnlyLayer)
+    this.indices = new Int32Array(source.count)
+    const matrix = new T.Matrix4()
+    if (!source.geometry.boundingBox) source.geometry.computeBoundingBox()
+    for (let i = 0; i < source.count; i++) {
+      this.indices[i] = i
+      source.getMatrixAt(i, matrix)
+      matrix.premultiply(source.matrixWorld)
+      this.boxes.push(source.geometry.boundingBox!.clone().applyMatrix4(matrix).expandByScalar(.01))
+    }
+  }
+
+  select(frustum: T.Frustum, walls: RearWall[]) {
+    const { view, source, boxes, indices } = this
+    let count = 0, changed = false
+    next: for (let i = 0; i < boxes.length; i++) {
+      const box = boxes[i]
+      if (!frustum.intersectsBox(box)) continue
+      for (const wall of walls) if (wall.hides(box)) continue next
+      if (indices[count] !== i) {
+        changed = true
+        indices[count] = i
+        for (let k = 0; k < 16; k++)
+          view.instanceMatrix.array[16 * count + k] = source.instanceMatrix.array[16 * i + k]
+        if (view.instanceColor && source.instanceColor) {
+          for (let k = 0; k < 3; k++)
+            view.instanceColor.array[3 * count + k] = source.instanceColor.array[3 * i + k]
+        }
+      }
+      count++
+    }
+    view.count = count
+    if (changed) {
+      view.instanceMatrix.needsUpdate = true
+      if (view.instanceColor) view.instanceColor.needsUpdate = true
+    }
+    return count > 0
+  }
+}
+
 export class HouseVisibility {
   private readonly projection = new T.Matrix4()
   private readonly frustum = new T.Frustum()
   private readonly eye = new T.Vector3()
-  private readonly facades: { mesh: T.Mesh; bounds: T.Box3 }[] = []
+  private readonly walls = activeHouseIndices.map(index => new RearWall(index))
+  private readonly visibleWalls: RearWall[] = []
+  private readonly batches: { mesh: T.Mesh; bounds: T.Box3; mask: number; instances?: InstanceView }[] = []
 
   constructor(scene: T.Scene) {
     // Three's sphere for a long row of windows or a wide, thin sign extends
     // through the shop. Use its fixed world box to reject it at the doorway.
     scene.traverse(mesh => {
-      if (!(mesh instanceof T.Mesh) || mesh.matrixWorldAutoUpdate || mesh.layers.mask !== 1) return
-      if (!(mesh instanceof T.InstancedMesh) && !mesh.userData.streetFacing) return
+      if (!(mesh instanceof T.Mesh) || mesh.matrixWorldAutoUpdate || !mesh.frustumCulled) return
+      const mask = mesh.layers.mask
+      if (mask !== 1 && mask !== (1 << streetSurfaceLayer) && !(mask & interiorMask)) return
+      for (let node: T.Object3D | null = mesh; node; node = node.parent)
+        if (node.userData.workspace || node.userData.dynamicShadow) return
       const source = mesh instanceof T.InstancedMesh ? mesh : mesh.geometry
       if (!source.boundingBox) source.computeBoundingBox()
       const bounds = source.boundingBox!.clone().applyMatrix4(mesh.matrixWorld).expandByScalar(.01)
-      this.facades.push({ mesh, bounds })
+      const instances = mesh instanceof T.InstancedMesh && mesh.userData.fixedInstances && mesh.count > 1
+        ? new InstanceView(mesh) : undefined
+      this.batches.push({ mesh: instances?.view ?? mesh, bounds, mask, instances })
     })
+    for (const { instances } of this.batches)
+      if (instances) instances.source.parent!.add(instances.view)
+  }
+
+  dispose() {
+    for (const { instances } of this.batches) instances?.view.dispose()
   }
 
   prepare(camera: T.Camera) {
+    camera.updateWorldMatrix(true, false)
+    this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     camera.layers.mask &= ~interiorMask
     camera.layers.enable(streetSurfaceLayer)
-    camera.updateWorldMatrix(true, false)
     this.eye.setFromMatrixPosition(camera.matrixWorld)
-    this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     this.frustum.setFromProjectionMatrix(this.projection, camera.coordinateSystem)
-    for (const { mesh, bounds } of this.facades) {
-      mesh.layers.set(this.frustum.intersectsBox(bounds) ? 0 : shadowOnlyLayer)
+    this.visibleWalls.length = 0
+    if (camera instanceof T.PerspectiveCamera) {
+      for (const wall of this.walls) if (wall.prepare(this.eye, this.frustum)) this.visibleWalls.push(wall)
     }
     for (const entry of entrances) {
       const dx = this.eye.x - entry.x, dz = this.eye.z - entry.z
@@ -109,6 +228,18 @@ export class HouseVisibility {
       if (inside || throughGlass || throughSide || (canSeeFront && this.frustum.intersectsBox(entry.doorway))) {
         camera.layers.enable(entry.layer)
       }
+    }
+    for (const { mesh, bounds, mask, instances } of this.batches) {
+      // Leave the light camera independent of the player's line of sight.
+      let visible = (camera.layers.mask & mask) !== 0 && this.frustum.intersectsBox(bounds)
+      if (visible) for (const wall of this.visibleWalls) {
+        if (wall.hides(bounds)) {
+          visible = false
+          break
+        }
+      }
+      if (visible && instances) visible = instances.select(this.frustum, this.visibleWalls)
+      mesh.layers.mask = visible ? mask : (1 << shadowOnlyLayer)
     }
   }
 

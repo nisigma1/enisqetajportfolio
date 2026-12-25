@@ -101,10 +101,8 @@ type PrintRecipe = {
 }
 type CompactScreen = { url: string; width: number; height: number; use: (width: number, height: number) => boolean }
 
-/** Shared geometry and painted signage keep the five venues economical to draw. */
-export class VenueKit {
-  readonly root = new T.Group()
-  printLayer = 0
+/** All venue finishes use per-vertex tints and share the same texture set. */
+export class VenuePalette {
   readonly mats = {
     stone: surfaceMaterial('stone', { vertexColors: true }),
     quarry: surfaceMaterial('quarry', { vertexColors: true }),
@@ -116,6 +114,32 @@ export class VenueKit {
     paint: new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.76 }),
     lamp: new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
   }
+
+  constructor() {
+    const glass = this.mats.glass
+    glass.opacity = 0.12
+    const baseCompile = glass.onBeforeCompile
+    glass.onBeforeCompile = (shader, renderer) => {
+      baseCompile.call(glass, shader, renderer)
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+        float grazing = 1.0 - abs(dot(normalize(normal),normalize(vViewPosition)));
+        diffuseColor.a += 0.55 * pow(clamp(grazing,0.0,1.0), 3.0);
+        #include <opaque_fragment>`,
+      )
+    }
+    glass.customProgramCacheKey = () => 'venue architectural glazing'
+  }
+
+  dispose() {
+    Object.values(this.mats).forEach(releaseSurface)
+  }
+}
+
+export class VenueKit {
+  readonly root = new T.Group()
+  printLayer = 0
   readonly owned: T.Material[] = []
   readonly maps: T.Texture[] = []
   private pictureMaterials = new Map<string, {
@@ -156,6 +180,7 @@ export class VenueKit {
     readonly yaw: number,
     readonly obstacles: Obstacle[],
     private readonly stagePicture: (texture: T.Texture, released: () => boolean) => Promise<void>,
+    readonly mats: VenuePalette['mats'],
     private readonly baked?: MeshGroup[],
     signRows = 4,
   ) {
@@ -169,20 +194,6 @@ export class VenueKit {
     this.world = this.root.matrix.clone()
     this.atlasTexture.colorSpace = T.SRGBColorSpace
     this.atlasTexture.anisotropy = 4
-    const glass = this.mats.glass
-    glass.opacity = 0.12
-    const baseCompile = glass.onBeforeCompile
-    glass.onBeforeCompile = (shader, renderer) => {
-      baseCompile.call(glass, shader, renderer)
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <opaque_fragment>',
-        `
-        float grazing = 1.0 - abs(dot(normalize(normal),normalize(vViewPosition)));
-        diffuseColor.a += 0.55 * pow(clamp(grazing,0.0,1.0), 3.0);
-        #include <opaque_fragment>`,
-      )
-    }
-    glass.customProgramCacheKey = () => 'venue architectural glazing'
   }
   ge(
     g: T.BufferGeometry,
@@ -838,7 +849,6 @@ export class VenueKit {
       if (o instanceof T.Mesh) o.geometry.dispose()
     })
     this.disposed = true
-    Object.values(this.mats).forEach(releaseSurface)
     this.owned.forEach((m) => m.dispose())
     this.maps.forEach((t) => t.dispose())
     this.atlasTexture.dispose()

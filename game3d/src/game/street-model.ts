@@ -232,6 +232,7 @@ export class StreetModel {
           inst.setMatrixAt(i, o.matrix)
         })
         inst.computeBoundingSphere()
+        inst.userData.fixedInstances = true
         mesh = inst
         owned.push(() => inst.dispose())
       }

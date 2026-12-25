@@ -976,6 +976,7 @@ export async function startGame(
     scope.abort()
     input.dispose()
     shadows?.dispose()
+    interiors.dispose()
     district.dispose()
     sites.dispose()
     avatar.dispose()

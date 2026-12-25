@@ -2,7 +2,7 @@ import * as T from 'three'
 import type { BakedDistrict } from './baked-mesh'
 import { StreetDepth } from './street-depth'
 import { venues, type Obstacle } from './level'
-import { VenueKit } from './venue-kit'
+import { VenueKit, VenuePalette } from './venue-kit'
 import type { VenueMotion } from './venue-motion'
 import { buildAtelier } from './atelier'
 import { residentialLayer } from './house-visibility'
@@ -21,6 +21,7 @@ export function createVenues(
   baked?: BakedDistrict,
 ) {
   const depth = new StreetDepth()
+  const palette = new VenuePalette()
   let sketchElapsed: number | undefined
   const buildings = new Map<
     string,
@@ -28,7 +29,7 @@ export function createVenues(
   >()
   for (const v of venues) {
     // A project needs one full sign row. Trim unused rows without resampling the signage.
-    const kit = new VenueKit(v.x, v.y, v.z, v.yaw, obstacles, stagePicture, baked?.get(v.id), 1)
+    const kit = new VenueKit(v.x, v.y, v.z, v.yaw, obstacles, stagePicture, palette.mats, baked?.get(v.id), 1)
     const animate = v.id === 'atelier' ? buildAtelier(kit) : undefined
     const door = v.house === undefined ? undefined : buildProjectDoor(kit, v)
     if (v.house !== undefined) {
@@ -102,6 +103,7 @@ export function createVenues(
     },
     dispose() {
       depth.dispose()
+      palette.dispose()
       for (const b of buildings.values()) {
         scene.remove(b.kit.root)
         b.kit.dispose()
