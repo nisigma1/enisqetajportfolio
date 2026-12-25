@@ -216,6 +216,7 @@ export async function startGame(
     lost = false,
     destroyed = false,
     frozen = false,
+    unfocused = false,
     raf = 0,
     prior = 0,
     lastPresentation = 0,
@@ -627,7 +628,7 @@ export async function startGame(
   }
   function frame(now: number) {
     raf = 0
-    if (destroyed || lost || frozen || document.hidden) return
+    if (destroyed || lost || frozen || unfocused || document.hidden) return
     const sketchRunning = view.station?.id === sketchStationId && sites.sketchState() === 'playing'
     if (!cinema && paused && !sketchRunning && !panelDirty && now > shadowUntil) return
     raf = requestAnimationFrame(frame)
@@ -761,7 +762,7 @@ export async function startGame(
     if (!paused && !transferring && !detailLoading) graphics.tick(raw, now)
   }
   function schedule() {
-    if (!starting && !raf && !destroyed && !lost && !frozen && !document.hidden)
+    if (!starting && !raf && !destroyed && !lost && !frozen && !unfocused && !document.hidden)
       raf = requestAnimationFrame(frame)
   }
   const scope = new AbortController(),
@@ -816,11 +817,14 @@ export async function startGame(
     oldY = physics.y
     oldZ = physics.z
   }
-  function suspend() {
-    frozen = true
+  function stopDrawing() {
     clearMotion()
     cancelAnimationFrame(raf)
     raf = 0
+  }
+  function suspend() {
+    frozen = true
+    stopDrawing()
   }
   function resume() {
     frozen = false
@@ -830,17 +834,27 @@ export async function startGame(
   document.addEventListener(
     'visibilitychange',
     () => {
-      clearMotion()
-      if (document.hidden) {
-        cancelAnimationFrame(raf)
-        raf = 0
-      } else schedule()
+      if (document.hidden) stopDrawing()
+      else {
+        clearMotion()
+        schedule()
+      }
     },
     { signal },
   )
   document.addEventListener('freeze', suspend, { signal })
   document.addEventListener('resume', resume, { signal })
-  window.addEventListener('blur', clearMotion, { signal })
+  // Two side-by-side windows may both be visible. Let the active one use
+  // the GPU, retaining the last presented frame and the current intro pose.
+  window.addEventListener('blur', () => {
+    unfocused = true
+    stopDrawing()
+  }, { signal })
+  window.addEventListener('focus', () => {
+    unfocused = false
+    graphics.resetTiming()
+    schedule()
+  }, { signal })
   window.addEventListener('pagehide', suspend, { signal })
   window.addEventListener('pageshow', resume, { signal })
   let contextGeneration = 0

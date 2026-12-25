@@ -31,10 +31,18 @@ const browser=await chromium.launch({executablePath,args:['--enable-webgl','--ig
 const url=new URL('/explore-3d/#/district/nisigma-onchain', target).href
 try{
  const page=await browser.newPage({viewport:{width:1184,height:666},reducedMotion:'no-preference'})
+ const errors=[]
+ page.on('pageerror', error => errors.push(error.message))
+ page.on('console', message => {
+   if (message.type() === 'error') errors.push(message.text().slice(0, 200))
+ })
+ page.on('response', response => {
+   if (response.status() >= 400) errors.push(response.status() + ' ' + response.url())
+ })
  await page.addInitScript(()=>{
    localStorage.setItem('origin-graphics',JSON.stringify({profile:2,quality:'ultra',resolution:'4k'}))
    const discard=WebGL2RenderingContext.prototype.invalidateFramebuffer
-   window.frames=[]
+   window.drawTimes=[]
    window.timings=[]
    const proto=WebGL2RenderingContext.prototype
    const clear=proto.clear, bind=proto.bindFramebuffer
@@ -44,7 +52,7 @@ try{
      return bind.call(this,target,fbo)
    }
    proto.clear=function(bits){
-     if(!bound && !active && this.canvas.closest('#stage') && window.frames.length%8===0){
+     if(!bound && !active && this.canvas.closest('#stage') && window.drawTimes.length%8===0){
        ext??=this.getExtension('EXT_disjoint_timer_query_webgl2')
        if(ext){
          if(this.getParameter(ext.GPU_DISJOINT_EXT)){queue.forEach(v=>this.deleteQuery(v.q));queue=[]}
@@ -62,7 +70,7 @@ try{
    }
    WebGL2RenderingContext.prototype.invalidateFramebuffer=function(...args){
      if(this.canvas.closest('#stage') && args[1]?.[0]===this.DEPTH) {
-       window.frames.push(performance.now())
+       window.drawTimes.push(performance.now())
        if(active){this.endQuery(ext.TIME_ELAPSED_EXT);queue.push({q:active,cpu:performance.now()-start,zone:window.zone??'start'});active=null}
      }
      return discard.apply(this,args)
@@ -115,7 +123,7 @@ try{
    if(Math.hypot(current[0]-target[0],current[1]-target[1])>radius+.13)throw Error('Unreached '+JSON.stringify({target,current}))
  }
  await page.waitForTimeout(1000)
- const startFrame = await page.evaluate(() => window.frames.length)
+ const startFrame = await page.evaluate(() => window.drawTimes.length)
  const results=[]
  for(const data of buildings){
    await page.evaluate(z=>window.zone=z,Array.isArray(data[0])?'street':data[0])
@@ -150,16 +158,30 @@ try{
    await page.waitForTimeout(550)
    await walk('s',.63,false)
    const point=await sample()
-   const frame=await page.evaluate(()=>window.frames.length)
+   const frame=await page.evaluate(()=>window.drawTimes.length)
    console.log(id,point,frame)
    results.push({id,frame:frame-startFrame})
  }
- const frames=(await page.evaluate(()=>window.frames)).slice(startFrame)
+ const frames=(await page.evaluate(()=>window.drawTimes)).slice(startFrame)
+ assert.ok(frames.length > 1, 'No frame intervals collected')
  const durations=frames.slice(1).map((t,i)=>t-frames[i])
  const sorted=durations.slice().sort((a,b)=>a-b)
  const timings=(await page.evaluate(()=>window.timings)).filter(([zone]) => zone!=='start');
- const stats={url,raster:await raster(),timings,buildings:results,fps:1000*durations.length/(frames.at(-1)-frames[0]),p95:sorted[Math.floor(sorted.length*.95)],frames:durations.length}
+ const median = values => values.length ? values.sort((a,b) => a-b)[Math.floor(values.length/2)] : null
+ const stats = {
+   url, raster: await raster(), timings, buildings: results,
+   fps: 1000 * durations.length / (frames.at(-1) - frames[0]),
+   frames: durations.length,
+   p95: sorted[Math.floor(sorted.length * .95)],
+   p99: sorted[Math.floor(sorted.length * .99)],
+   stallsOver100ms: durations.filter(ms => ms > 100).length,
+   // The CPU timer covers draw submission only. GPU queries are optional.
+   medianSubmissionMs: median(timings.map(t => t[1])),
+   medianGpuMs: median(timings.map(t => t[2])),
+ }
  assert.equal(results.length,13)
+ assert.deepEqual(stats.raster,[3840,2160,4,'ultra',0])
+ assert.deepEqual(errors,[])
  writeFileSync(output,JSON.stringify(stats,null,2))
  console.log(JSON.stringify({...stats,timings:stats.timings.length}))
 }finally{await browser.close()}
