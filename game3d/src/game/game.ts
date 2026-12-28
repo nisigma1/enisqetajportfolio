@@ -24,6 +24,7 @@ import { endSurfacePriming, primeSurfaces, restoreSurfaceSources } from './surfa
 import { frameComplete, queueExhibitUploads, uploadFirstView } from './startup'
 import { nearestDirectory, type DirectoryAction } from './directory'
 import { loadDistrictFonts } from '../type'
+import type { resolveArrival } from './atlas'
 
 export interface Snapshot {
   x: number
@@ -41,6 +42,7 @@ export interface GameEvents {
   loading: (label: string) => void
   state: (s: Snapshot) => void
   introIntent: () => IntroIntent | undefined
+  openingArrival: () => ReturnType<typeof resolveArrival>
   intro: (phase?: IntroPhase, outcome?: IntroOutcome) => void
   use: (v: Venue) => void
   station: (id: string) => void
@@ -330,6 +332,9 @@ export async function startGame(
       performance.mark('origin:exhibits-ready')
     }
   }
+  function prepareArrivalArtwork(venue: Venue) {
+    return prepareVenue(venue).catch(() => unavailable(venue.name + ' image'))
+  }
   function status() {
     const { x, y, z, grounded } = physics,
       near = interactionAt(x, y, z)
@@ -402,7 +407,7 @@ export async function startGame(
     graphics.commitDetail()
     if (v) {
       events.loading('Preparing ' + v.place)
-      const artwork = prepareVenue(v).catch(() => unavailable(v.name + ' image'))
+      const artwork = prepareArrivalArtwork(v)
       await Promise.race([
         artwork,
         new Promise<void>((resolve) => {
@@ -905,11 +910,15 @@ export async function startGame(
     },
     { signal },
   )
-  try {
-    resize()
-    await travel()
+  let openingArrival = events.openingArrival()
+  async function positionOpening(arrival: typeof openingArrival) {
+    await travel(undefined, arrival?.position, arrival?.heading)
     avatar.update(physics.x, physics.y, physics.z, 0, 0, true, 0, reduced, groundAt(physics.x, physics.z))
     cam.update(physics.x, physics.y, physics.z, stepTime, obstacles, true, physics.grounded)
+  }
+  try {
+    resize()
+    await positionOpening(openingArrival)
     events.loading('Preparing graphics and textures')
     performance.mark('origin:shader-preparation-start')
     if (events.introIntent() === 'play') prepareIntro()
@@ -924,6 +933,7 @@ export async function startGame(
     await programs
     const firstIntent = events.introIntent()
     if (cinema && firstIntent !== 'play') {
+      openingArrival = undefined
       if (firstIntent === 'skip') finishIntro('skipped')
       else {
         cinema = undefined
@@ -931,6 +941,15 @@ export async function startGame(
         alignPlayer(home, 0)
       }
     } else if (!cinema && firstIntent === 'skip') finishIntro('skipped', true)
+    if (!firstIntent) {
+      const requested = events.openingArrival()
+      if (requested?.hash !== openingArrival?.hash) {
+        openingArrival = requested
+        await positionOpening(openingArrival)
+        interiors.prepare(cam.camera)
+        await uploadFirstView(renderer, scene, cam.camera)
+      }
+    } else openingArrival = undefined
     const firstCamera = cinema?.camera ?? cam.camera
     events.loading('Drawing the district')
     performance.mark('origin:first-gpu-submit-start')
@@ -965,6 +984,8 @@ export async function startGame(
   host.dataset.renderer = 'webgl'
   events.renderer('webgl')
   performance.mark('district:first-world-frame')
+  if (openingArrival?.venue)
+    void prepareArrivalArtwork(openingArrival.venue).then(() => requestRedraw?.())
   schedule()
   function dispose() {
     destroyed = true
@@ -990,6 +1011,7 @@ export async function startGame(
     canvas.remove()
   }
   return {
+    openingArrival: openingArrival?.hash,
     travel,
     beginIntro,
     finishIntro,

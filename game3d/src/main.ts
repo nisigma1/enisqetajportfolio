@@ -11,6 +11,9 @@ import {
   folioNavigation,
   personPage,
   projectIndex,
+  projectDirectoryCards,
+  projectFacadeImage,
+  type ProjectDirectoryView,
   projectPage,
   projectSearch,
 } from './folio'
@@ -92,6 +95,7 @@ try {
 const reduced = () => motionQuery.matches || preferStill
 let introOffer: IntroIntent | undefined
 let welcomePending = ['', '#/', '#/welcome'].includes(location.hash)
+let launchPosterRoute = ''
 let introPhase: IntroPhase | undefined
 let replayIntro = false
 const visited = new Set<string>()
@@ -108,7 +112,9 @@ type RouteVisit = { key: string; order: number }
 type ReaderReturn = { url: string; order?: number }
 let routeVisit: RouteVisit | undefined
 let readerReturn: ReaderReturn = { url: '#/district' }
-const readingViews = new Map<string, { offset: number; query: string; filter?: string; project?: string }>()
+const readingViews = new Map<string, {
+  offset: number; query: string; filter?: string; project?: string; view?: ProjectDirectoryView; caseLink?: boolean
+}>()
 let stationId = '',
   physicalNext = '',
   chosen = '',
@@ -214,6 +220,13 @@ function showArrival(venue: Venue, position: { x: number; z: number }) {
   arrivalPrompt.textContent = 'Go inside to try the ' + artifact.toLowerCase() + '.'
   arrivalProject.hash = '/read/work/' + venue.id
   arrivalGuide.hidden = false
+}
+function announceArrival(arrival: ReturnType<typeof resolveArrival>) {
+  if (arrival?.venue) {
+    recordVisit(arrival.venue.id)
+    if (!arrival.station) showArrival(arrival.venue, arrival.position)
+  }
+  text(arrival ? 'Arrived at ' + arrival.label : 'Returned to Lantern Square')
 }
 el('#dismiss-arrival').addEventListener('click', () => {
   dismissArrival()
@@ -356,7 +369,9 @@ function rememberReadingView() {
     offset: overlay.scrollTop,
     query: field?.value ?? '',
     filter: content.querySelector<HTMLElement>('[data-project-filter][aria-pressed="true"]')?.dataset.projectFilter,
+    view: content.querySelector('.project-index[data-directory-view="buildings"]') ? 'buildings' : 'cases',
     project: active?.dataset.project ?? previous?.project,
+    caseLink: active ? document.activeElement?.hasAttribute('data-building-case') : previous?.caseLink,
   })
 }
 function restoreReadingView(view: ReturnType<typeof readingViews.get>) {
@@ -364,6 +379,7 @@ function restoreReadingView(view: ReturnType<typeof readingViews.get>) {
   const field = content.querySelector<HTMLInputElement>('#project-search')
   if (field) {
     field.value = view.query
+    setProjectDirectoryView(view.view ?? 'cases')
     for (const button of content.querySelectorAll<HTMLElement>('[data-project-filter]'))
       button.setAttribute('aria-pressed', String(button.dataset.projectFilter === (view.filter ?? 'all')))
     filterProjects(field)
@@ -371,7 +387,12 @@ function restoreReadingView(view: ReturnType<typeof readingViews.get>) {
   overlay.scrollTop = view.offset
   if (view.project) {
     const card = content.querySelector<HTMLElement>('[data-project="' + CSS.escape(view.project) + '"]')
-    if (card && !card.hidden) (card.matches('a') ? card : card.querySelector('a'))?.focus({ preventScroll: true })
+    if (card && !card.hidden) {
+      const target = view.caseLink && card.querySelector<HTMLAnchorElement>('[data-building-case]')
+      const primary = card.matches('a') ? card : card.querySelector('a')
+      const link = target || primary
+      link?.focus({ preventScroll: true })
+    }
   }
 }
 const returnButton =
@@ -890,14 +911,7 @@ function renderRoute() {
           pendingArrival = ''
           if (arrived) {
             loadedDistrict = url
-            if (arrival?.venue) recordVisit(arrival.venue.id)
-            if (arrival?.venue && !arrival.station) showArrival(arrival.venue, arrival.position)
-            text(
-              arrival
-                ? 'Arrived at ' +
-                    arrival.label
-                : 'Returned to Lantern Square',
-            )
+            announceArrival(arrival)
           }
         })
       forceArrival = ''
@@ -1075,6 +1089,14 @@ document.addEventListener('click', (e) => {
     'button,a,[data-select]',
   )
   if (!item) return
+  if (item.dataset.projectView === 'cases' || item.dataset.projectView === 'buildings') {
+    const field = content.querySelector<HTMLInputElement>('#project-search')
+    if (!field) return
+    setProjectDirectoryView(item.dataset.projectView)
+    filterProjects(field)
+    rememberReadingView()
+    return
+  }
   if (item.dataset.projectFilter) {
     const field = content.querySelector<HTMLInputElement>('#project-search')
     if (!field) return
@@ -1091,8 +1113,6 @@ document.addEventListener('click', (e) => {
   if (item instanceof HTMLAnchorElement && item.hasAttribute('data-open-world')) {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
     e.preventDefault()
-    const poster = welcome.querySelector<HTMLImageElement>('picture img')?.currentSrc
-    if (poster) stage.style.setProperty('--launch-poster', 'url("' + poster + '")')
     setWelcome(false)
     navigate(fallback ? '#/map' : item.hash || '#/district')
     game?.explore()
@@ -1156,6 +1176,14 @@ document.addEventListener('click', (e) => {
       .catch(() => text('Audio is unavailable on this device.'))
   } else if (item.matches('a[href^="#/"]')) cancelActivation()
 })
+function setProjectDirectoryView(view: ProjectDirectoryView) {
+  const directory = content.querySelector<HTMLElement>('.project-index[data-directory-view]')
+  if (!directory || directory.dataset.directoryView === view) return
+  directory.dataset.directoryView = view
+  directory.innerHTML = projectDirectoryCards(view, !fallback)
+  for (const button of content.querySelectorAll<HTMLElement>('[data-project-view]'))
+    button.setAttribute('aria-pressed', String(button.dataset.projectView === view))
+}
 function filterProjects(field: HTMLInputElement) {
   const normalize = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
   const terms = normalize(field.value.trim()).split(/\s+/).filter(Boolean)
@@ -1290,14 +1318,26 @@ function loadWorldModule() {
   })
 }
 function requestWorld() {
-  if (game || gameRequest || fallback || leavingDocument) return
+  if (game || fallback || leavingDocument) return
   if (!wantsWorld()) {
-    stage.dataset.renderer = 'dormant'
-    boot.hidden = true
+    if (!gameRequest) {
+      stage.dataset.renderer = 'dormant'
+      boot.hidden = true
+    }
     return
   }
+  const arrival = resolveArrival(location.hash.slice(2))
+  if (launchPosterRoute !== location.hash) {
+    launchPosterRoute = location.hash
+    const project = arrival?.venue && findCatalogProject('work/' + arrival.venue.id)
+    if (project) stage.style.setProperty('--launch-poster', 'url("' + projectFacadeImage(project.id) + '")')
+    else if (arrival?.hash === '#/district/enis-home')
+      stage.style.setProperty('--launch-poster', 'url("' + import.meta.env.BASE_URL + 'media/workspace-entry.webp")')
+    else stage.style.removeProperty('--launch-poster')
+  }
+  el('#boot-place').textContent = arrival?.label ?? 'Creative District'
+  if (gameRequest) return
   stage.dataset.renderer = 'loading'
-  el('#boot-place').textContent = resolveArrival(location.hash.replace(/^#\/?/, ''))?.label ?? 'Creative District'
   boot.hidden = false
   bootLabel.textContent = 'Preparing the district'
   gameRequest = Promise.resolve().then(init).finally(() => {
@@ -1327,6 +1367,9 @@ async function init() {
         },
         state: onState,
         introIntent: () => introOffer === 'play' && reduced() ? 'skip' : introOffer,
+        openingArrival: () => mode === 'district' && !introOffer
+          ? resolveArrival(location.hash.slice(2))
+          : undefined,
         intro: onIntro,
         sketch(state) {
           const play = document.querySelector<HTMLButtonElement>('[data-sketch]')
@@ -1358,6 +1401,10 @@ async function init() {
     if (leavingDocument) {
       game.dispose()
       return
+    }
+    if (game.openingArrival && current === game.openingArrival && location.hash === current) {
+      loadedDistrict = current
+      announceArrival(resolveArrival(current.slice(2)))
     }
     if (mode === 'reader' && overlay.open && current === location.hash) {
       // The reader is already usable while the scene starts. Keep its scroll,

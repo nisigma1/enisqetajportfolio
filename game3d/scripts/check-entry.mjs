@@ -79,6 +79,10 @@ try {
     const arrival = page.locator('#arrival-guide')
     await arrival.getByRole('heading', { name, exact: true }).waitFor({ timeout: 30000 })
     assert.equal(new URL(page.url()).hash, '#/district/' + id)
+    if (id === 'malera-pos') {
+      const poster = await page.locator('#stage').evaluate(stage => stage.style.getPropertyValue('--launch-poster'))
+      assert.match(poster, /\/fronts\/malera-pos\.webp/)
+    }
     const raster = await page.locator(walk).evaluate(stage => {
       const gl = stage.querySelector('canvas').getContext('webgl2')
       return [gl.drawingBufferWidth, gl.drawingBufferHeight, gl.getParameter(gl.SAMPLES), stage.dataset.quality, gl.getError()]

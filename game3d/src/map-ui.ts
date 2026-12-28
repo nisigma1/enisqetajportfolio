@@ -1,9 +1,11 @@
 import { mapDestinations, type MapView } from './game/map'
 import { storyStops } from './game/atlas'
 import { stations } from './game/stations'
+import { buildingByProject } from './game/exhibits'
 import { icon } from './game/icons'
 import { canal } from './game/terrain'
-import { escapeHtml as esc } from './folio'
+import { escapeHtml as esc, projectFacadeImage } from './folio'
+import { findCatalogProject } from './portfolio-projects'
 import './atlas-ui.css'
 
 type MapActions = {
@@ -88,6 +90,8 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
     scaleText = find('#atlas-scale-value'),
     openProject = find<HTMLAnchorElement>('[data-map-open]')
   const summary = find('#map-summary')
+  const preview = find('.map-destination-preview')
+  const photo = find<HTMLImageElement>('#map-destination-photo')
   const cataloguePanel = document.createElement('details')
   cataloguePanel.className = 'map-catalogue-panel'
   const catalogueButton = document.createElement('summary')
@@ -122,7 +126,7 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
   routeInfo.className = 'map-route-info'
   routeInfo.setAttribute('role', 'status')
   routeInfo.hidden = true
-  summary.after(routeInfo)
+  preview.after(routeInfo)
   const group = document.createElementNS(ns, 'svg')
   group.setAttribute('aria-hidden', 'true')
   layer.append(group)
@@ -242,8 +246,9 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
     const field = glyph.parentElement!
     if (place) field.style.setProperty('--destination-tone', place.color)
     else field.style.removeProperty('--destination-tone')
-    summary.hidden = !place
-    summary.textContent = station ? station.label : (place?.summary ?? '')
+    preview.hidden = !place
+    const building = place && buildingByProject.get(place.id)
+    summary.textContent = station?.label ?? building?.label ?? place?.summary ?? ''
     root.dataset.selection = place ? 'selected' : 'overview'
     find('#map-atelier').hidden = selected !== 'atelier'
     find('#map-chapter-field').hidden =
@@ -252,10 +257,24 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
     travel.hidden = !place
     travel.textContent = station ? 'Go to exhibit' : 'Go to entrance'
     exhibitField.hidden = !place || selected === 'atelier'
-    const project = place?.venue.house !== undefined ? 'work/' + place.id : ''
+    const project = place && findCatalogProject('work/' + place.id)
     openProject.hidden = !project
-    if (project) openProject.setAttribute('href', '#/read/' + project)
-    else openProject.removeAttribute('href')
+    photo.hidden = !project
+    if (project) {
+      const src = projectFacadeImage(project.id)
+      if (photo.getAttribute('src') !== src) {
+        delete photo.dataset.ready
+        photo.setAttribute('src', src)
+        void photo.decode().then(() => {
+          if (photo.getAttribute('src') === src) photo.dataset.ready = 'true'
+        }).catch(() => {})
+      }
+      openProject.setAttribute('href', '#/read/work/' + project.id)
+    } else {
+      delete photo.dataset.ready
+      photo.removeAttribute('src')
+      openProject.removeAttribute('href')
+    }
     if (latest) render(latest, true)
   }
   function select(id: string, savedStop?: string) {

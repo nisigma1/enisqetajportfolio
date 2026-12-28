@@ -5,6 +5,12 @@
   --rule: #d7cebd;
   --folio-accent: #24473b;
 }
+@media (min-width: 761px) {
+  body:has(#stage[data-renderer='dormant']) #overlay.folio-panel:is(:has(.project-directory-hero), :has(.case-hero)) {
+    inset-inline: 0;
+    margin-inline: auto;
+  }
+}
 .folio-panel .folio-hero.project-directory-hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -23,7 +29,8 @@
   letter-spacing: -.061em;
 }
 #overlay.folio-panel .project-directory-hero p { margin: 0; color: #f5efdb; line-height: 1.45; text-wrap: pretty; }
-.project-directory-hero img { width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: 61% 52%; }
+.project-directory-hero picture { min-width: 0; min-height: 0; }
+.project-directory-hero img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 61% 52%; }
 .project-entry-return {
   display: inline-flex;
   min-height: 44px;
@@ -41,6 +48,33 @@
   margin: 0 0 1.1rem;
   padding-bottom: .85rem;
   border-bottom: 1px solid var(--rule);
+}
+.project-view-switch {
+  display: flex;
+  grid-column: 1 / -1;
+  align-self: start;
+  justify-self: start;
+  max-width: 100%;
+  padding: .19rem;
+  border: 1px solid #a9a38f;
+  border-radius: .45rem;
+  background: #eae1cd;
+}
+.project-view-switch button {
+  min-height: 44px;
+  padding: .48rem .83rem;
+  border: 1px solid transparent;
+  border-radius: .3rem;
+  background: transparent;
+  color: #234035;
+  font: 650 .84rem / 1.15 var(--text);
+  cursor: pointer;
+}
+.project-view-switch button:hover { background: #f7f1e5; }
+.project-view-switch button[aria-pressed='true'] {
+  border-color: #284137;
+  background: #233e33;
+  color: #fffaf0;
 }
 .project-filters { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; }
 .project-filters button {
@@ -61,6 +95,42 @@
 .folio-panel .project-index .project-entry { background: #fffaf0; border-radius: .45rem; }
 .folio-panel .project-index .project-entry:hover { border-color: #475b4c; box-shadow: 0 4px 18px #25190f15; }
 .folio-panel .project-index .project-entry > .project-index-copy { padding: .78rem .84rem .84rem; }
+.folio-panel .project-index[data-directory-view='buildings'] > li {
+  align-self: start;
+  overflow: hidden;
+  border: 1px solid #b7b0a0;
+  border-radius: .45rem;
+  background: #fffaf0;
+}
+.folio-panel .project-index[data-directory-view='buildings'] .project-entry {
+  grid-template-columns: 1fr;
+  border: 0;
+  border-radius: 0;
+}
+.folio-panel .project-index[data-directory-view='buildings'] img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: #ded7c5;
+}
+.project-building-action {
+  font-weight: 650;
+  color: #315842;
+}
+.building-case-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: .48rem .84rem;
+  border-top: 1px solid #ded4bf;
+  color: #234035;
+  font-size: .78rem;
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+.building-case-link:hover { background: #f0e7d4; }
+.building-case-link:focus-visible { outline-offset: -3px; }
 .project-index-copy .project-index-category {
   display: block;
   margin-bottom: .35rem;
@@ -132,9 +202,25 @@
 }
 .folio-panel .case-hero .product-figure { margin: 0; border-radius: .42rem; background: #ede5d4; }
 .folio-panel .case-hero .product-figure img { border-radius: .25rem; }
-.folio-panel .case-hero .case-district-link { gap: .55rem; border-color: #20372c; background: #20372c; }
-.folio-panel .case-hero .case-district-link span { color: #ffdc72; }
-.folio-panel .case-hero .case-district-link:hover { background: #355747; }
+.folio-panel .case-district-link {
+  display: grid;
+  grid-template-columns: minmax(5rem, 28%) 1fr auto;
+  align-items: center;
+  gap: clamp(.6rem, 2vw, 1.4rem);
+  overflow: hidden;
+  margin: 1rem 0;
+  padding-inline-end: clamp(.7rem, 2vw, 1.25rem);
+  border: 1px solid #20372c;
+  border-radius: .45rem;
+  background: #20372c;
+  color: #fffaf0;
+  font: 570 clamp(1.55rem, 4vw, 2.75rem) / 1.08 'Newsreader', Georgia, serif;
+  letter-spacing: -.035em;
+  text-decoration: none;
+}
+.folio-panel .case-district-link:hover { background: #355747; }
+.folio-panel .case-district-link img { width: 100%; height: 100%; min-block-size: 4.2rem; object-fit: cover; }
+.folio-panel .case-district-link span[aria-hidden] { color: #ffdc72; }
 .folio-panel .case-hero:not(:has(.product-figure)) {
   grid-template-columns: 1fr;
   grid-template-areas: 'title' 'links';

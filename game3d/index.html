@@ -39,7 +39,7 @@
         role="application"
         tabindex="0"
         aria-label="Playable third-person district. Move with WASD or the arrow keys. Drag to look. Press E to interact, M for the map, or V for a portrait."
-        data-renderer="loading"
+        data-renderer="dormant"
       ></div>
       <div class="vignette" aria-hidden="true"></div>
       <header class="top-hud hud">
@@ -71,7 +71,7 @@
         <div class="entry-hero">
           <picture class="entry-photo">
             <source srcset="/media/visit-district-portrait.webp" media="(max-width: 720px) and (orientation: portrait)" />
-            <img src="/media/visit-district.webp" width="1840" height="1035" alt="The explorer beside the row of project buildings in Enis’s 3D district" fetchpriority="high" />
+            <img src="/media/visit-district.webp" width="1840" height="1035" alt="The explorer beside the row of project buildings in Enis’s 3D district" fetchpriority="high" loading="lazy" />
           </picture>
           <header class="entry-header">
             <div class="entry-brand"><span class="entry-monogram" aria-hidden="true">EQ</span> Enis Qetaj</div>
@@ -96,19 +96,19 @@
         </div>
         <div class="entry-stops" role="group" aria-label="Preview a place in the district">
           <button type="button" data-entry-stop="district" aria-pressed="true">
-            <img src="/media/visit-district-thumb.webp" alt="" width="320" height="180" decoding="async" />
+            <img src="/media/visit-district-thumb.webp" alt="" width="320" height="180" loading="lazy" decoding="async" />
             <span><strong>Canal Quarter</strong><small>Start here</small></span>
           </button>
           <button type="button" data-entry-stop="checkout" aria-pressed="false">
-            <img src="/media/visit-checkout-thumb.webp" alt="" width="320" height="180" decoding="async" />
+            <img src="/media/visit-checkout-thumb.webp" alt="" width="320" height="180" loading="lazy" decoding="async" />
             <span><strong>Malera POS</strong><small>Checkout showroom</small></span>
           </button>
           <button type="button" data-entry-stop="gallery" aria-pressed="false">
-            <img src="/media/visit-gallery-thumb.webp" alt="" width="320" height="180" decoding="async" />
+            <img src="/media/visit-gallery-thumb.webp" alt="" width="320" height="180" loading="lazy" decoding="async" />
             <span><strong>Leonita Bajrami</strong><small>Painting gallery</small></span>
           </button>
           <button type="button" data-entry-stop="lab" aria-pressed="false">
-            <img src="/media/visit-lab-thumb.webp" alt="" width="320" height="180" decoding="async" />
+            <img src="/media/visit-lab-thumb.webp" alt="" width="320" height="180" loading="lazy" decoding="async" />
             <span><strong>ChainLogic</strong><small>Document lab</small></span>
           </button>
         </div>
@@ -137,7 +137,10 @@
               <span class="map-destination-icon" aria-hidden="true" hidden></span><strong id="map-place">Choose a place</strong><span class="map-chevron" aria-hidden="true">⌄</span>
               <select id="map-destination" aria-label="Destination"></select>
             </label>
-            <p id="map-summary" hidden></p>
+            <div class="map-destination-preview" hidden>
+              <img id="map-destination-photo" alt="" width="320" height="180" decoding="async" hidden>
+              <p id="map-summary"></p>
+            </div>
             <label id="map-exhibit-field" hidden><span>Project exhibit</span><select id="map-exhibit" aria-label="Project exhibit"></select></label>
             <div id="map-atelier" hidden>
               <label><span>In the atelier</span><select id="map-room" aria-label="Atelier stop"><option value="entrance">Entrance</option><option value="bio">Bio</option><option value="story">Story</option><option value="atelier/sketch">Sketch workbench</option><option value="contact">Contact</option></select></label>

@@ -59,8 +59,24 @@
   text-wrap: balance;
 }
 
-#world-map #map-summary {
-  margin-inline: .12rem;
+#world-map .map-destination-preview:not([hidden]) { display: grid; }
+#world-map .map-destination-preview:has(img:not([hidden])) {
+  grid-template-columns: minmax(4.5rem, 34%) minmax(0, 1fr);
+  gap: .5rem;
+  align-items: center;
+}
+#map-destination-photo {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border: 1px solid #899b9a;
+  border-radius: .32rem;
+}
+#map-destination-photo:not([data-ready]) { visibility: hidden; }
+#world-map #map-summary { margin: 0 .12rem; }
+@media (max-height: 460px) {
+  #world-map .map-destination-preview:not([hidden]) { display: none; }
 }
 
 #world-map .map-route-info {
@@ -295,7 +311,7 @@
 }
 
 @media (max-width: 650px) and (max-height: 590px) and (orientation: portrait) {
-  #world-map #map-summary {
+  #world-map .map-destination-preview:not(:has(img:not([hidden]))) {
     display: none;
   }
 }

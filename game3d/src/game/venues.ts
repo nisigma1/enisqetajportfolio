@@ -28,8 +28,8 @@ export function createVenues(
     { kit: VenueKit; animate: VenueMotion | undefined; active: number; target: number; sincePress: number; door?: ReturnType<typeof buildProjectDoor> }
   >()
   for (const v of venues) {
-    // A project needs one full sign row. Trim unused rows without resampling the signage.
-    const signRows = v.id === 'chainlogic' ? 2 : 1
+    // Street prints share one row. The research lab also has an indoor dashboard.
+    const signRows = v.id === 'chainlogic' || v.id === 'nisigma-onchain' ? 2 : 1
     const kit = new VenueKit(v.x, v.y, v.z, v.yaw, obstacles, stagePicture, palette.mats, baked?.get(v.id), signRows)
     const animate = v.id === 'atelier' ? buildAtelier(kit) : undefined
     const door = v.house === undefined ? undefined : buildProjectDoor(kit, v)

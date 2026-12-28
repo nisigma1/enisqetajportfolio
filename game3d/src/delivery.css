@@ -73,7 +73,23 @@
 body[data-scene-mode='map'] #experience .top-hud { display: none; }
 
 #experience .vignette {
-  background: linear-gradient(180deg, #0d181b4a, transparent 18%, transparent 80%, #0b171a43);
+  background: none;
+}
+#experience .vignette::before,
+#experience .vignette::after {
+  position: absolute;
+  inset-inline: 0;
+  content: '';
+}
+#experience .vignette::before {
+  top: 0;
+  height: 18%;
+  background: linear-gradient(180deg, #0d181b4a, transparent);
+}
+#experience .vignette::after {
+  bottom: 0;
+  height: 20%;
+  background: linear-gradient(180deg, transparent, #0b171a43);
 }
 #experience .bottom-hud {
   left: var(--ui-left);

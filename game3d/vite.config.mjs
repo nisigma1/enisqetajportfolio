@@ -24,6 +24,18 @@ export default defineConfig({
             preload.href = ${JSON.stringify('/' + game.fileName)};
             document.head.append(preload);
           }`,
+        }, {
+          tag: 'script',
+          injectTo: 'head',
+          children: `if (['', '#/', '#/welcome', '#welcome'].includes(location.hash)) {
+            const preload = document.createElement('link');
+            preload.rel = 'preload';
+            preload.as = 'image';
+            preload.fetchPriority = 'high';
+            preload.href = matchMedia('(max-width: 720px) and (orientation: portrait)').matches
+              ? '/media/visit-district-portrait.webp' : '/media/visit-district.webp';
+            document.head.append(preload);
+          }`,
         }] : []
       },
     },
