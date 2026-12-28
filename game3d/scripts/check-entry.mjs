@@ -19,6 +19,24 @@ function watch(page) {
 const walk = '#stage[data-renderer=webgl][data-view=walk][data-paused=false]'
 
 try {
+  const early = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+  let releaseEntry
+  const waitForEntry = new Promise(resolve => { releaseEntry = resolve })
+  await early.route(/\/assets\/index-[\w-]+\.js$/, async route => {
+    await waitForEntry
+    await route.continue()
+  })
+  await early.goto(url, { waitUntil: 'commit' })
+  try {
+    await early.getByRole('heading', { name: 'Walk through my work.' }).waitFor({ timeout: 12000 })
+    await early.locator('.entry-photo img').evaluate(img => img.decode())
+    assert.equal(await early.evaluate(() => performance.getEntriesByName('district:ui-ready').length), 0)
+  } finally {
+    releaseEntry()
+  }
+  await early.close()
+  console.log('The entrance is visible before the interface script runs')
+
   for (const viewport of [
     { width: 1440, height: 900 }, { width: 390, height: 844 },
     { width: 320, height: 568 }, { width: 844, height: 390 },
@@ -108,7 +126,13 @@ try {
   await fallback.evaluate(() => { location.hash = '#/read/work' })
   await fallback.getByRole('heading', { name: 'Projects', exact: true }).waitFor()
   assert.equal(await fallback.locator('.project-index [data-project]:visible').count(), 13)
-  console.log('Project index remained available after a WebGL startup failure')
+  await fallback.locator('[data-project="malera-pos"] .project-entry').click()
+  await fallback.getByRole('button', { name: 'Try demo', exact: true }).tap()
+  const receipt = fallback.locator('#project-demo')
+  await receipt.getByRole('heading', { name: 'Checkout terminal' }).waitFor()
+  await receipt.getByRole('button', { name: 'Add Espresso' }).tap()
+  assert.equal(await receipt.locator('[data-total]').textContent(), '€1.50')
+  console.log('Project reading and the sample checkout remained usable after a WebGL startup failure')
 } finally {
   await browser.close()
 }

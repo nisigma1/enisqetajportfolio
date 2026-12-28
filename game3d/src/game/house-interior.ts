@@ -3,8 +3,9 @@ import type { Masonry } from './world-kit'
 import { freskimHouse, freskimHouseName, houseDoor, houseDoorHeight, houseDoorWidth, houseSideWindow } from './houses'
 import { buildingByHouse } from './exhibits'
 import { createWorkspaceProps } from './workspace-props'
+import { workspaceDeskOffset } from './workspace-location'
 
-export { setFreskimWorkspace } from './workspace-props'
+export { projectDeskScreen, setFreskimWorkspace } from './workspace-props'
 
 type Interior = {
   index: number; width: number; depth: number; height: number
@@ -197,7 +198,7 @@ export function furnishHouse(m: Masonry, scene: T.Group, room: Interior, exterio
   scene.add(panes)
   resources.push(paneGeometry, paneMaterial, glassMap, panes)
 
-  const desktopZ = rear + .70, screenTurn = .27
+  const desktopZ = rear + workspaceDeskOffset, screenTurn = .27
   const walnut = '#9e7655', charcoal = '#384246', brass = '#a68b61'
   // Three acoustic panels and a continuous desk raceway conceal the wiring.
   for (const centre of [-.98, 0, .98]) {

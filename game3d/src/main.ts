@@ -52,6 +52,10 @@ const arrivalGuide = el('#arrival-guide')
 const arrivalName = el('#arrival-name')
 const arrivalPrompt = el('#arrival-prompt')
 const arrivalProject = el<HTMLAnchorElement>('#arrival-project')
+const walkGuide = el('#walk-guide'),
+  walkDestination = el('#walk-destination'),
+  walkDirection = el('#walk-direction'),
+  walkDistance = el('#walk-distance')
 const introSkip = el<HTMLButtonElement>('#intro-skip')
 const introCaption = el('#intro-caption')
 const welcome = el('#district-welcome')
@@ -124,6 +128,7 @@ let stationId = '',
   loadedDistrict = '#/district'
 let preserveWalkingPosition = false
 let arrivalOrigin: { x: number; z: number } | undefined
+let walkingArrival: ReturnType<typeof atlasArrival> | undefined
 let leftSquare = false
 let invoker: HTMLElement | null = null,
   revision = 0
@@ -187,9 +192,10 @@ function skipIntro() {
 }
 function onState(s: Snapshot) {
   state = s
+  showWalkingHint(s.walking)
   if (arrivalOrigin && Math.hypot(s.x - arrivalOrigin.x, s.z - arrivalOrigin.z) > 1.1) dismissArrival()
   if (Math.hypot(s.x - home.x, s.z - home.z) > 0.72) leftSquare = true
-  const showGuide = !leftSquare && mode === 'district' && current === '#/district' &&
+  const showGuide = !walkingArrival && !leftSquare && mode === 'district' && current === '#/district' &&
     !fallback && !introOffer && !introPhase && stage.dataset.renderer === 'webgl'
   if (squareGuide.hidden === showGuide) squareGuide.hidden = !showGuide
   const nearby = s.station ? byStation(s.station) : undefined
@@ -198,6 +204,7 @@ function onState(s: Snapshot) {
   if (touchUse.disabled === active) touchUse.disabled = !active
   const label = s.utility === 'map' ? 'Open district map'
     : s.utility === 'settings' ? 'Open settings'
+    : s.utility === 'workspace' ? 'Open project desk'
     : nearby?.artifact ? 'Try ' + nearby.artifact
     : nearby ? 'View ' + nearby.title
     : (s.near?.action ?? 'Interact')
@@ -228,6 +235,45 @@ function announceArrival(arrival: ReturnType<typeof resolveArrival>) {
   }
   text(arrival ? 'Arrived at ' + arrival.label : 'Returned to Lantern Square')
 }
+function stopWalking() {
+  if (!walkingArrival) return
+  walkingArrival = undefined
+  game?.stopWalkingGuide()
+  walkGuide.hidden = true
+}
+function showWalkingHint(hint: Snapshot['walking']) {
+  if (!walkingArrival || !hint) {
+    if (!walkGuide.hidden) walkGuide.hidden = true
+    return
+  }
+  if (hint.kind === 'arrived') {
+    const arrival = walkingArrival
+    stopWalking()
+    announceArrival(arrival)
+    return
+  }
+  walkGuide.hidden = false
+  walkGuide.toggleAttribute('data-route-unavailable', hint.kind === 'unavailable')
+  const angle = hint.kind === 'turn' ? hint.angle : 0
+  const turn = Math.abs(angle)
+  const side = angle < 0 ? 'left' : 'right'
+  const direction = hint.kind === 'unavailable' ? 'No walking route from here'
+    : turn < 15 ? 'Straight ahead'
+    : turn < 40 ? 'Bear ' + side
+    : turn >= 150 ? 'Turn around'
+    : 'Turn ' + side
+  const distance = hint.kind === 'turn' ? hint.metres + ' m' : ''
+  if (walkDirection.textContent !== direction) walkDirection.textContent = direction
+  if (walkDistance.textContent !== distance) walkDistance.textContent = distance
+  const rotation = angle + 'deg'
+  if (walkGuide.style.getPropertyValue('--walk-angle') !== rotation)
+    walkGuide.style.setProperty('--walk-angle', rotation)
+}
+el('#stop-walking').addEventListener('click', () => {
+  stopWalking()
+  stage.focus({ preventScroll: true })
+  text('Walking directions stopped.')
+})
 el('#dismiss-arrival').addEventListener('click', () => {
   dismissArrival()
   stage.focus({ preventScroll: true })
@@ -312,7 +358,7 @@ function showProjectDemo(button: HTMLElement, toggle: boolean) {
   if (button.getAttribute('aria-busy') === 'true') return
   button.setAttribute('aria-busy', 'true')
   void import('./project-demos').then(({ mountProjectDemo }) => {
-    if (!target.isConnected || !overlay.open || mode !== 'inspect') return
+    if (!target.isConnected || !overlay.open || (mode !== 'inspect' && mode !== 'reader')) return
     if (!target.dataset.demoMounted) mountProjectDemo(target, id)
     target.hidden = false
     button.setAttribute('aria-expanded', 'true')
@@ -506,9 +552,25 @@ function selectMap(id: string, stopId?: string) {
 function mapTravel() {
   const place = mapDestinations.find((item) => item.id === chosen)
   if (!place) return
+  stopWalking()
   const arrival = atlasArrival(place.venue, mapUI.child())
   forceArrival = arrival.hash
   navigate(arrival.hash)
+}
+function walkFromAtlas() {
+  const place = mapDestinations.find((item) => item.id === chosen)
+  if (!game || !place) return
+  const arrival = atlasArrival(place.venue, mapUI.child())
+  if (!game.startWalkingGuide(arrival.position)) {
+    text('No walking route from here.')
+    return
+  }
+  walkingArrival = arrival
+  walkDestination.textContent = arrival.label
+  dismissArrival()
+  squareGuide.hidden = true
+  navigate(loadedDistrict)
+  text('Walking route to ' + arrival.label + '.')
 }
 function fallbackMap(place: string, stop?: string) {
   const options = mapDestinations
@@ -882,6 +944,7 @@ function renderRoute() {
   if (entryRoute) {
     if (overlay.open) overlay.close()
     game?.pause(true)
+    stopWalking()
     invoker = null
     if (old && old !== url) el('#welcome-title').focus({ preventScroll: true })
   } else if (mode === 'district') {
@@ -901,8 +964,10 @@ function renderRoute() {
     if (replayIntro && game) {
       replayIntro = false
       loadedDistrict = '#/district'
+      stopWalking()
       game.beginIntro()
     } else if (game && (loadedDistrict !== url || explicitlyTravelled)) {
+      stopWalking()
       pendingArrival = url
       void game
         .travel(arrival?.venue, arrival?.position, arrival?.heading)
@@ -975,7 +1040,9 @@ function renderRoute() {
   } else if (mode === 'map') {
     el('#atlas-progress').textContent = visitProgress()
     mapUI.markVisits(visited)
-    const saved = history.state?.originAtlas
+    const saved = history.state?.originAtlas ?? (walkingArrival
+      ? { place: walkingArrival.venue.id, stop: walkingArrival.station?.id }
+      : undefined)
     const place = mapDestinations.some(item => item.id === saved?.place) ? saved.place : ''
     if (fallback) fallbackMap(place, saved?.stop)
     else {
@@ -1148,6 +1215,10 @@ document.addEventListener('click', (e) => {
     mapTravel()
     return
   }
+  if (item.hasAttribute('data-map-guide')) {
+    walkFromAtlas()
+    return
+  }
   if (item.dataset.select) {
     const candidate = item.dataset.select
     selectMap(candidate)
@@ -1297,6 +1368,7 @@ function renderStatus(value: 'webgl' | 'fallback' | 'lost') {
   document.body.classList.toggle('unavailable', fallback)
   el('#map-fallback').hidden = !fallback
   if (fallback) {
+    stopWalking()
     if (welcomePending) return
     setWelcome(false)
     introOffer = undefined
@@ -1380,7 +1452,7 @@ async function init() {
         },
         use: activated,
         station: onStation,
-        utility: (action) => navigate('#/' + action),
+        utility: (action) => navigate(action === 'workspace' ? '#/read/work' : '#/' + action),
         openLink,
         mapFrame: mapUI.render,
         map: () => navigate('#/map'),

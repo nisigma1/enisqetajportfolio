@@ -10,7 +10,7 @@ import { createVenues } from './venues'
 import { initPhysics, DistrictPhysics, stepTime } from './physics'
 import { FollowCamera } from './camera'
 import { DistrictCinematic, introDuration, introExit, introHeading, type IntroIntent, type IntroOutcome, type IntroPhase } from './cinematic'
-import { setFreskimWorkspace } from './house-interior'
+import { projectDeskScreen, setFreskimWorkspace } from './house-interior'
 import { WorldView, closestStation, type MapView } from './world-view'
 import { sketchStationId, stations } from './stations'
 export type { MapView } from './world-view'
@@ -25,6 +25,12 @@ import { frameComplete, queueExhibitUploads, uploadFirstView } from './startup'
 import { nearestDirectory, type DirectoryAction } from './directory'
 import { loadDistrictFonts } from '../type'
 import type { resolveArrival } from './atlas'
+import { WalkGuide, type WalkHint } from './walk-guide'
+import { workspaceInReach } from './workspace-location'
+
+type WorldAction = DirectoryAction | 'workspace'
+const nearbyUtility = (x: number, y: number, z: number): WorldAction | undefined =>
+  workspaceInReach(x, y, z) ? 'workspace' : nearestDirectory(x, y, z)
 
 export interface Snapshot {
   x: number
@@ -33,10 +39,11 @@ export interface Snapshot {
   yaw: number
   grounded: boolean
   movementIntent?: GameInput['intent']
-  utility?: DirectoryAction
+  utility?: WorldAction
   near?: Venue
   station?: string
   place: string
+  walking?: WalkHint
 }
 export interface GameEvents {
   loading: (label: string) => void
@@ -48,7 +55,7 @@ export interface GameEvents {
   station: (id: string) => void
   openLink: (id: string) => void
   sketch: (state: 'idle' | 'playing' | 'complete') => void
-  utility: (id: DirectoryAction) => void
+  utility: (id: WorldAction) => void
   mapFrame: (view: MapView) => void
   map: () => void
   hud: () => void
@@ -320,6 +327,7 @@ export async function startGame(
   observer.observe(host)
   const nearbyLoaded = new Set<string>()
   const painted = new Set<string>()
+  let walkingGuide: WalkGuide | undefined
   let nextExhibitLoad = 0, exhibitLoading = false, lastMotion = -Infinity
   const moving = () => input.intent !== 'idle' || Math.abs(xVel) + Math.abs(zVel) >= .08 || !physics.grounded
   const streetIdle = (now: number) => !moving() && now - lastMotion >= 200
@@ -359,6 +367,9 @@ export async function startGame(
         void prepareVenue(upcoming).catch(() => {}).finally(() => { exhibitLoading = false })
       }
     }
+    const walking = !paused && !transferring && !cinema && view.mode === 'walk' && !cam.isPortrait
+      ? walkingGuide?.update(physics, cam.movementYaw, input.intent !== 'idle') : undefined
+    if (walking?.kind === 'arrived') walkingGuide = undefined
     events.state({
       x,
       y,
@@ -367,9 +378,10 @@ export async function startGame(
       grounded,
       movementIntent: input.intent,
       near,
-      utility: nearestDirectory(x, y, z),
+      utility: nearbyUtility(x, y, z),
       station: closestStation(x, y, z)?.id,
       place: currentPlace(x, z),
+      walking,
     })
     const readings = {
       x: x.toFixed(3),
@@ -520,8 +532,8 @@ export async function startGame(
     if (lost || transferring) return
     if (view.station) { useContactOrProduct(); return }
     if (paused) return
-    const directory = nearestDirectory(physics.x, physics.y, physics.z)
-    if (directory) { events.utility(directory); return }
+    const utility = nearbyUtility(physics.x, physics.y, physics.z)
+    if (utility) { events.utility(utility); return }
     const station = closestStation(physics.x, physics.y, physics.z)
     if (station) { sound.signal(station.venueId); events.station(station.id); return }
     const venue = interactionAt(physics.x, physics.y, physics.z)
@@ -594,7 +606,7 @@ export async function startGame(
   function finishIntro(outcome: IntroOutcome, pendingSkip = false) {
     if (!cinema && !pendingSkip) return
     cinema = undefined
-    setFreskimWorkspace(scene, 0, 1)
+    setFreskimWorkspace(scene, projectDeskScreen, 1)
     alignPlayer()
     clearMotion()
     input.pause(starting || paused || lost)
@@ -937,7 +949,7 @@ export async function startGame(
       if (firstIntent === 'skip') finishIntro('skipped')
       else {
         cinema = undefined
-        setFreskimWorkspace(scene, 0, 1)
+        setFreskimWorkspace(scene, projectDeskScreen, 1)
         alignPlayer(home, 0)
       }
     } else if (!cinema && firstIntent === 'skip') finishIntro('skipped', true)
@@ -1012,6 +1024,13 @@ export async function startGame(
   }
   return {
     openingArrival: openingArrival?.hash,
+    startWalkingGuide(destination: XZ) {
+      const guide = new WalkGuide(physics, destination, obstacles)
+      if (!guide.available) return false
+      walkingGuide = guide
+      return true
+    },
+    stopWalkingGuide() { walkingGuide = undefined },
     travel,
     beginIntro,
     finishIntro,

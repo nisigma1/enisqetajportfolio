@@ -12,7 +12,7 @@
 }
 #experience .quick-nav :is(a:hover, a[aria-current='page']) { color: #251c12; background: #ffd86b; }
 
-#square-guide, #arrival-guide {
+#square-guide, #arrival-guide, #walk-guide {
   --way-ink: #f5efde;
   --way-accent: #ffdc72;
   color: var(--way-ink);
@@ -67,6 +67,62 @@ body:is(.hud-hidden, .unavailable, [data-intro]) #arrival-guide,
   font-weight: 650;
   text-underline-offset: .2em;
 }
+
+#walk-guide:not([hidden]) {
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--ui-top) + 60px);
+  left: 50%;
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0,1fr) 44px;
+  align-items: center;
+  gap: .6rem;
+  width: min(21rem, calc(100% - var(--ui-left) - var(--ui-right)));
+  min-height: 56px;
+  padding: .3rem .45rem;
+  transform: translateX(-50%);
+  box-shadow: 0 3px 10px #10181564;
+}
+body:not([data-scene-mode='district']) #walk-guide:not([hidden]),
+body:is(.unavailable, [data-intro]) #walk-guide:not([hidden]) { display: none; }
+.walk-guide-arrow {
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid #f1dca86b;
+  border-radius: .32rem;
+  color: var(--way-accent);
+}
+.walk-guide-arrow svg {
+  width: 1.22rem;
+  height: 1.22rem;
+  transform: rotate(var(--walk-angle, 0deg));
+}
+#walk-guide[data-route-unavailable] .walk-guide-arrow svg { opacity: .38; }
+.walk-guide-copy strong { display: block; color: var(--way-accent); font-size: .99rem; }
+.walk-guide-copy p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .2rem .52rem;
+  margin: .17rem 0 0;
+  font-size: .76rem;
+}
+#walk-distance:not(:empty)::before { content: '·'; margin-inline-end: .52rem; }
+#stop-walking {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid transparent;
+  border-radius: .25rem;
+  color: var(--way-ink);
+  background: transparent;
+  pointer-events: auto;
+  cursor: pointer;
+}
+#stop-walking:hover { border-color: #f1dca861; }
 
 #overlay.station-panel:has(.exhibit-controls) {
   --exhibit-accent: #ffdb71;

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { inflateAsset } from './inflate-asset'
 
 const blocks = import.meta.glob<string>('../generated/*.bc7.gz',{eager:true,import:'default',query:'?url'})
 export function blockTextureURL(path:string) {
@@ -6,8 +7,8 @@ export function blockTextureURL(path:string) {
 }
 async function readLevels(url: string, side: number) {
   const response=await fetch(url)
-  if(!response.ok || !response.body)throw Error('Block texture unavailable')
-  const bytes=new Uint8Array(await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+  if(!response.ok)throw Error('Block texture unavailable')
+  const bytes=new Uint8Array(await inflateAsset(response))
   const levels:T.CompressedTextureMipmap[]=[]
   let offset=0
   for(let size=side;size>=1;size=Math.floor(size/2)){

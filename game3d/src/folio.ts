@@ -6,6 +6,7 @@ import {
   profile,
 } from './content'
 import { projectCatalog, type CatalogProject } from './portfolio-projects'
+import { buildingByProject } from './game/exhibits'
 
 export const escapeHtml = (value: unknown) =>
   String(value ?? '').replace(/[&<>"']/g, (character) => {
@@ -129,7 +130,8 @@ export const projectFacadeImage = (id: string) => import.meta.env.BASE_URL + 'me
 
 export function projectDirectoryCards(view: ProjectDirectoryView, canExplore: boolean) {
   const buildings = view === 'buildings'
-  return projectCatalog.map((project, index) => {
+  const projects = buildings ? projectCatalog.filter(project => buildingByProject.has(project.id)) : projectCatalog
+  return projects.map((project, index) => {
     const id = escapeHtml(project.id)
     const caseUrl = '#/read/work/' + id
     const visit = buildings && canExplore
@@ -171,6 +173,7 @@ export function projectSearch() {
 
 export function projectPage(project: CatalogProject, canExplore: boolean) {
   const index = projectCatalog.indexOf(project)
+  const canTry = buildingByProject.has(project.id)
   const neighbour = (offset: number, label: string) => {
     const next = projectCatalog[index + offset]
     return next ? `<a href="#/read/work/${escapeHtml(next.id)}"><small>${label}</small><strong>${escapeHtml(next.name)}</strong></a>` : ''
@@ -203,12 +206,16 @@ export function projectPage(project: CatalogProject, canExplore: boolean) {
         <p>${escapeHtml(project.description)}</p>
         ${project.launch ? `<p class="case-category">${escapeHtml(project.launch)}</p>` : ''}
       </header>
-      <div class="links project-links" aria-label="Project links">${links}</div>
+      <div class="links project-links" aria-label="Project links">
+        ${canTry ? `<button type="button" class="case-demo-trigger" data-project-demo="${escapeHtml(project.id)}" aria-expanded="false" aria-controls="project-demo">Try demo</button>` : ''}
+        ${links}
+      </div>
       ${project.image ? `<figure class="product-figure">
         <img src="${escapeHtml(project.image)}" decoding="async" alt="${escapeHtml(project.imageAlt)}">
         ${project.caption || project.imageCredit ? `<figcaption><span>${escapeHtml(project.caption)}</span><small>${escapeHtml(project.imageCredit)}</small></figcaption>` : ''}
       </figure>` : ''}
       </div>
+      ${canTry ? '<section class="project-demo case-demo" id="project-demo" aria-label="Project demonstration" hidden></section>' : ''}
       ${caseNotes.length ? `<dl class="case-notes">${caseNotes.join('')}</dl>` : ''}
       ${canExplore ? `<a class="case-district-link" href="#/district/${escapeHtml(project.id)}">
         <img src="${escapeHtml(projectFacadeImage(project.id))}" alt="" width="320" height="180" loading="lazy" decoding="async">

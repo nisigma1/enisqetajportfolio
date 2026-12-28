@@ -49,7 +49,7 @@ export default defineConfig({
       // before fetch sees it. The .bin resource carries the same gzip bytes.
       const packed = this.emitFile({ type: 'asset', name: 'physics.wasm.bin', source: gzipSync(wasm, { level: 9 }) })
       const plain = this.emitFile({ type: 'asset', name: 'physics.wasm', source: wasm })
-      const transport = `('DecompressionStream' in globalThis
+      const transport = `(typeof DecompressionStream === 'function'
         ? fetch(import.meta.ROLLUP_FILE_URL_${packed}).then(response => {
             if (!response.ok || !response.body) throw new Error('Physics could not be downloaded')
             return new Response(response.body.pipeThrough(new DecompressionStream('gzip')), {headers:{'Content-Type':'application/wasm'}})

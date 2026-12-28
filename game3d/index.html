@@ -2,9 +2,9 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <link rel="preload" href="/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/Inter-SemiBold.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/InterDisplay-SemiBold.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/Inter-Regular-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/Inter-SemiBold-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/InterDisplay-SemiBold-latin.woff2" as="font" type="font/woff2" crossorigin />
     <meta
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"
@@ -67,6 +67,12 @@
         <p id="arrival-prompt"></p>
         <a id="arrival-project" href="#/read/work">Read the case study <span aria-hidden="true">↗</span></a>
       </aside>
+      <aside id="walk-guide" class="hud" aria-label="Walking directions" hidden>
+        <span class="walk-guide-arrow" data-icon="origin" aria-hidden="true"></span>
+        <div class="walk-guide-copy"><strong id="walk-destination"></strong>
+          <p><span id="walk-direction"></span><span id="walk-distance"></span></p></div>
+        <button type="button" id="stop-walking" aria-label="Stop walking route" data-icon="close"></button>
+      </aside>
       <section id="district-welcome" aria-labelledby="welcome-title" hidden>
         <div class="entry-hero">
           <picture class="entry-photo">
@@ -113,6 +119,12 @@
           </button>
         </div>
       </section>
+      <script>
+        if (['', '#/', '#/welcome', '#welcome'].includes(location.hash)) {
+          document.getElementById('district-welcome').hidden = false;
+          document.getElementById('stage').inert = true;
+        }
+      </script>
       <div id="boot">
         <div class="launch-status" role="status">
           <span class="loading-dot" aria-hidden="true"></span>
@@ -148,7 +160,8 @@
             </div>
           </div>
           <div class="map-decisions">
-            <button type="button" class="action" data-map-travel hidden>Travel here</button>
+            <button type="button" class="action" data-map-guide disabled hidden>Walk there</button>
+            <button type="button" class="ghost-action" data-map-travel hidden>Travel here</button>
             <a class="ghost-action" data-map-open hidden>Read case study</a>
           </div>
         </div>

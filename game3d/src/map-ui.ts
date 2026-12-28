@@ -89,6 +89,7 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
     scale = find('#atlas-scale-line'),
     scaleText = find('#atlas-scale-value'),
     openProject = find<HTMLAnchorElement>('[data-map-open]')
+  const walkGuide = find<HTMLButtonElement>('[data-map-guide]')
   const summary = find('#map-summary')
   const preview = find('.map-destination-preview')
   const photo = find<HTMLImageElement>('#map-destination-photo')
@@ -254,6 +255,8 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
     find('#map-chapter-field').hidden =
       selected !== 'atelier' || room.value !== 'story'
     const travel = find('[data-map-travel]')
+    walkGuide.hidden = true
+    walkGuide.disabled = true
     travel.hidden = !place
     travel.textContent = station ? 'Go to exhibit' : 'Go to entrance'
     exhibitField.hidden = !place || selected === 'atelier'
@@ -327,6 +330,7 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
     trail.setAttribute('points', route)
     chevrons.setAttribute('d', routeChevrons(routePoints))
     const distance = destination?.walkingMetres
+    walkGuide.hidden = walkGuide.disabled = distance === undefined || distance < 1
     const caption = !destination ? '' : distance === undefined
       ? 'No walking route from here' : distance < 1 ? 'At the destination'
       : 'Walking route · ' + Math.round(distance) + ' m'
@@ -335,7 +339,7 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
     routeInfo.classList.toggle('has-route', distance !== undefined && distance >= 1)
     // Measure the label dimensions in two layout passes, then reuse them
     // while the player, camera or projected route moves.
-    const pinLayout = w + 'x' + h + ':' + document.fonts.status
+    const pinLayout = w + 'x' + h + ':' + document.fonts.status + ':' + selected
     if (pinSizeLayout !== pinLayout) {
       pinSizeLayout = pinLayout
       const buttons = [...pins.values()].map(({ button }) => button)
@@ -612,6 +616,8 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
     setReady(false)
     latest = undefined
     player.hidden = true
+    walkGuide.hidden = true
+    walkGuide.disabled = true
     group.style.display = 'none'
     for (const { button } of pins.values()) button.hidden = true
     for (const label of texts.values()) label.hidden = true
