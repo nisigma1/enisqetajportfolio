@@ -43,6 +43,9 @@ const menuLink = el('#menu-btn')
 const squareGuide = el('#square-guide')
 const introSkip = el<HTMLButtonElement>('#intro-skip')
 const introCaption = el('#intro-caption')
+const welcome = el('#district-welcome')
+const welcomeImage = welcome.querySelector<HTMLImageElement>('img')!
+let welcomePainted = false
 const boot = el('#boot')
 const bootLabel = el('#boot-label')
 const playDescription = stage.getAttribute('aria-label')!
@@ -79,8 +82,8 @@ try {
   preferStill = localStorage.getItem('origin-motion') === 'reduced'
 } catch {}
 const reduced = () => motionQuery.matches || preferStill
-let introOffer: IntroIntent | undefined = !reduced() &&
-  ['', '#/', '#/district'].includes(location.hash) ? 'play' : undefined
+let introOffer: IntroIntent | undefined
+let welcomePending = ['', '#/'].includes(location.hash)
 let introPhase: IntroPhase | undefined
 let replayIntro = false
 const visited = new Set<string>()
@@ -153,6 +156,11 @@ function onIntro(phase?: IntroPhase, outcome?: IntroOutcome) {
   if (outcome) introOffer = undefined
   updateIntroUI()
 }
+function setWelcome(show: boolean) {
+  welcomePending = show
+  welcome.hidden = !show
+  stage.inert = show
+}
 function skipIntro() {
   if (!introPhase && introOffer !== 'play') return
   if (game && introPhase) game.finishIntro('skipped')
@@ -174,6 +182,7 @@ function onState(s: Snapshot) {
   if (touchUse.disabled === active) touchUse.disabled = !active
   const label = s.utility === 'map' ? 'Open district map'
     : s.utility === 'settings' ? 'Open settings'
+    : nearby?.artifact ? 'Try ' + nearby.artifact
     : nearby ? 'View ' + nearby.title
     : (s.near?.action ?? 'Interact')
   if (interactLabel.textContent !== label) {
@@ -232,6 +241,11 @@ function activated(v: Venue) {
   activationTimer = window.setTimeout(() => finish(true), reduced() ? 50 : 780)
 }
 function openLink(id: string) {
+  if (id.startsWith('work/') && mode === 'inspect' && id === stationId && stage.dataset.stationId === id) {
+    const button = content.querySelector<HTMLButtonElement>('[data-project-demo]')
+    if (button) showProjectDemo(button, false)
+    return
+  }
   const url = byStation(id)?.links?.[0]?.url
   if (
     mode === 'inspect' &&
@@ -240,9 +254,32 @@ function openLink(id: string) {
     url &&
     approved.has(url)
   ) {
-    if (id.startsWith('work/')) navigate('#/read/' + id)
-    else window.open(url, '_blank', 'noopener,noreferrer')
+    window.open(url, '_blank', 'noopener,noreferrer')
   }
+}
+function showProjectDemo(button: HTMLElement, toggle: boolean) {
+  const id = button.dataset.projectDemo
+  const target = content.querySelector<HTMLElement>('#project-demo')
+  if (!id || !target) return
+  if (!target.hidden) {
+    if (toggle) {
+      target.hidden = true
+      button.setAttribute('aria-expanded', 'false')
+    }
+    return
+  }
+  if (button.getAttribute('aria-busy') === 'true') return
+  button.setAttribute('aria-busy', 'true')
+  void import('./project-demos').then(({ mountProjectDemo }) => {
+    if (!target.isConnected || !overlay.open || mode !== 'inspect') return
+    if (!target.dataset.demoMounted) mountProjectDemo(target, id)
+    target.hidden = false
+    button.setAttribute('aria-expanded', 'true')
+    target.querySelector('h3')?.focus({ preventScroll: true })
+    if (target.getBoundingClientRect().bottom > overlay.getBoundingClientRect().bottom)
+      target.scrollIntoView({ block: 'nearest' })
+  }).catch(() => text('The exhibit could not open. Try again.'))
+    .finally(() => button.removeAttribute('aria-busy'))
 }
 function saveInvoker() {
   if (
@@ -343,10 +380,12 @@ function stationControls(s: Station) {
     return '<div class="exhibit-controls"><div class="exhibit-heading"><p>' +
       esc(s.label) + '</p><h2 id="panel-title" tabindex="-1">' + esc(s.title) +
       '</h2></div><div class="station-actions">' +
-      '<a class="action" data-reading href="#/read/' + esc(s.id) + '">Read case study</a>' +
+      '<button class="action" type="button" aria-expanded="false" aria-controls="project-demo" data-project-demo="' +
+      esc(s.venueId) + '">Try exhibit</button>' +
+      '<a class="ghost-action" data-reading href="#/read/' + esc(s.id) + '">Read case study</a>' +
       (external ? '<a class="ghost-action" href="' + esc(external.url) +
         '" target="_blank" rel="noopener noreferrer">' + esc(external.label) + '</a>' : '') +
-      returnButton + '</div></div>'
+      returnButton + '</div><section class="project-demo" id="project-demo" aria-label="Exhibit demonstration" hidden></section></div>'
   }
   const primary = s.links?.[0]
   const external =
@@ -769,7 +808,7 @@ function renderRoute() {
   if (mode !== 'inspect' || lastStation !== stationId)
     delete stage.dataset.stationId
   document.body.dataset.sceneMode = mode
-  boot.toggleAttribute('data-portfolio', mode === 'district' && raw === 'district' && !game)
+  if (welcomePending) setWelcome(raw === 'district')
   const currentNav = raw.startsWith('read/') ? raw.slice(5) : raw === 'controls' ? 'settings' : raw
   const navigationPage =
     currentNav === 'atelier' || currentNav === 'studio'
@@ -790,6 +829,7 @@ function renderRoute() {
       return
     }
     game?.explore()
+    if (welcomePending && game) game.pause(true)
     const explicitlyTravelled = forceArrival === url
     if (replayIntro && !game) {
       replayIntro = false
@@ -846,6 +886,10 @@ function renderRoute() {
       stationControls(activeStation) + (game ? '' :
         '<p class="station-loading" role="status">Preparing the 3D exhibit…</p>'),
     )
+    if (physical) {
+      const button = content.querySelector<HTMLButtonElement>('[data-project-demo]')
+      if (button) showProjectDemo(button, false)
+    }
     if (game) {
       // A visitor who activated a station on foot is already at its return
       // point. They can close the panel before the exhibit camera settles.
@@ -989,6 +1033,18 @@ document.addEventListener('click', (e) => {
     'button,a,[data-select]',
   )
   if (!item) return
+  if (item.dataset.projectDemo) {
+    showProjectDemo(item, true)
+    return
+  }
+  if (item.hasAttribute('data-open-world')) {
+    e.preventDefault()
+    setWelcome(false)
+    navigate(fallback ? '#/map' : '#/district')
+    game?.explore()
+    stage.focus({ preventScroll: true })
+    return
+  }
   if (item.hasAttribute('data-enter-district')) {
     e.preventDefault()
     replayIntro = !game && !reduced()
@@ -1156,6 +1212,8 @@ function renderStatus(value: 'webgl' | 'fallback' | 'lost') {
   document.body.classList.toggle('unavailable', fallback)
   el('#map-fallback').hidden = !fallback
   if (fallback) {
+    if (welcomePending) return
+    setWelcome(false)
     introOffer = undefined
     introPhase = undefined
     updateIntroUI()
@@ -1166,6 +1224,11 @@ function renderStatus(value: 'webgl' | 'fallback' | 'lost') {
   } else if (wasFallback) renderRoute()
 }
 function wantsWorld() {
+  if (welcomePending) {
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
+    return welcomePainted && !matchMedia('(pointer: coarse)').matches &&
+      !connection?.saveData && !['slow-2g', '2g', '3g'].includes(connection?.effectiveType ?? '')
+  }
   return mode === 'district' || mode === 'map' || mode === 'inspect'
 }
 function requestWorld() {
@@ -1249,8 +1312,16 @@ async function init() {
     renderStatus('fallback')
   }
 }
+setWelcome(welcomePending)
 updateIntroUI()
 renderRoute()
+if (welcomePending) void welcomeImage.decode().catch(() => {}).then(() => {
+  // Give the visible entry its first paint before opening the graphics driver.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    welcomePainted = true
+    if (welcomePending) requestWorld()
+  }))
+})
 performance.mark('district:ui-ready')
 window.addEventListener('pagehide', (e) => {
   cancelActivation()

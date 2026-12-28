@@ -53,26 +53,21 @@ const entrances = activeHouseIndices.map(index => {
 })
 const interiorMask = entrances.reduce((mask, entry) => mask | (1 << entry.layer), 0)
 
-// The rear wall in world-city is solid for its full height. Project its
-// inset rectangle away from the eye. A box must fit behind all four edges
-// at BOTH ends of its depth interval to be safely hidden by one wall.
-class RearWall {
+// Project an inset rectangle of solid masonry away from the eye.
+// A box must fit behind all four sides of that volume to be hidden.
+class SolidWall {
   private readonly corners: T.Vector3[]
-  private readonly centre: T.Vector3
   private readonly bounds: T.Box3
   private readonly edges = Array.from({ length: 4 }, () => new T.Plane())
   private readonly back = new T.Plane()
 
-  constructor(index: number) {
-    const [x, z, w, d, h, yaw] = districtHouses[index]
-    const side = new T.Vector3(Math.cos(yaw), 0, -Math.sin(yaw))
-    const normal = new T.Vector3(Math.sin(yaw), 0, Math.cos(yaw))
-    this.centre = new T.Vector3(x, (z < -7.5 ? .9 : 0) + h / 2, z)
-      .addScaledVector(normal, -d / 2 + .105)
-    this.back.setFromNormalAndCoplanarPoint(normal, this.centre)
+  constructor(private readonly centre: T.Vector3, side: T.Vector3, normal: T.Vector3,
+    width: number, height: number,
+  ) {
+    this.back.setFromNormalAndCoplanarPoint(normal, centre)
     this.corners = [[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v]) => {
-      const point = this.centre.clone().addScaledVector(side, u * (w / 2 - .04))
-      point.y += v * (h / 2 - .04)
+      const point = centre.clone().addScaledVector(side, u * (width / 2 - .04))
+      point.y += v * (height / 2 - .04)
       return point
     })
     this.bounds = new T.Box3().setFromPoints(this.corners)
@@ -97,6 +92,27 @@ class RearWall {
     for (const edge of this.edges) if (!behind(edge, bounds)) return false
     return true
   }
+}
+
+function masonryWalls(index: number) {
+  const [x, z, width, depth, height, yaw] = districtHouses[index]
+  const right = new T.Vector3(Math.cos(yaw), 0, -Math.sin(yaw))
+  const front = new T.Vector3(Math.sin(yaw), 0, Math.cos(yaw))
+  const ground = z < -7.5 ? .9 : 0
+  const rear = new T.Vector3(x, ground + height / 2, z).addScaledVector(front, -depth / 2 + .105)
+  const walls = [new SolidWall(rear, right, front, width, height)]
+  // The lower band of either side wall is solid across both window bays.
+  // The pier at their junction is also solid, clear of the glass and jambs.
+  const floor = storeyHeight(height)
+  const { bay, width: paneWidth, sill } = houseSideWindow(depth, floor)
+  for (const sign of [-1, 1]) {
+    const base = new T.Vector3(x, ground, z).addScaledVector(right, sign * (width / 2 - .105))
+    walls.push(
+      new SolidWall(base.clone().setY(ground + sill / 2), front, right, depth, sill),
+      new SolidWall(base.setY(ground + floor / 2), front, right, bay - paneWidth, floor),
+    )
+  }
+  return walls
 }
 
 function behind({ normal: n, constant }: T.Plane, { min, max }: T.Box3) {
@@ -130,7 +146,7 @@ class InstanceView {
     }
   }
 
-  select(frustum: T.Frustum, walls: RearWall[]) {
+  select(frustum: T.Frustum, walls: SolidWall[]) {
     const { view, source, boxes, indices } = this
     let count = 0, first = boxes.length, last = -1
     next: for (let i = 0; i < boxes.length; i++) {
@@ -174,8 +190,8 @@ export class HouseVisibility {
   private previousLayers = 0
   private readonly frustum = new T.Frustum()
   private readonly eye = new T.Vector3()
-  private readonly walls = activeHouseIndices.map(index => new RearWall(index))
-  private readonly visibleWalls: RearWall[] = []
+  private readonly walls = activeHouseIndices.flatMap(masonryWalls)
+  private readonly visibleWalls: SolidWall[] = []
   private readonly batches: { mesh: T.Mesh; bounds: T.Box3; mask: number; instances?: InstanceView }[] = []
 
   constructor(scene: T.Scene) {

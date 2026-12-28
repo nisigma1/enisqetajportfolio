@@ -5,12 +5,14 @@ import type { Venue } from './level'
 import { architecture, displayBays, storeyHeight, type Architecture } from './project-architecture'
 import type { V3, VenueKit } from './venue-kit'
 import { buildWordmark } from './project-wordmarks'
+import { printExhibitMark } from './exhibit-mark'
 
 type Bay = ReturnType<typeof displayBays>[number]
 const flat: V3 = [0, 0, 0]
 
 function archPane(k: VenueKit, x: number, z: number, w: number, low: number, high: number, style: Architecture) {
   const r = w / 2, spring = high - Math.min(.32, r * .49)
+  if (k.hasBakedGeometry) return spring
   const arch = new T.Shape()
   arch.moveTo(-r, low)
   arch.lineTo(r, low)
@@ -114,6 +116,18 @@ export function buildProjectFrontage(k: VenueKit, venue: Venue, project: Exhibit
   }
 
   buildWordmark(k,project.id,signX,signY,paneZ,signWidth,.53,mount)
+  // The small inset plate identifies the working object visitors will find inside.
+  // It rides on the jamb, outside the moving door and the walking clearance.
+  const plaqueX = centre + (centre > 0 ? -1 : 1) * (halfDoor + .058)
+  k.paint(plaqueX, 1.45, front + .128, .092, .19, (ctx, w, h) => {
+    ctx.scale(w / 96, h / 192)
+    ctx.fillStyle = style.frame
+    ctx.fillRect(0, 0, 96, 192)
+    ctx.strokeStyle = '#ddc6a2'
+    ctx.lineWidth = 3
+    ctx.strokeRect(6, 6, 84, 180)
+    printExhibitMark(ctx, project.kind, 19, 64, 58, '#f7dfb3')
+  })
 
   switch (project.kind) {
     case 'terminal':

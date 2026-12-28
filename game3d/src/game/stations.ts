@@ -19,6 +19,7 @@ export type Station = {
   links?: Link[]
   launch?: string
   demoNote?: string
+  artifact?: string
 }
 
 export type StationMount = {
@@ -46,7 +47,7 @@ function detail(chapter: string, subject: string) {
   return milestones.find((item) => item.id === chapter)!.details.find((entry) => entry.label === subject)!.text
 }
 
-type Writing = Pick<Station, 'id' | 'title' | 'label' | 'copy' | 'links' | 'launch' | 'demoNote'>
+type Writing = Pick<Station, 'id' | 'title' | 'label' | 'copy' | 'links' | 'launch' | 'demoNote' | 'artifact'>
 type Placement = {
   centre: Point
   size: [number, number]
@@ -119,7 +120,7 @@ export const projectInstallations: Installation[] = venues.flatMap(venue => {
   const z = venue.footprint[1] + .66
   return [installation(venue.id, {
     id: 'work/' + project.id, title: project.name, label: building.label,
-    copy: [project.short], links: project.links,
+    copy: [project.short], links: project.links, artifact: building.artifact,
   }, {
     centre: [0, 1.38, z], size: [1.70, 2.10],
     spawn: [0, z + 1.57], distance: 2.47, eyeUp: .21,

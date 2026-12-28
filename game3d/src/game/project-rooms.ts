@@ -4,6 +4,7 @@ import { buildingByProject } from './exhibits'
 import { architecture, storeyHeight } from './project-architecture'
 import { furnishProject } from './project-fitout'
 import { buildExhibitFixture } from './exhibit-fixtures'
+import { printExhibitMark } from './exhibit-mark'
 import type { Venue } from './level'
 import { projectInstallations } from './stations'
 import { VenueKit } from './venue-kit'
@@ -75,13 +76,16 @@ export function buildProjectRoom(k: VenueKit, venue: Venue) {
   k.box(x,titleY,actualZ-.018,1.54,titleHeight+.025,.042,metal,flat,'metal')
   k.stationPage([x,titleY,actualZ+.005],1.50,titleHeight,flat,1,false,station.id,(ctx,tile) => {
     ctx.scale(tile / 640, tile / 76)
-    ctx.fillStyle = '#e5d8b8'
+    ctx.fillStyle = metal
     ctx.fillRect(0,0,640,76)
     ctx.fillStyle = accent
-    ctx.fillRect(0,0,9,76)
-    ctx.fillStyle = dark
-    ctx.font = displayFace(38)
-    ctx.fillText(project.name,24,49,597)
+    ctx.fillRect(0,0,72,76)
+    printExhibitMark(ctx, kind, 13, 15, 46, '#f7e2b7')
+    ctx.fillStyle = '#fff0d0'
+    ctx.font = textFace(25, 600)
+    ctx.fillText(building.artifact, 91, 32, 530)
+    ctx.font = textFace(19)
+    ctx.fillText(project.name, 91, 58, 530)
   })
   if (!project.image) {
     const tags = [['Activity',54,172],['Behavior',238,172],['Capital flows',422,245]] as const

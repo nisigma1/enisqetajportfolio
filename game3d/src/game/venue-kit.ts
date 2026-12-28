@@ -206,6 +206,9 @@ export class VenueKit {
     this.atlasTexture.colorSpace = T.SRGBColorSpace
     this.atlasTexture.anisotropy = 4
   }
+  get hasBakedGeometry() {
+    return this.baked !== undefined
+  }
   ge(
     g: T.BufferGeometry,
     c: Tint,
@@ -578,9 +581,12 @@ export class VenueKit {
   ) {
     this.prints.set(id, { centre, w, h, rotation, screen, draw })
     const tile = capacity > 1 ? 512 : 768
+    // Preserve the raster density along the physical plate, regardless of
+    // aspect ratio. A narrow title strip does not need a square texture.
+    const tileHeight = capacity === 1 ? Math.ceil(tile * h / w / 16) * 16 : tile
     if (!this.pages) {
       const columns = Math.ceil(Math.sqrt(capacity))
-      const canvas = makeCanvas(tile * columns, tile * Math.ceil(capacity / columns))
+      const canvas = makeCanvas(tile * columns, tileHeight * Math.ceil(capacity / columns))
       const map = new T.CanvasTexture(canvas)
       map.colorSpace = T.SRGBColorSpace
       map.anisotropy = 8
@@ -607,14 +613,15 @@ export class VenueKit {
     const page = this.pages
     const index = page.count++
     if (index >= capacity) throw new Error('Station atlas full')
-    const left = (index % page.columns) * tile, top = Math.floor(index / page.columns) * tile
+    const left = (index % page.columns) * tile, top = Math.floor(index / page.columns) * tileHeight
     const drawTile = () => {
       const ctx = page.canvas.getContext('2d')!
       ctx.save()
       ctx.translate(left, top)
       ctx.beginPath()
-      ctx.rect(0, 0, tile, tile)
+      ctx.rect(0, 0, tile, tileHeight)
       ctx.clip()
+      ctx.scale(1, tileHeight / tile)
       draw(ctx, tile)
       ctx.restore()
     }
@@ -625,7 +632,7 @@ export class VenueKit {
     const uv = geometry.attributes.uv
     for (let i = 0; i < uv.count; i++) {
       uv.setXY(i, (left + 2 + uv.getX(i) * (tile - 4)) / page.canvas.width,
-        1 - (top + 2 + (1 - uv.getY(i)) * (tile - 4)) / page.canvas.height)
+        1 - (top + 2 + (1 - uv.getY(i)) * (tileHeight - 4)) / page.canvas.height)
     }
     geometry.rotateX(rotation[0]).rotateY(rotation[1]).translate(...centre)
     this.batch(screen ? page.screen : page.paper, geometry)

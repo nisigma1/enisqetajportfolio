@@ -9,8 +9,6 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"
     />
-    <link rel="preload" href="/media/district-poster.webp?v=channel-signs" as="image" media="(min-width: 701px), (orientation: landscape)" />
-    <link rel="preload" href="/media/district-poster-mobile.webp?v=channel-signs" as="image" media="(max-width: 700px) and (orientation: portrait)" />
     <meta name="theme-color" content="#182636" />
     <meta name="robots" content="noindex,nofollow,noarchive" />
     <title>Enis Qetaj — Interactive Portfolio</title>
@@ -62,16 +60,22 @@
           <a class="ghost-action" href="#/read/work">Browse projects</a>
         </div>
       </aside>
-      <div id="boot" data-portfolio>
-        <section class="launch-portfolio" aria-labelledby="launch-title">
-          <p class="launch-role">Creative Developer &amp; Product Builder</p>
-          <h1 id="launch-title">Enis Qetaj</h1>
-          <p class="launch-description">I build apps, web products and tools for exploring on-chain data.</p>
-          <div class="launch-actions">
-            <a class="action" href="#/read/work">Browse projects</a>
-            <a class="ghost-action" href="#/read/contact">Contact</a>
+      <section id="district-welcome" aria-labelledby="welcome-title" hidden>
+        <div class="entry-copy">
+          <p class="entry-name">Enis Qetaj <span>Interactive portfolio</span></p>
+          <h1 id="welcome-title">Every project has an <em>address.</em></h1>
+          <p class="entry-description">Walk into 13 project buildings and try the work inside.</p>
+          <div class="entry-actions">
+            <a class="entry-primary" href="#/district" data-open-world>Explore in 3D <span aria-hidden="true">↗</span></a>
+            <a class="entry-secondary" href="#/read/work">View projects</a>
           </div>
-        </section>
+        </div>
+        <picture class="entry-photo">
+          <source srcset="/media/district-entry-mobile.webp" media="(max-width: 700px) and (orientation: portrait)" />
+          <img src="/media/district-entry.webp" width="1536" height="864" alt="The explorer on the canal bridge facing the project buildings" fetchpriority="high" decoding="async" />
+        </picture>
+      </section>
+      <div id="boot">
         <div class="launch-status" role="status"><span class="loading-dot" aria-hidden="true"></span><span id="boot-label">Preparing the district</span></div>
       </div>
       <section id="world-map" aria-label="District map" hidden>

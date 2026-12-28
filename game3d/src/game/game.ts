@@ -111,6 +111,7 @@ export async function startGame(
   const scene = new T.Scene(),
     obstacles: Obstacle[] = []
   const baked = await meshes
+  if (baked) performance.mark('origin:district-pack-loaded')
   const district = createWorld(scene, obstacles, baked, gpuBlocks)
   if (firstQuality !== 'low') void district.prepareGlass().catch(() => {})
   performance.mark('origin:district-geometry-built')
@@ -934,16 +935,7 @@ export async function startGame(
     events.loading('Drawing the district')
     performance.mark('origin:first-gpu-submit-start')
     if (shadows && !(mobile && graphics.detail === 'low')) {
-      // Prime the full static sunlight target before drawing the visible frame.
-      // Three restores this scissor only on the screen, so the shadow pass
-      // keeps all its pixels. The next render adds the moving character.
-      const screenScissor = renderer.getScissor(new T.Vector4())
-      renderer.setScissor(0, 0, 0, 0)
-      renderer.setScissorTest(true)
-      try { drawView(firstCamera) } finally {
-        renderer.setScissorTest(false)
-        renderer.setScissor(screenScissor)
-      }
+      shadows.prime(firstCamera)
       performance.mark('origin:static-sun-submitted')
     }
     drawView(firstCamera)

@@ -139,11 +139,11 @@ try{
      if(pz < -22.2) await move([px,-21.45],.35)
      await move([target(1.65)[0],-21.45],.31)
    }
-   await move(target(1.57),.27)
+   await move(target(1.57),.19)
    await turn(yaw)
    const coordinates=await sample()
    const side=(coordinates[0]-x)*Math.cos(yaw)-(coordinates[1]-z)*Math.sin(yaw)-door
-   assert.ok(Math.abs(side)<.44,id+' alignment')
+   assert.ok(Math.abs(side)<.35,id+' alignment: '+JSON.stringify(coordinates))
    const walk=async(key,limit,inside)=>{
      await page.keyboard.down(key)
      try{await page.waitForFunction(({x,z,yaw,front,limit,inside})=>{
@@ -151,6 +151,7 @@ try{
        const depth=(+a.x-x)*Math.sin(yaw)+(+a.z-z)*Math.cos(yaw)-front
        return inside ? depth<limit : depth>limit
      },{x,z,yaw,front:d/2,limit,inside},{timeout:9500})}
+     catch(error){throw Error(id+' '+(inside?'entry':'exit')+' at '+JSON.stringify(await sample()), { cause:error })}
      finally{await page.keyboard.up(key)}
    }
    await walk('w',-.53,true)
@@ -168,6 +169,12 @@ try{
  const sorted=durations.slice().sort((a,b)=>a-b)
  const timings=(await page.evaluate(()=>window.timings)).filter(([zone]) => zone!=='start');
  const median = values => values.length ? values.sort((a,b) => a-b)[Math.floor(values.length/2)] : null
+ const zone = timings.reduce((zones, [name, cpu, gpu]) => {
+   const entry = zones[name] ??= { device: [], submission: [] }
+   entry.device.push(gpu)
+   entry.submission.push(cpu)
+   return zones
+ }, {})
  const stats = {
    url, raster: await raster(), timings, buildings: results,
    fps: 1000 * durations.length / (frames.at(-1) - frames[0]),
@@ -178,10 +185,13 @@ try{
    // The CPU timer covers draw submission only. GPU queries are optional.
    medianSubmissionMs: median(timings.map(t => t[1])),
    medianGpuMs: median(timings.map(t => t[2])),
+   zones: Object.fromEntries(Object.entries(zone).map(([name,{ device, submission }]) => [
+     name, { samples: device.length, medianGpuMs: median(device), medianSubmissionMs: median(submission) }
+   ])),
  }
  assert.equal(results.length,13)
  assert.deepEqual(stats.raster,[3840,2160,4,'ultra',0])
  assert.deepEqual(errors,[])
  writeFileSync(output,JSON.stringify(stats,null,2))
- console.log(JSON.stringify({...stats,timings:stats.timings.length}))
+ console.log(JSON.stringify({...stats,timings:stats.timings.length,zones:undefined}))
 }finally{await browser.close()}
