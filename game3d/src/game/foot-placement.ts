@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { groundAt } from './terrain'
+import { bridgeApproaches, canal, groundAt } from './terrain'
 
 type Foot = { heel: T.Object3D; toe: T.Object3D }
 type SoleSample = {
@@ -20,6 +20,7 @@ type Leg = {
   closest?: SoleSample
   gap: number
   airborne: boolean
+  sinceStrike: number
 }
 
 const soleGap = 0.005
@@ -78,7 +79,7 @@ export class FootPlacement {
       if (!body) continue
       this.legs.push({
         body, thigh, shin, ankle: foot.heel, samples, lift: 0,
-        contact: new T.Vector3(), pinPoint: new T.Vector3(), gap: Infinity, airborne: false,
+        contact: new T.Vector3(), pinPoint: new T.Vector3(), gap: Infinity, airborne: false, sinceStrike: Infinity,
         rotation: [thigh.quaternion.clone(), shin.quaternion.clone(), foot.heel.quaternion.clone()],
       })
     }
@@ -104,6 +105,7 @@ export class FootPlacement {
         leg.lift = 0
         leg.gap = Infinity
         leg.airborne = false
+        leg.sinceStrike = Infinity
       }
     }
   }
@@ -111,6 +113,7 @@ export class FootPlacement {
   update(dt: number, grounded: boolean, floor: number, verticalVelocity: number, speed: number) {
     const slowing = speed < .72 && this.previousSpeed >= .72
     this.previousSpeed = speed
+    for (const leg of this.legs) leg.sinceStrike += dt
     if (!grounded || speed >= 1.45 || floor < -.6) this.planted = undefined
     if (grounded && slowing) {
       let stance: Leg | undefined
@@ -135,8 +138,12 @@ export class FootPlacement {
     this.root.updateMatrixWorld(true)
     this.posing = true
     const pinWeight = grounded
-      ? T.MathUtils.smoothstep(speed, .44, .85) * (1 - T.MathUtils.smoothstep(speed, 3.65, 4.35))
+      ? T.MathUtils.smoothstep(speed, .42, .80) * (1 - .12 * T.MathUtils.smoothstep(speed, 3.4, 5.05))
       : 0
+    const running = T.MathUtils.smoothstep(speed, 2.9, 4.65)
+    const captureHeight = T.MathUtils.lerp(.032, .030, running)
+    const releaseHeight = T.MathUtils.lerp(.064, .077, running)
+    const releaseDistance = T.MathUtils.lerp(.185, .192, running)
     let struck = false
     for (const leg of this.legs) {
       const { body } = leg
@@ -153,6 +160,7 @@ export class FootPlacement {
       const next = T.MathUtils.damp(leg.lift, lift + settle, lift > leg.lift ? 30 : 42, dt)
       leg.lift = Math.max(lift > 0 ? lift : -0.018, next)
       leg.contact.setFromMatrixPosition(leg.ankle.matrixWorld)
+      let raise = leg.lift
       let dx = 0, dz = 0
       if (this.planted === leg) {
         leg.pin = undefined
@@ -167,36 +175,43 @@ export class FootPlacement {
       } else if (pinWeight) {
         // Keep the same point on the sole through the weight-bearing part
         // of the step. Free the heel as it lifts so the boot can roll.
-        if (!leg.pin && clearance < .032 && leg.gap < .039 && leg.closest) {
+        if (!leg.pin && clearance < captureHeight &&
+            (leg.gap < .039 || (dt > .045 && leg.airborne && clearance < .015)) && leg.closest) {
           leg.pin = leg.closest
           leg.pinPoint.copy(this.solePosition(body, leg.pin))
           leg.pinPoint.y = groundAt(leg.pinPoint.x, leg.pinPoint.z)
         }
         if (leg.pin) {
           const { x, y, z } = this.solePosition(body, leg.pin)
-          const support = groundAt(x, z)
+          const step = leg.pinPoint.z >= canal.south && leg.pinPoint.z < canal.rampStart &&
+            bridgeApproaches.some(approach => approach.steps > 0 && Math.abs(leg.pinPoint.x - approach.x) < approach.width / 2)
+          const support = step ? leg.pinPoint.y : groundAt(x, z)
           dx = leg.pinPoint.x - x
           dz = leg.pinPoint.z - z
           const drift = Math.hypot(dx, dz), height = y - support
-          if (height > .064 || drift > .185 || Math.abs(support - leg.pinPoint.y) > .027) {
+          if (height > releaseHeight || drift > releaseDistance || Math.abs(support - leg.pinPoint.y) > .027) {
             leg.pin = undefined
             dx = dz = 0
           } else {
-            const weight = pinWeight * (1 - T.MathUtils.smoothstep(height, .033, .064))
-              * (1 - T.MathUtils.smoothstep(drift, .105, .185))
+            const weight = pinWeight * (1 - T.MathUtils.smoothstep(height, captureHeight, releaseHeight))
+              * (1 - T.MathUtils.smoothstep(drift, releaseDistance * .58, releaseDistance))
             dx *= weight
             dz *= weight
+            // Judge the hip rise against the tread that supports the boot.
+            // Using the height under the drifting animation point made both
+            // feet lift when just one crossed a stair edge.
+            if (step) raise = T.MathUtils.lerp(raise, T.MathUtils.clamp(soleGap - height, -.045, maximumLift), weight)
           }
         }
       } else {
         leg.pin = undefined
       }
-      const adjusted = Math.abs(leg.lift) >= .001 || dx * dx + dz * dz > .000001
-      if (adjusted) this.solve(leg, leg.lift, dx, dz)
+      const adjusted = Math.abs(raise) >= .001 || dx * dx + dz * dz > .000001
+      if (adjusted) this.solve(leg, raise, dx, dz)
       // A small number of sole vertices blend into the shin. Resolve the
       // residual gap after the first solve with the same reach limit.
       let resolved = adjusted ? this.clearance(body, leg) : clearance
-      const residual = Math.min(maximumLift - Math.max(leg.lift, 0), soleGap - resolved)
+      const residual = Math.min(maximumLift - Math.max(raise, 0), soleGap - resolved)
       if (adjusted && residual > .002) {
         this.solve(leg, residual)
         resolved = this.clearance(body, leg)
@@ -206,9 +221,12 @@ export class FootPlacement {
       if (!grounded || leg.gap > .074) leg.airborne = true
       else if (leg.gap < .042 && leg.airborne) {
         leg.airborne = false
-        if (dt > 0 && speed > .47) {
+        // A lifted heel can bring a different part of the same sole through
+        // contact a few frames later. It still belongs to the same step.
+        if (dt > 0 && speed > .47 && leg.sinceStrike > .235) {
           this.strike.copy(leg.contact)
           struck = true
+          leg.sinceStrike = 0
         }
       }
     }

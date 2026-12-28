@@ -10,11 +10,11 @@
     "scope": "Original body, skeleton, original material and source walk and run"
   },
   "adaptation": {
-    "reference": "Original fictional character based on MakeHuman anatomical mesh",
-    "likeness": "One continuous anatomical head and neck from the CC0 MakeHuman mesh, with fitted eyes, photographic skin detail and rig weights.",
-    "wardrobe": "Refitted black jersey with stitched cuffs, custom graphite denim, court sneakers with layered soles, dark acetate spectacles and an analogue wristwatch.",
-    "animation": "Retargeted shoulders, elbows, wrists and foot angles, with authored idle, takeoff, fall and landing. Each finger has separate base and tip joints for the introduction and gameplay.",
-    "rights": "The source body's CC0 dedication applies to the source asset. The anatomical head and skin are derived from the CC0 MakeHuman assets, with fictional generated portrait detail.",
+    "reference": "Fictional visitor with original facial proportions",
+    "likeness": "Sculpted head and neck built from the CC0 MakeHuman topology and stock skin atlas, with a tailored short02 hairstyle, individually tinted eyes and adapted expression targets.",
+    "wardrobe": "Fitted slate cotton crew neck, charcoal denim, court sneakers with layered soles and an analogue wristwatch.",
+    "animation": "Independent thumb opposition and finger curl, retargeted shoulders, elbows and wrists, and ground contact correction for walking, sprinting and stair treads.",
+    "rights": "The source body's CC0 dedication applies to the source asset. The head topology, stock skin atlas and short02 hairstyle are derived from the CC0 MakeHuman assets.",
     "bodyAndHands": {
       "anatomy": "MakeHuman hm08, default skin weights, male morph and young male skin. Retargeted arms and individually weighted digits.",
       "shirt": "Crude Male Shirt, MakeHuman edited by Elvaerwyn. Refitted neckline, waist and sleeves.",
@@ -25,10 +25,5 @@
         "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html"
       ]
     }
-  },
-  "preprocessing": {
-    "tool": "MediaPipe Face Landmarker",
-    "source": "https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker",
-    "scope": "Offline landmark measurement during art preparation"
   }
 }
