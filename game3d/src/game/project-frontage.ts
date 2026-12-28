@@ -6,6 +6,7 @@ import { architecture, displayBays, storeyHeight, type Architecture } from './pr
 import type { V3, VenueKit } from './venue-kit'
 import { buildWordmark } from './project-wordmarks'
 import { printExhibitMark } from './exhibit-mark'
+import { putWindowPoster } from './window-posters'
 
 type Bay = ReturnType<typeof displayBays>[number]
 const flat: V3 = [0, 0, 0]
@@ -99,6 +100,8 @@ export function buildProjectFrontage(k: VenueKit, venue: Venue, project: Exhibit
   const signWidth = Math.min(total - .72, 3.80)
   const signX = T.MathUtils.clamp(centre, -half + signWidth/2 + .32, half - signWidth/2 - .32)
   const display = bays.filter(bay=>!bay.entry)
+  const posterBay = display.at(-1)
+  if (posterBay) putWindowPoster(k, project, posterBay.centre, front-.169, posterBay.bottom, posterBay.windowWidth)
 
   for (const bay of bays) {
     if (!bay.entry) { windowBay(k,bay,front,storey,style); continue }

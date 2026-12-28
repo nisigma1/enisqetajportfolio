@@ -9,7 +9,7 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"
     />
-    <meta name="theme-color" content="#182636" />
+    <meta name="theme-color" content="#172421" />
     <meta name="robots" content="noindex,nofollow,noarchive" />
     <title>Enis Qetaj — Interactive Portfolio</title>
     <meta
@@ -26,7 +26,7 @@
     />
     <meta
       property="og:image"
-      content="https://enisqetaj.com/explore-3d/media/district-poster.webp?v=channel-signs"
+      content="https://enisqetaj.com/explore-3d/media/visit-district.webp"
     />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
@@ -43,7 +43,7 @@
       ></div>
       <div class="vignette" aria-hidden="true"></div>
       <header class="top-hud hud">
-        <span class="player-name">Enis Qetaj</span>
+        <a class="player-name" href="#/welcome" aria-label="Enis Qetaj, district entrance">Enis Qetaj</a>
         <nav class="quick-nav" aria-label="Portfolio navigation">
           <a id="work-btn" href="#/read/work" aria-label="Projects" title="Projects"><span data-icon="book"></span><span class="nav-text">Projects</span></a>
           <a id="map-btn" href="#/map" aria-label="Map" title="Map"><span data-icon="map"></span><span class="nav-text">Map</span></a>
@@ -54,29 +54,71 @@
       <button id="intro-skip" class="ghost-action" type="button" hidden>Skip intro</button>
       <div id="intro-caption" role="status" aria-live="polite"></div>
       <aside id="square-guide" hidden aria-label="Start exploring">
+        <h2>Lantern Square</h2>
         <p><span class="guide-keys">WASD or arrow keys to move. Drag to look.</span><span class="guide-touch">Use the joystick to move. Drag the scene to look.</span></p>
         <div>
           <a class="action" href="#/district/atelier">Visit Malera Atelier</a>
-          <a class="ghost-action" href="#/read/work">Browse projects</a>
+          <a class="ghost-action" href="#/map">Open the atlas</a>
         </div>
       </aside>
+      <aside id="arrival-guide" class="hud" aria-labelledby="arrival-name" hidden>
+        <div class="arrival-title"><span data-icon="marker"></span><h2 id="arrival-name"></h2>
+          <button type="button" id="dismiss-arrival" aria-label="Dismiss arrival guide" data-icon="close"></button></div>
+        <p id="arrival-prompt"></p>
+        <a id="arrival-project" href="#/read/work">Read the case study <span aria-hidden="true">↗</span></a>
+      </aside>
       <section id="district-welcome" aria-labelledby="welcome-title" hidden>
-        <div class="entry-copy">
-          <p class="entry-name">Enis Qetaj <span>Interactive portfolio</span></p>
-          <h1 id="welcome-title">Every project has an <em>address.</em></h1>
-          <p class="entry-description">Walk into 13 project buildings and try the work inside.</p>
-          <div class="entry-actions">
-            <a class="entry-primary" href="#/district" data-open-world>Explore in 3D <span aria-hidden="true">↗</span></a>
-            <a class="entry-secondary" href="#/read/work">View projects</a>
+        <div class="entry-hero">
+          <picture class="entry-photo">
+            <source srcset="/media/visit-district-portrait.webp" media="(max-width: 720px) and (orientation: portrait)" />
+            <img src="/media/visit-district.webp" width="1840" height="1035" alt="The explorer beside the row of project buildings in Enis’s 3D district" fetchpriority="high" />
+          </picture>
+          <header class="entry-header">
+            <div class="entry-brand"><span class="entry-monogram" aria-hidden="true">EQ</span> Enis Qetaj</div>
+            <nav aria-label="Portfolio navigation">
+              <a href="#/read/bio">About</a>
+              <a href="#/read/contact">Contact <span aria-hidden="true">↗</span></a>
+            </nav>
+          </header>
+          <div class="entry-copy">
+            <h1 id="welcome-title" tabindex="-1">Walk through <em>my work.</em></h1>
+            <p class="entry-description">I build websites, apps and tools. Explore 13 buildings, each with a project you can try inside.</p>
+            <div class="entry-actions">
+              <a class="entry-primary" href="#/district" data-open-world>Explore in 3D <span aria-hidden="true">↗</span></a>
+              <a class="entry-secondary" href="#/read/work">Browse projects</a>
+            </div>
+          </div>
+          <div class="entry-location" aria-live="polite">
+            <span class="entry-location-dot" aria-hidden="true"></span>
+            <strong data-preview-title>Canal Quarter</strong>
+            <span data-preview-note>Start at Lantern Square</span>
           </div>
         </div>
-        <picture class="entry-photo">
-          <source srcset="/media/district-entry-mobile.webp" media="(max-width: 700px) and (orientation: portrait)" />
-          <img src="/media/district-entry.webp" width="1536" height="864" alt="The explorer on the canal bridge facing the project buildings" fetchpriority="high" decoding="async" />
-        </picture>
+        <div class="entry-stops" role="group" aria-label="Preview a place in the district">
+          <button type="button" data-entry-stop="district" aria-pressed="true">
+            <img src="/media/visit-district-thumb.webp" alt="" width="320" height="180" decoding="async" />
+            <span><strong>Canal Quarter</strong><small>Start here</small></span>
+          </button>
+          <button type="button" data-entry-stop="checkout" aria-pressed="false">
+            <img src="/media/visit-checkout-thumb.webp" alt="" width="320" height="180" decoding="async" />
+            <span><strong>Malera POS</strong><small>Checkout showroom</small></span>
+          </button>
+          <button type="button" data-entry-stop="gallery" aria-pressed="false">
+            <img src="/media/visit-gallery-thumb.webp" alt="" width="320" height="180" decoding="async" />
+            <span><strong>Leonita Bajrami</strong><small>Painting gallery</small></span>
+          </button>
+          <button type="button" data-entry-stop="lab" aria-pressed="false">
+            <img src="/media/visit-lab-thumb.webp" alt="" width="320" height="180" decoding="async" />
+            <span><strong>ChainLogic</strong><small>Document lab</small></span>
+          </button>
+        </div>
       </section>
       <div id="boot">
-        <div class="launch-status" role="status"><span class="loading-dot" aria-hidden="true"></span><span id="boot-label">Preparing the district</span></div>
+        <div class="launch-status" role="status">
+          <span class="loading-dot" aria-hidden="true"></span>
+          <div><strong id="boot-place">Creative District</strong><span id="boot-label">Preparing the district</span></div>
+        </div>
+        <a href="#/read/work">Browse projects while it loads <span aria-hidden="true">↗</span></a>
       </div>
       <section id="world-map" aria-label="District map" hidden>
         <div id="atlas-preview" aria-hidden="true" hidden></div>

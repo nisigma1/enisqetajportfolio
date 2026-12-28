@@ -110,15 +110,35 @@ export function personPage(page: 'story' | 'bio') {
     </article>`
 }
 
+const projectGroups = [
+  { id: 'all', label: 'All projects' },
+  { id: 'web', label: 'Websites' },
+  { id: 'hospitality', label: 'Hospitality' },
+  { id: 'tools', label: 'Tools & research' },
+] as const
+
+function projectGroup(project: CatalogProject) {
+  if (['malera-pos', 'duo-bar', 'la-sicilia'].includes(project.id)) return 'hospitality'
+  if (['chainlogic', 'nisigma-onchain'].includes(project.id)) return 'tools'
+  return 'web'
+}
+
 export function projectIndex() {
-  const cards = projectCatalog.map((project) => `
-    <li data-project="${escapeHtml(project.id)}"><a class="project-entry" href="#/read/work/${escapeHtml(project.id)}">
-      ${project.image ? `<img src="${escapeHtml(project.image)}" alt="" loading="lazy" decoding="async" width="132" height="86">` : ''}
-      <span><strong>${escapeHtml(project.name)}</strong><small>${escapeHtml(project.short)}</small></span>
+  const cards = projectCatalog.map((project, index) => `
+    <li data-project="${escapeHtml(project.id)}" data-project-group="${projectGroup(project)}"><a class="project-entry" href="#/read/work/${escapeHtml(project.id)}">
+      ${project.image ? `<img src="${escapeHtml(project.image)}" alt="" loading="${index < 3 ? 'eager' : 'lazy'}" decoding="async" width="320" height="180">` : '<i class="project-index-placeholder" aria-hidden="true"></i>'}
+      <span class="project-index-copy"><small class="project-index-category">${escapeHtml(project.category)}</small>
+        <strong>${escapeHtml(project.name)} <i aria-hidden="true">↗</i></strong><small>${escapeHtml(project.short)}</small></span>
     </a></li>`)
   return folioNavigation('work') +
-    `<header class="folio-hero">${heading('Projects')}<p>Explore the apps, websites, hospitality software and research tools from Enis Qetaj’s portfolio.</p></header>
-    ${projectSearch()}<ul class="project-index">${cards.join('')}</ul>`
+    `<header class="folio-hero project-directory-hero">
+      <div>${heading('Projects')}<p>${projectCatalog.length} projects across websites, hospitality software and research tools.</p>
+      <a href="#/welcome" class="project-entry-return">← District entrance</a></div>
+      <img src="/media/visit-district.webp" width="1840" height="1035" alt="" decoding="async">
+    </header>
+    <div class="project-directory-controls"><div class="project-filters" role="group" aria-label="Filter by type">
+      ${projectGroups.map(({id, label}) => `<button type="button" data-project-filter="${id}" aria-pressed="${id === 'all'}">${escapeHtml(label)}</button>`).join('')}
+    </div>${projectSearch()}</div><ul class="project-index">${cards.join('')}</ul>`
 }
 
 export function projectSearch() {
@@ -150,7 +170,7 @@ export function projectPage(project: CatalogProject, canExplore: boolean) {
     ? `<dt>Release</dt><dd>${escapeHtml(project.released)}</dd>`
     : ''
   const links = project.links.map((link, index) =>
-    externalLink(link.label, link.url, index === 0)
+    externalLink(link.label, link.url, !canExplore && index === 0)
   ).join('')
   return folioNavigation('work') +
     `<article class="folio-article" aria-labelledby="panel-title">
@@ -161,8 +181,9 @@ export function projectPage(project: CatalogProject, canExplore: boolean) {
         <p>${escapeHtml(project.description)}</p>
         ${project.launch ? `<p class="case-category">${escapeHtml(project.launch)}</p>` : ''}
       </header>
-      <div class="links project-links" aria-label="Project links">${links}${canExplore ?
-        `<a class="linklike case-district-link" href="#/district/${escapeHtml(project.id)}">Visit the building</a>` : ''}</div>
+      <div class="links project-links" aria-label="Project links">${canExplore ?
+        `<a class="action case-district-link" href="#/district/${escapeHtml(project.id)}">Visit in 3D <span aria-hidden="true">↗</span></a>` : ''}
+        ${links}</div>
       ${project.image ? `<figure class="product-figure">
         <img src="${escapeHtml(project.image)}" decoding="async" alt="${escapeHtml(project.imageAlt)}">
         ${project.caption || project.imageCredit ? `<figcaption><span>${escapeHtml(project.caption)}</span><small>${escapeHtml(project.imageCredit)}</small></figcaption>` : ''}

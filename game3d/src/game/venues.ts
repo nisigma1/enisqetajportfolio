@@ -29,7 +29,8 @@ export function createVenues(
   >()
   for (const v of venues) {
     // A project needs one full sign row. Trim unused rows without resampling the signage.
-    const kit = new VenueKit(v.x, v.y, v.z, v.yaw, obstacles, stagePicture, palette.mats, baked?.get(v.id), 1)
+    const signRows = v.id === 'chainlogic' ? 2 : 1
+    const kit = new VenueKit(v.x, v.y, v.z, v.yaw, obstacles, stagePicture, palette.mats, baked?.get(v.id), signRows)
     const animate = v.id === 'atelier' ? buildAtelier(kit) : undefined
     const door = v.house === undefined ? undefined : buildProjectDoor(kit, v)
     if (v.house !== undefined) {

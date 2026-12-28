@@ -29,6 +29,10 @@ import {
 import type { startGame, Snapshot } from './game/game'
 import type { IntroIntent, IntroOutcome, IntroPhase } from './game/cinematic'
 import './delivery.css'
+import './entry.css'
+import './project-directory.css'
+import './district-polish.css'
+import { initEntry } from './entry'
 
 const el = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)!
@@ -41,11 +45,14 @@ const prompt = el<HTMLButtonElement>('#interact'),
 const sound = new DistrictSound()
 const menuLink = el('#menu-btn')
 const squareGuide = el('#square-guide')
+const arrivalGuide = el('#arrival-guide')
+const arrivalName = el('#arrival-name')
+const arrivalPrompt = el('#arrival-prompt')
+const arrivalProject = el<HTMLAnchorElement>('#arrival-project')
 const introSkip = el<HTMLButtonElement>('#intro-skip')
 const introCaption = el('#intro-caption')
 const welcome = el('#district-welcome')
-const welcomeImage = welcome.querySelector<HTMLImageElement>('img')!
-let welcomePainted = false
+const entryAction = welcome.querySelector<HTMLAnchorElement>('[data-open-world]')!
 const boot = el('#boot')
 const bootLabel = el('#boot-label')
 const playDescription = stage.getAttribute('aria-label')!
@@ -66,6 +73,7 @@ const text = (message: string) => {
 fillIcons()
 let game: Awaited<ReturnType<typeof startGame>> | undefined
 let gameRequest: Promise<void> | undefined
+let worldModule: Promise<typeof import('./game/game')> | undefined
 let leavingDocument = false,
   fallback = false,
   hudHidden = false
@@ -83,7 +91,7 @@ try {
 } catch {}
 const reduced = () => motionQuery.matches || preferStill
 let introOffer: IntroIntent | undefined
-let welcomePending = ['', '#/'].includes(location.hash)
+let welcomePending = ['', '#/', '#/welcome'].includes(location.hash)
 let introPhase: IntroPhase | undefined
 let replayIntro = false
 const visited = new Set<string>()
@@ -100,7 +108,7 @@ type RouteVisit = { key: string; order: number }
 type ReaderReturn = { url: string; order?: number }
 let routeVisit: RouteVisit | undefined
 let readerReturn: ReaderReturn = { url: '#/district' }
-const readingViews = new Map<string, { offset: number; query: string; project?: string }>()
+const readingViews = new Map<string, { offset: number; query: string; filter?: string; project?: string }>()
 let stationId = '',
   physicalNext = '',
   chosen = '',
@@ -109,6 +117,7 @@ let stationId = '',
   forceArrival = '',
   loadedDistrict = '#/district'
 let preserveWalkingPosition = false
+let arrivalOrigin: { x: number; z: number } | undefined
 let leftSquare = false
 let invoker: HTMLElement | null = null,
   revision = 0
@@ -172,6 +181,7 @@ function skipIntro() {
 }
 function onState(s: Snapshot) {
   state = s
+  if (arrivalOrigin && Math.hypot(s.x - arrivalOrigin.x, s.z - arrivalOrigin.z) > 1.1) dismissArrival()
   if (Math.hypot(s.x - home.x, s.z - home.z) > 0.72) leftSquare = true
   const showGuide = !leftSquare && mode === 'district' && current === '#/district' &&
     !fallback && !introOffer && !introPhase && stage.dataset.renderer === 'webgl'
@@ -191,6 +201,24 @@ function onState(s: Snapshot) {
   }
   if (mode === 'controls') updateGraphicsReadout()
 }
+function dismissArrival() {
+  arrivalOrigin = undefined
+  arrivalGuide.hidden = true
+}
+function showArrival(venue: Venue, position: { x: number; z: number }) {
+  const project = findCatalogProject('work/' + venue.id)
+  const artifact = byStation('work/' + venue.id)?.artifact
+  if (!project || !artifact) return
+  arrivalOrigin = position
+  arrivalName.textContent = project.name
+  arrivalPrompt.textContent = 'Go inside to try the ' + artifact.toLowerCase() + '.'
+  arrivalProject.hash = '/read/work/' + venue.id
+  arrivalGuide.hidden = false
+}
+el('#dismiss-arrival').addEventListener('click', () => {
+  dismissArrival()
+  stage.focus({ preventScroll: true })
+})
 function cancelActivation() {
   if (!activation) return
   activation = undefined
@@ -327,14 +355,17 @@ function rememberReadingView() {
   readingViews.set(routeVisit.key, {
     offset: overlay.scrollTop,
     query: field?.value ?? '',
+    filter: content.querySelector<HTMLElement>('[data-project-filter][aria-pressed="true"]')?.dataset.projectFilter,
     project: active?.dataset.project ?? previous?.project,
   })
 }
 function restoreReadingView(view: ReturnType<typeof readingViews.get>) {
   if (!view) return
   const field = content.querySelector<HTMLInputElement>('#project-search')
-  if (field && view.query) {
+  if (field) {
     field.value = view.query
+    for (const button of content.querySelectorAll<HTMLElement>('[data-project-filter]'))
+      button.setAttribute('aria-pressed', String(button.dataset.projectFilter === (view.filter ?? 'all')))
     filterProjects(field)
   }
   overlay.scrollTop = view.offset
@@ -377,9 +408,8 @@ function stationControls(s: Station) {
 
   if (s.id.startsWith('work/')) {
     const external = s.links?.find(({ url }) => /^https?:\/\//.test(url) && approved.has(url))
-    return '<div class="exhibit-controls"><div class="exhibit-heading"><p>' +
-      esc(s.label) + '</p><h2 id="panel-title" tabindex="-1">' + esc(s.title) +
-      '</h2></div><div class="station-actions">' +
+    return '<div class="exhibit-controls"><div class="exhibit-heading"><h2 id="panel-title" tabindex="-1">' + esc(s.title) +
+      '</h2><p>' + esc(s.copy[0]) + '</p></div><div class="station-actions">' +
       '<button class="action" type="button" aria-expanded="false" aria-controls="project-demo" data-project-demo="' +
       esc(s.venueId) + '">Try exhibit</button>' +
       '<a class="ghost-action" data-reading href="#/read/' + esc(s.id) + '">Read case study</a>' +
@@ -707,6 +737,11 @@ function renderRoute() {
   const url = location.hash,
     request = url.replace(/^#\/?/, ''),
     raw = request === 'settings' ? 'controls' : request
+  if (!raw) {
+    history.replaceState(history.state, '', '#/welcome')
+    renderRoute()
+    return
+  }
   const id = normalized(raw),
     reading = raw.startsWith('read/'),
     target = reading ? normalized(raw.slice(5)) : id
@@ -717,7 +752,8 @@ function renderRoute() {
     renderRoute()
     return
   }
-  const validDistrict = raw === 'district' || !!arrival
+  const entryRoute = raw === 'welcome'
+  const validDistrict = entryRoute || raw === 'district' || !!arrival
   if (
     !validDistrict &&
     !byStation(target) && !readingProject &&
@@ -773,6 +809,7 @@ function renderRoute() {
     if (game && !fallback) preserveWalkingPosition = true
   }
   current = url
+  if (old !== url || entryRoute) dismissArrival()
   mapRoot.hidden = true
   atlasPreview.hidden = atlasLoading.hidden = true
   mapUI.reset()
@@ -808,7 +845,7 @@ function renderRoute() {
   if (mode !== 'inspect' || lastStation !== stationId)
     delete stage.dataset.stationId
   document.body.dataset.sceneMode = mode
-  if (welcomePending) setWelcome(raw === 'district')
+  setWelcome(entryRoute)
   const currentNav = raw.startsWith('read/') ? raw.slice(5) : raw === 'controls' ? 'settings' : raw
   const navigationPage =
     currentNav === 'atelier' || currentNav === 'studio'
@@ -821,7 +858,12 @@ function renderRoute() {
     else a.removeAttribute('aria-current')
   }
   menuLink.setAttribute('aria-expanded', String(mode === 'menu'))
-  if (mode === 'district') {
+  if (entryRoute) {
+    if (overlay.open) overlay.close()
+    game?.pause(true)
+    invoker = null
+    if (old && old !== url) el('#welcome-title').focus({ preventScroll: true })
+  } else if (mode === 'district') {
     if (overlay.open) overlay.close()
     districtRoute = url
     if (fallback) {
@@ -829,7 +871,6 @@ function renderRoute() {
       return
     }
     game?.explore()
-    if (welcomePending && game) game.pause(true)
     const explicitlyTravelled = forceArrival === url
     if (replayIntro && !game) {
       replayIntro = false
@@ -850,6 +891,7 @@ function renderRoute() {
           if (arrived) {
             loadedDistrict = url
             if (arrival?.venue) recordVisit(arrival.venue.id)
+            if (arrival?.venue && !arrival.station) showArrival(arrival.venue, arrival.position)
             text(
               arrival
                 ? 'Arrived at ' +
@@ -1033,14 +1075,26 @@ document.addEventListener('click', (e) => {
     'button,a,[data-select]',
   )
   if (!item) return
+  if (item.dataset.projectFilter) {
+    const field = content.querySelector<HTMLInputElement>('#project-search')
+    if (!field) return
+    for (const button of content.querySelectorAll('[data-project-filter]'))
+      button.setAttribute('aria-pressed', String(button === item))
+    filterProjects(field)
+    rememberReadingView()
+    return
+  }
   if (item.dataset.projectDemo) {
     showProjectDemo(item, true)
     return
   }
-  if (item.hasAttribute('data-open-world')) {
+  if (item instanceof HTMLAnchorElement && item.hasAttribute('data-open-world')) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
     e.preventDefault()
+    const poster = welcome.querySelector<HTMLImageElement>('picture img')?.currentSrc
+    if (poster) stage.style.setProperty('--launch-poster', 'url("' + poster + '")')
     setWelcome(false)
-    navigate(fallback ? '#/map' : '#/district')
+    navigate(fallback ? '#/map' : item.hash || '#/district')
     game?.explore()
     stage.focus({ preventScroll: true })
     return
@@ -1105,16 +1159,18 @@ document.addEventListener('click', (e) => {
 function filterProjects(field: HTMLInputElement) {
   const normalize = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
   const terms = normalize(field.value.trim()).split(/\s+/).filter(Boolean)
+  const selected = content.querySelector<HTMLElement>('[data-project-filter][aria-pressed="true"]')?.dataset.projectFilter ?? 'all'
   let matches = 0
   for (const card of content.querySelectorAll<HTMLElement>('[data-project]')) {
     const project = findCatalogProject('work/' + card.dataset.project)
     const searchable = project ? normalize(project.name + ' ' + project.category + ' ' + project.short) : ''
-    card.hidden = !terms.every(term => searchable.includes(term))
+    card.hidden = (selected !== 'all' && card.dataset.projectGroup !== selected) ||
+      !terms.every(term => searchable.includes(term))
     if (!card.hidden) matches++
   }
   const status = el('#project-search-status')
-  status.hidden = !terms.length
-  status.textContent = matches ? `${matches} matching ${matches === 1 ? 'project' : 'projects'}` : 'No projects match your search.'
+  status.hidden = !terms.length && selected === 'all'
+  status.textContent = matches ? `${matches} matching ${matches === 1 ? 'project' : 'projects'}` : 'No projects match these filters.'
 }
 content.addEventListener('input', (event) => {
   const field = event.target
@@ -1152,6 +1208,7 @@ motionQuery.addEventListener('change', () => {
   if (mode === 'controls') controls()
 })
 document.addEventListener('keydown', (e) => {
+  if (welcomePending) return
   if (e.defaultPrevented || e.repeat) return
   const field = (e.target as Element).closest('input,select,textarea,[contenteditable="true"]')
   if (e.key === '/' && !field && !e.ctrlKey && !e.metaKey && !e.altKey && overlay.open) {
@@ -1224,12 +1281,13 @@ function renderStatus(value: 'webgl' | 'fallback' | 'lost') {
   } else if (wasFallback) renderRoute()
 }
 function wantsWorld() {
-  if (welcomePending) {
-    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
-    return welcomePainted && !matchMedia('(pointer: coarse)').matches &&
-      !connection?.saveData && !['slow-2g', '2g', '3g'].includes(connection?.effectiveType ?? '')
-  }
-  return mode === 'district' || mode === 'map' || mode === 'inspect'
+  return !welcomePending && (mode === 'district' || mode === 'map' || mode === 'inspect')
+}
+function loadWorldModule() {
+  return worldModule ??= import('./game/game').catch(error => {
+    worldModule = undefined
+    throw error
+  })
 }
 function requestWorld() {
   if (game || gameRequest || fallback || leavingDocument) return
@@ -1239,6 +1297,7 @@ function requestWorld() {
     return
   }
   stage.dataset.renderer = 'loading'
+  el('#boot-place').textContent = resolveArrival(location.hash.replace(/^#\/?/, ''))?.label ?? 'Creative District'
   boot.hidden = false
   bootLabel.textContent = 'Preparing the district'
   gameRequest = Promise.resolve().then(init).finally(() => {
@@ -1249,7 +1308,7 @@ function requestWorld() {
 async function init() {
   try {
     performance.mark('origin:game-request')
-    const module = await import('./game/game')
+    const module = await loadWorldModule()
     performance.mark('origin:game-import-end')
     if (leavingDocument || !wantsWorld()) return
     game = await module.startGame(
@@ -1313,15 +1372,17 @@ async function init() {
   }
 }
 setWelcome(welcomePending)
+initEntry(welcome)
+let entryIntent = 0
+entryAction.addEventListener('pointerenter', event => {
+  if (event.pointerType !== 'mouse' || worldModule) return
+  entryIntent = window.setTimeout(() => {
+    if (welcomePending) void loadWorldModule().catch(() => {})
+  }, 300)
+})
+entryAction.addEventListener('pointerleave', () => window.clearTimeout(entryIntent))
 updateIntroUI()
 renderRoute()
-if (welcomePending) void welcomeImage.decode().catch(() => {}).then(() => {
-  // Give the visible entry its first paint before opening the graphics driver.
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    welcomePainted = true
-    if (welcomePending) requestWorld()
-  }))
-})
 performance.mark('district:ui-ready')
 window.addEventListener('pagehide', (e) => {
   cancelActivation()
