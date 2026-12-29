@@ -158,7 +158,7 @@ export class DistrictCinematic {
     if (t < walkStart) {
       const standTravel = blend(t, standStart, standEnd)
       const pivot = blend(t, standEnd, walkStart)
-      this.position.copy(house(-.24 + .08 * standTravel, .018, -.66 - .2 * standTravel))
+      this.position.copy(house(-.24 + .08 * standTravel, .018, -.77 - .09 * standTravel))
       const greet = blend(t, welcomeStart - .25, welcomeStart + .52) *
         (1 - blend(t, standStart - .36, standStart + .18))
       avatar.introPose({

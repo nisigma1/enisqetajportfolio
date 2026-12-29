@@ -133,7 +133,7 @@ export class IntroPose {
     const greet = p.greeting * (1 - smoothstep(p.stand, 0, .5))
     const effort = Math.sin(Math.PI * rise)
     const hipHeight = p.seatHeight + .208
-    this.target.set(0, hipHeight, .035)
+    this.target.set(0, hipHeight, -.012)
     this.hips.parent!.worldToLocal(this.root.localToWorld(this.target))
     this.hips.position.copy(this.target).lerp(this.originalHips, rise)
 
@@ -141,9 +141,9 @@ export class IntroPose {
     this.look.subVectors(p.viewer, this.look).normalize()
     const wantedYaw = Math.atan2(-this.look.dot(this.right), this.look.dot(this.forward))
     const yaw = clamp(wantedYaw, -1.42, 1.42) * greet * (1 - settle)
-    this.turn(this.lowerSpine, this.right, -(.26 * (1 - rise) + .12 * effort))
+    this.turn(this.lowerSpine, this.right, -(.17 * (1 - rise) + .12 * effort))
     this.turn(this.chest, up, yaw * .28)
-    this.turn(this.chest, this.right, -(.11 * (1 - rise) + .33 * effort))
+    this.turn(this.chest, this.right, -(.075 * (1 - rise) + .33 * effort))
     this.turn(this.neck, up, yaw * .24)
     this.turn(this.head, up, yaw * .48)
     this.turn(this.head, this.right, -.045 * (1 - greet) * (1 - rise) + .12 * effort)
@@ -164,27 +164,31 @@ export class IntroPose {
       this.setWorld(leg.end, leg.idleRotation)
     }
 
-    const release = smoothstep(p.stand, 0, .37)
-    const relax = smoothstep(p.stand, .34, .87)
+    const withdraw = smoothstep(p.stand, .01, .37)
+    const relax = smoothstep(p.stand, .36, .94)
     for (const arm of this.arms) {
       const typing = 1 - greet
       const beat = Math.sin(p.time * 13 + 1.75 * arm.side)
       this.target.copy(p.keyboard)
         .addScaledVector(this.right, arm.side * .101 + typing * .009 * Math.sin(p.time * 3 + arm.side))
         .addScaledVector(this.forward, -.108 + typing * beat * .009)
-      this.target.y += .057 + typing * (.003 + beat * .003)
+      this.target.y += .049 + typing * (.003 + beat * .003)
       if (arm.side > 0) {
-        this.inRoot(this.hint, .367 + greet * .023 * Math.sin(p.time * 6.4), hipHeight + .395, -.24)
+        this.inRoot(this.hint, .273 + .018 * Math.sin(p.time * 5.4), hipHeight + .311, -.195)
         this.target.lerp(this.hint, greet)
       } else {
         this.target.addScaledVector(this.forward, -.045 * greet)
         this.target.y += .013 * greet
       }
-      this.inRoot(this.hint, arm.side * .245, hipHeight - .025, -.17)
-      this.target.lerp(this.hint, release).lerp(arm.idlePosition, relax)
-      this.inRoot(this.pole, arm.side * .47, hipHeight + .04, -.02)
+      // Lift and draw the wrists back over the front edge of the desk
+      // before the fingers turn down to follow the rising body.
+      this.inRoot(this.hint, arm.side * .258, .942, .034)
+      this.target.lerp(this.hint, withdraw)
+      this.target.y += .023 * Math.sin(Math.PI * withdraw)
+      this.target.lerp(arm.idlePosition, relax)
+      this.inRoot(this.pole, arm.side * .37, hipHeight + .055, -.02)
       this.solve(arm, this.target, this.pole)
-      this.wrist(arm, arm.side > 0 ? greet : 0, Math.max(relax, release * .92), p.time)
+      this.wrist(arm, arm.side > 0 ? greet : 0, Math.max(relax, smoothstep(withdraw, .18, 1)), p.time)
     }
     const idleBlend = smoothstep(p.stand, .96, 1)
     for (const { bone, rotation } of this.joints) bone.quaternion.slerp(rotation, idleBlend)
@@ -235,15 +239,29 @@ export class IntroPose {
 
   private wrist(arm: Limb, greet: number, relax: number, time: number) {
     this.handY.copy(this.forward).addScaledVector(up, -.055)
-    this.hint.copy(up).addScaledVector(this.forward, .085)
-      .addScaledVector(this.right, .19 + Math.sin(time * 6.4) * .20)
+    this.hint.copy(up).addScaledVector(this.forward, .145)
+      .addScaledVector(this.right, .21 + Math.sin(time * 5.4) * .205)
     this.handY.lerp(this.hint, greet).normalize()
     // The wrist's local X points to the back of the right palm and the front of the left.
-    this.handX.copy(up).multiplyScalar(arm.side).lerp(this.hint.copy(this.look).negate(), greet)
+    this.hint.copy(this.look).negate().addScaledVector(this.right, -.21)
+    this.handX.copy(up).multiplyScalar(arm.side).lerp(this.hint, greet)
     this.handX.addScaledVector(this.handY, -this.handX.dot(this.handY)).normalize()
     this.handZ.crossVectors(this.handX, this.handY).normalize()
     this.matrix.makeBasis(this.handX, this.handY, this.handZ)
     this.rotation.setFromRotationMatrix(this.matrix).slerp(arm.idleRotation, relax)
+    // The interpolated palm still has to follow the forearm. Limit wrist
+    // flexion after mixing the keyboard, greeting and standing orientations.
+    arm.end.getWorldPosition(this.from)
+    arm.second.getWorldPosition(this.to)
+    this.from.sub(this.to).normalize()
+    this.handY.copy(up).applyQuaternion(this.rotation)
+    const bend = this.from.angleTo(this.handY)
+    const limit = lerp(.94, 1.1, greet)
+    if (bend > limit) {
+      this.handZ.crossVectors(this.from, this.handY).normalize()
+      this.world.setFromAxisAngle(this.handZ, limit - bend)
+      this.rotation.premultiply(this.world)
+    }
     this.setWorld(arm.end, this.rotation)
   }
 

@@ -11,8 +11,8 @@ import { FingerPose } from './finger-pose'
 const names = ['Idle', 'Walk', 'Run', 'Takeoff', 'Fall', 'Land'] as const
 type ActionName = (typeof names)[number]
 type Actions = Record<ActionName, T.AnimationAction>
-const url = '/avatar/district-explorer.glb?v=0dfea09c422b'
-const compactURL = '/avatar/district-explorer-mobile.glb?v=329fb23357ee'
+const url = '/avatar/district-explorer.glb?v=a1b5e3a8b0b8'
+const compactURL = '/avatar/district-explorer-mobile.glb?v=8942793da1e5'
 let template: GLTF | undefined
 let loading: Promise<void> | undefined
 let instances = 0
@@ -128,22 +128,22 @@ export class Player {
           performance.mark('origin:avatar-gltf-parsed')
           performance.measure('origin:avatar-decode', 'origin:avatar-bytes-ready', 'origin:avatar-gltf-parsed')
           // The baked roughness maps describe cloth, leather, skin and hair.
-          // All are dielectrics. Keep the photographed complexion and control
-          // the strength of the specular response independently of the color map.
+          // All are dielectrics. Control reflections independently of the
+          // sculpted character's complexion and fabric colours.
           gltf.scene.traverse((node) => {
             if (!(node instanceof T.Mesh)) return
             for (const material of Array.isArray(node.material) ? node.material : [node.material]) {
               if (!(material instanceof T.MeshStandardMaterial)) continue
               lightAvatar(material)
               material.metalness = 0
-              if (material.name.startsWith('Enis |')) {
+              if (material.name === 'Anatomical character skin') {
                 material.envMapIntensity = .72
                 material.roughness = .86
                 material.normalScale.setScalar(.58)
-              } else if (material.name.startsWith('Short crop |')) {
-                material.color.setRGB(.97, .94, .88)
+              } else if (material.name === 'Short side part') {
                 material.envMapIntensity = .57
                 material.roughness = .87
+                material.alphaToCoverage = true
               } else {
                 material.envMapIntensity = .72
                 material.normalScale.setScalar(.30)
@@ -190,6 +190,7 @@ export class Player {
   private feet: { heel: T.Object3D; toe: T.Object3D }[]
   private footPlacement: FootPlacement
   private readonly fingers: FingerPose
+  private readonly expression?: T.Mesh
   private intro?: IntroPose
   private readonly heel = new T.Vector3()
   private readonly toe = new T.Vector3()
@@ -225,13 +226,16 @@ export class Player {
     this.model = model
     this.skeletons = skeletons
     this.model.rotation.y = Math.PI
+    let expression: T.Mesh | undefined
     this.model.traverse((o) => {
       if (o instanceof T.Mesh) {
         o.layers.set(Player.bodyLayer)
         o.castShadow = true
         o.receiveShadow = true
+        if (o.morphTargetDictionary?.Blink !== undefined && o.morphTargetDictionary.Smile !== undefined) expression = o
       }
     })
+    this.expression = expression
     this.shadow.mesh.layers.set(Player.bodyLayer)
     this.root.add(this.model, this.shadow.mesh)
     scene.add(this.root)
@@ -289,6 +293,7 @@ export class Player {
     this.root.userData.locomotion = 'Idle'
     this.mixer.update(0)
     this.fingers.locomotion(0)
+    this.setExpression(0, 0)
   }
 
   introPose(pose: IntroPlayerPose) {
@@ -303,6 +308,7 @@ export class Player {
     this.intro ??= new IntroPose(this.root, this.model)
     this.intro.apply(pose)
     this.fingers.seated(pose.time, pose.greeting, pose.stand)
+    this.setExpression(pose.time, pose.greeting * (1 - T.MathUtils.smoothstep(pose.stand, .15, .69)), true)
     this.root.userData.locomotion = pose.stand >= 1 ? 'Idle' : pose.stand > 0 ? 'Standing' : pose.greeting > .15 ? 'Greeting' : 'Working'
     this.updateContacts(pose.y, true)
   }
@@ -416,11 +422,31 @@ export class Player {
     this.root.userData.locomotion = state
     this.footPlacement.restore()
     this.mixer.update(0)
-    this.fingers.locomotion(walkRun * this.weights.Run + .23 * (this.weights.Takeoff + this.weights.Fall))
+    this.fingers.locomotion(
+      walkRun * this.weights.Run + .23 * (this.weights.Takeoff + this.weights.Fall),
+      this.phase,
+      moving * (1 - this.weights.Takeoff - this.weights.Fall),
+    )
+    this.setExpression(reduced ? 0 : this.idleTime, 0)
     const strike = this.footPlacement.update(dt, grounded, floor, verticalVelocity, speed)
     if (grounded) this.landTime += dt
     this.updateContacts(floor, grounded, this.footPlacement.poseReady)
     return strike
+  }
+
+  private setExpression(time: number, greeting: number, intro = false) {
+    const face = this.expression
+    const weights = face?.morphTargetInfluences
+    const targets = face?.morphTargetDictionary
+    if (!weights || !targets) return
+    // Blink on the same authored clock as the wave. Use a slower opening so
+    // the lids finish their movement even if a frame lands near peak closure.
+    const cycle = time % 19.4
+    const phase = intro
+      ? Math.min(Math.abs(time - 9.81), Math.abs(time - 12.69), Math.abs(time - 14.61))
+      : Math.min(Math.abs(cycle - 2.85), Math.abs(cycle - 6.81), Math.abs(cycle - 12.03), Math.abs(cycle - 16.42))
+    weights[targets.Blink] = 1 - T.MathUtils.smoothstep(phase, .018, .112)
+    weights[targets.Smile] = .52 * greeting
   }
 
   private updateContacts(floor: number, grounded: boolean, poseReady = false) {

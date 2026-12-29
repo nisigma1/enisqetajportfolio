@@ -160,7 +160,7 @@ export class Masonry {
         const large = data.filter(({ matrix }) => {
           const e = matrix.elements
           const x = Math.hypot(e[0], e[1], e[2]), y = Math.hypot(e[4], e[5], e[6]), z = Math.hypot(e[8], e[9], e[10])
-          return Math.max(x * y, y * z, x * z) > 9
+          return Math.max(x * y, y * z, x * z) > 1
         })
         if (large.length) {
           const depth = new T.InstancedMesh(g, this.occlusion, large.length)
@@ -168,34 +168,25 @@ export class Masonry {
           depth.renderOrder = -10
           depth.layers.set(Number(layer))
           depth.name = 'Opaque building depth'
+          depth.userData.fixedInstances = true
           this.group.add(depth)
           this.meshes.push(depth)
         }
       }
-      // A single world-sized instance bound submits every distant window and
-      // roof on every draw. Split only populated opaque batches into cells.
-      const cells = new Map<string, typeof data>()
-      for (const item of data) {
-        const { elements } = item.matrix
-        const key = data.length < 112 || finish === 'glass' ? '' :
-          Math.floor(elements[12] / 16) + ':' + Math.floor(elements[14] / 16)
-        let cell = cells.get(key)
-        if (!cell) cells.set(key, cell = [])
-        cell.push(item)
-      }
-      for (const cell of cells.values()) {
-        const mesh = new T.InstancedMesh(g, m, cell.length)
-        mesh.layers.set(Number(layer))
-        cell.forEach((item, i) => {
-          mesh.setMatrixAt(i, item.matrix)
-          mesh.setColorAt(i, item.color)
-        })
-        mesh.castShadow = finish !== 'glass'
-        mesh.receiveShadow = finish !== 'glass'
-        mesh.computeBoundingSphere()
-        this.group.add(mesh)
-        this.meshes.push(mesh)
-      }
+      // InstanceView already compacts the visible subset per camera.
+      // Keep the complete batch for the sun and one draw per finish.
+      const mesh = new T.InstancedMesh(g, m, data.length)
+      mesh.layers.set(Number(layer))
+      data.forEach((item, i) => {
+        mesh.setMatrixAt(i, item.matrix)
+        mesh.setColorAt(i, item.color)
+      })
+      mesh.castShadow = finish !== 'glass'
+      mesh.receiveShadow = finish !== 'glass'
+      mesh.userData.fixedInstances = true
+      mesh.computeBoundingSphere()
+      this.group.add(mesh)
+      this.meshes.push(mesh)
     }
     this.batches.clear()
   }

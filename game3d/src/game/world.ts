@@ -10,20 +10,20 @@ import {
   type SurfaceQuality,
 } from './surfaces'
 import { bounds, type Obstacle } from './level'
-import { bridges, canal, canalEndX, canalOutlets, canalPortalX, districtPlan, groundAt } from './terrain'
+import { bridgeRails } from './bridge-rail'
+import { billboard, bridgeApproaches, bridges, canal, canalEndX, canalOutlets, canalPortalX, districtPlan, groundAt } from './terrain'
 import { makeBench, makeLamp, guard } from './street-furniture'
 import { makeQuayGround } from './quay-ground'
 import type { BakedDistrict } from './baked-mesh'
 import { StreetModel, type StreetPose } from './street-model'
 import { addSquareDirectory } from './square-directory'
 import { directoryMast } from './directory'
+import { streetSurfaceLayer } from './house-visibility'
 import { canalWater } from './canal-water'
+import { addMaleraBillboard } from './malera-billboard'
 
 export const aerialGroundLayer = 4
 
-const iron = '#354242',
-  bronze = '#b29770',
-  wood = '#b88e67'
 export function createWorld(
   scene: T.Scene,
   obstacles: Obstacle[],
@@ -109,6 +109,7 @@ export function createWorld(
     cutouts: {x: number; z: number; w: number; d: number}[] = [],
   ) {
     const mesh = plane(x, y, z, w, d, mat)
+    mesh.layers.set(streetSurfaceLayer)
     if (cutouts.length) {
       const X = [x-w/2,x+w/2,...cutouts.flatMap(c=>[c.x-c.w/2,c.x+c.w/2])].sort((a,b)=>a-b)
       const Z = [z-d/2,z+d/2,...new Set(cutouts.flatMap(c=>[c.z-c.d/2,c.z+c.d/2]))].sort((a,b)=>a-b)
@@ -139,6 +140,7 @@ export function createWorld(
       )
     mesh.geometry.computeTangents()
     const depth = new T.Mesh(mesh.geometry, streetDepth)
+    depth.layers.set(streetSurfaceLayer)
     depth.renderOrder = -9
     depth.position.copy(mesh.position)
     depth.rotation.copy(mesh.rotation)
@@ -159,8 +161,10 @@ export function createWorld(
     }
   }
   paved(0, southGround.z, bankWidth, southGround.length, 0, pavingMat, 2.5)
-  const serviceLane={x:0,z:-21.6,w:35,d:1.85}
-  paved(0, northGround.z, bankWidth, northGround.length, canal.northHeight, pavingMat, 2.5, [serviceLane])
+  // Continue the cycle lane past both end shops and interrupt it at the
+  // pedestrian crossing. The lane is cut out, never overlaid.
+  const { lane } = districtPlan
+  paved(0, northGround.z, bankWidth, northGround.length, canal.northHeight, pavingMat, 2.5, [lane])
   const outerWidth = 187
   paved(0, 50.5, outerWidth, 110, outlyingStreetY.south, outskirts, 2.08)
   paved(0, -55.5, outerWidth, 96, outlyingStreetY.north, outskirts, 2.08)
@@ -177,6 +181,7 @@ export function createWorld(
     const apron = new T.Mesh(slope, outskirts)
     apron.name = 'Street continuation beyond the culvert'
     apron.receiveShadow = true
+    apron.layers.set(streetSurfaceLayer)
     apron.renderOrder = 7
     group.add(apron)
     disposables.push(slope)
@@ -196,8 +201,22 @@ export function createWorld(
   const stoneTones = ['#d0c3ab','#c8bfae','#dacfba','#c4bdaf']
   const quayGround = streetModel('quay', makeQuayGround).finish(group, [], 'Quay paving')
   disposables.push(quayGround)
-  // The service lane follows the back of the north row.
-  paved(serviceLane.x,serviceLane.z,serviceLane.w,serviceLane.d,canal.northHeight,asphalt,2.08)
+  const crossing = districtPlan.axisX
+  const { crossingWidth } = lane
+  for (const sign of [-1, 1]) {
+    const edge = crossing + sign * crossingWidth / 2
+    const end = sign * lane.w / 2
+    const width = Math.abs(end - edge)
+    paved((end + edge) / 2, lane.z, width, lane.d, canal.northHeight, asphalt, 2.08)
+    for (const side of [-1, 1]) {
+      const z = lane.z + side * (lane.d / 2 - .055)
+      m.box((end+edge)/2, canal.northHeight-.026,z,width,.064,.11,'#aeaca1',0,'quarry')
+    }
+    for (const offset of [.1,.24]) {
+      m.box(edge + sign * offset, canal.northHeight-.01, lane.z, .053, .029, lane.d-.23, '#ded1ad',0,'matte')
+    }
+  }
+  paved(crossing,lane.z,crossingWidth,lane.d,canal.northHeight,limestone,1.53)
   const lampGlows: {
     x: number
     y: number
@@ -221,43 +240,6 @@ export function createWorld(
   function contact(x: number, y: number, z: number, w: number, d: number) {
     decal(x, y + 0.02, z, w, d, '#473f32', 0.36)
   }
-  // An open bronze ribbon catches the afternoon light without filling the sightline.
-  const ribbon = new T.Shape()
-  ribbon.moveTo(-.47,.02)
-  ribbon.bezierCurveTo(-.34,.44,-.30,.86,-.16,1.22)
-  ribbon.bezierCurveTo(.01,1.65,.36,1.95,.57,1.88)
-  ribbon.bezierCurveTo(.73,1.80,.66,1.52,.52,1.26)
-  ribbon.bezierCurveTo(.37,.94,.19,.62,.24,.31)
-  ribbon.lineTo(.44,.02)
-  ribbon.lineTo(.18,.02)
-  ribbon.bezierCurveTo(.04,.23,-.06,.34,-.16,.32)
-  ribbon.lineTo(-.24,.02)
-  ribbon.closePath()
-  const opening = new T.Path()
-  opening.moveTo(-.15,.48)
-  opening.bezierCurveTo(.03,.48,.20,.86,.36,1.19)
-  opening.bezierCurveTo(.45,1.33,.53,1.55,.46,1.62)
-  opening.bezierCurveTo(.38,1.67,.15,1.44,.03,1.17)
-  opening.bezierCurveTo(-.08,.91,-.14,.67,-.15,.48)
-  opening.closePath()
-  ribbon.holes.push(opening)
-  const sculptureGeometry = new T.ExtrudeGeometry(ribbon, {
-    depth:.075, bevelEnabled:true, bevelThickness:.011, bevelSize:.012, bevelSegments:2, curveSegments:12,
-  })
-  const copper = new T.MeshStandardMaterial({color:'#ab7958',roughness:.37,metalness:.78})
-  const seamMetal = new T.MeshStandardMaterial({color:'#51716b',roughness:.49,metalness:.72})
-  const sculpture = new T.Mesh(sculptureGeometry,[copper,seamMetal])
-  const sculptureX = districtPlan.axisX - 5.45, sculptureZ = 3.35
-  const plinthY = groundAt(sculptureX, sculptureZ)
-  sculpture.position.set(sculptureX, plinthY + .473, sculptureZ)
-  sculpture.rotation.y=.39
-  sculpture.castShadow=sculpture.receiveShadow=true
-  group.add(sculpture)
-  disposables.push(sculptureGeometry,copper,seamMetal)
-  m.add('box','#b2a18a',sculptureX,plinthY+.21,sculptureZ,1.14,.42,1.09,.15,0,0,'neutral')
-  m.add('box','#786751',sculptureX,plinthY+.446,sculptureZ,.82,.052,.74,.15,0,0,'metal')
-  reg(sculptureX,sculptureZ,1.14,1.09,plinthY,plinthY+2.46,.15)
-  contact(sculptureX,plinthY,sculptureZ,1.39,1.34)
   // The stone coping turns continuously into an arched bridge at each crossing.
   const edges: [number, number][] = []
   const bankLimit = 23.65
@@ -377,10 +359,10 @@ export function createWorld(
     for (const dx of [-.064, 0, .064])
       m.box(x + dx, -.586, face + toward * .059, .012, .14, .018, '#878274', 0, 'metal')
   }
-  for (const b of bridges) {
+  for (const b of bridgeApproaches) {
     const x = b.x,
       w = b.width
-    m.box(x, 0.642, -6, w, 0.375, 3.04, '#bab7a9')
+    m.box(x, canal.northHeight - .275, -6, w, .406, 3.04, '#bab7a9')
     // Each bay follows the existing radial ribs. The stone soffit joins
     // them across the span below the walking deck.
     for (let i = 0; i < 12; i++) {
@@ -400,52 +382,14 @@ export function createWorld(
       for (let i = 0; i < 12; i++)
         m.beam(arch(i), arch(i + 1), 0.23, stoneTones[i % 4], 'box', 'matte')
     }
-    const half=w/2
-    for (const end of [-1, 1]) {
-      const railX = x + end * (half - 0.08)
-      const base=x===bridges[0].x?.045:0
-      guard(m,{x:railX,z:-7.55,y:.9},{x:railX,z:-4.5,y:.9},groundAt)
-      guard(m,{x:railX,z:-4.5,y:.9},{x:railX,z:canal.rampStart,y:base},groundAt,true)
-      for (let n = 0; n < 5; n++) {
-        const za = -7.5 + 1.26 * (n + 0.5),
-          y = za <= -4.5 ? 0.9 : Math.max(0, (0.9 * (-1.2 - za)) / 3.3)
-        reg(railX, za, 0.15, 1.26, y - 0.1, y + 1.00)
-      }
-      for (const z of [-7.75, -4.22]) {
-        const pillarY = groundAt(railX,z)
-        const foot = Math.min(...[-1, 1].flatMap(side => [-1, 1].map(end =>
-          groundAt(railX + side * .207, z + end * .216)))) - .012
-        const plinth = pillarY + .111
-        m.box(railX, (foot + plinth) / 2, z, .414, plinth - foot, .432, '#aba594', 0, 'quarry')
-        for (let row = 0; row < 3; row++) {
-          const y = pillarY + .112 + (row + .5) * .254
-          m.box(railX, y, z, .352, .248, .386, stoneTones[row], 0, 'quarry')
-          if (row < 2) m.box(railX, y + .127, z, .330, .008, .364, '#8a8476', 0, 'quarry')
-        }
-        m.box(railX, pillarY + .896, z, .396, .064, .416, '#b9b3a4', 0, 'quarry')
-        m.box(railX, pillarY + .941, z, .478, .040, .489, '#d1c7b3', 0, 'quarry')
-        m.add('coping', '#d6cbb7', railX, pillarY + 1.044, z, .466, .169, .477, 0, 0, 0, 'quarry')
-        reg(railX, z, .47, .48, foot, pillarY + 1.17)
-      }
-    }
+    bridgeRails(m, b, reg)
   }
   const waterUniform = { value: 0 }
   const waterMat = canalWater(waterUniform)
   const water = plane(0, -0.85, -6, 2 * canalEndX - .25, 3.12, waterMat)
   water.name = 'Canal'
+  water.layers.set(streetSurfaceLayer)
   disposables.push(waterMat)
-  // Small transverse drains sit away from the bridge throat and clear axes.
-  function drain(x: number,z: number) {
-    const y=groundAt(x,z)
-    m.box(x,y+.002,z,.55,.005,.256,'#3e4441',0,'metal')
-    for(const s of [-1,1]){
-      m.box(x+s*.265,y+.005,z,.019,.010,.258,'#8c8875',0,'metal')
-      m.box(x,y+.005,z+s*.12,.53,.010,.018,'#8c8875',0,'metal')
-    }
-    for(let n=0;n<9;n++)m.box(x-.205+n*.051,y+.004,z,.021,.009,.218,'#777c71',.135,'metal')
-  }
-  for(const [x,z] of [[-6.24,-.96],[9.05,-.96],[-11.2,-3.6],[16,-11.8],[-5,-11.8],[-18.7,5.95],[17,5.95]])
-    drain(x,z)
   const benchPoses:StreetPose[]=[],lampPoses:StreetPose[]=[]
   function bench(x:number,z:number,yaw=0){
     const y=groundAt(x,z)
@@ -474,28 +418,6 @@ export function createWorld(
     reg(x, z, 1.4 * s, 1.4 * s, y, y + 0.07)
     reg(x, z, 0.35 * s, 0.35 * s, y, y + 2.18 * s)
   }
-  function planter(x: number, z: number, s = 1) {
-    const y = groundAt(x,z)
-    m.add('tapered', '#bfa287', x, y + 0.3 * s, z, 0.77 * s, 0.59 * s, 0.77 * s)
-    m.add('column', '#c9ac92', x, y + 0.58 * s, z, 0.71 * s, 0.08 * s, 0.71 * s)
-    m.add(
-      'round',
-      '#605547',
-      x,
-      y + 0.626 * s,
-      z,
-      0.6 * s,
-      0.019,
-      0.6 * s,
-      0,
-      0,
-      0,
-      'neutral',
-    )
-    planting.add(x, y + 0.6 * s, z, s, Math.floor(rand() * 100000), true)
-    reg(x, z, 0.77 * s, 0.77 * s, y, y + 1.03 * s)
-    contact(x, y, z, 1.08 * s, 1.05 * s)
-  }
   function lamp(x:number,z:number,s=1){
     const y=groundAt(x,z)
     lampPoses.push({x,y,z,scale:s})
@@ -504,98 +426,12 @@ export function createWorld(
     reg(x,z,.54*s,.54*s,y+2.80*s,y+3.72*s)
     contact(x,y,z,.84*s,.84*s)
   }
-  for (const [x, z, s] of [
-    [-4.6, -3.75, 1], [7.4, -3.75, 1],
-    [-14, -8.3, .92], [16, -8.3, .9],
-    [-5.6, 5.15, 1.04], [8.4, 5.15, 1],
-    [-5, -8.24, 1], [7.4, -8.24, 1],
-    [17.75, 7.95, .9], [-19.1, 7.95, .9],
-  ])
-    lamp(x, z, s)
-  for (const [x, z, a] of [
-    [-8.2, -3.58, 0], [11, -3.58, 0],
-    [-7.1, -8.27, Math.PI], [10, -8.27, Math.PI],
-    [-5.36, 3.31, Math.PI / 2], [8.16, 2.23, -Math.PI / 2],
-    [-1.83, -16.75, Math.PI / 2], [4.63, -16.75, -Math.PI / 2],
-  ])
-    bench(x, z, a)
-  for (const [x, z, s, b] of [
-    [-5.35, .47, .91, 0], [8.12, .47, .91, 1],
-    [-5.38, 4.77, .78, 1], [8.16, 4.63, .78, 0],
-    [-5.17, -12, .93, 0], [7.45, -12, .93, 1],
-    [-18.9, 5.1, 1.07, 1], [19.1, 5.1, 1.07, 0],
-    [-17.6, -20.2, 1.2, 0], [16.9, -20.2, 1.2, 0],
-    [-1.83, -19.1, .83, 0], [4.63, -19.1, .83, 1],
-  ])
-    tree(x, z, s, !!b)
-  for (const [x, z, s] of [
-    [-4.96, 1.45, .76], [7.82, 1.38, .76],
-    [-4.8, 4.77, .66], [7.72, 4.37, .66],
-    [-17.65, -11.75, .78], [18.7, -12.05, .78],
-    [-10.2, 9.05, .74], [5.79, 9.05, .74],
-  ])
-    planter(x, z, s)
-  // The sketch courier's step-through bicycle is chained beside the west bench.
-  function bicycle(x: number, z: number) {
-    const wheel = 0.34,
-      y = 0.042 + wheel
-    for (const a of [-0.57, 0.6]) {
-      m.add('rim', '#2e3640', x + a, y, z, 0.68, 0.68, 0.88)
-      m.add('rim', '#aa9991', x + a, y, z, 0.62, 0.62, 0.49)
-      for (let i = 0; i < 8; i++) {
-        const ang = (i * Math.PI) / 8
-        m.beam(
-          v(x + a + Math.cos(ang) * 0.305, y + Math.sin(ang) * 0.305, z),
-          v(x + a - Math.cos(ang) * 0.305, y - Math.sin(ang) * 0.305, z),
-          0.011,
-          '#aaa1a0',
-        )
-      }
-    }
-    const rear = v(x - 0.57, y, z),
-      front = v(x + 0.6, y, z),
-      crank = v(x - 0.05, 0.35, z),
-      seat = v(x - 0.27, 0.94, z),
-      head = v(x + 0.39, 0.92, z)
-    for (const [a, b] of [
-      [rear, crank],
-      [rear, seat],
-      [crank, seat],
-      [crank, head],
-      [seat.clone().setY(0.63), head],
-      [head, front],
-    ]) {
-      m.beam(a, b, 0.053, '#bc8663')
-    }
-    m.beam(head, v(x + 0.36, 1.08, z), 0.029, '#948288')
-    m.beam(
-      v(x + 0.36, 1.08, z - 0.19),
-      v(x + 0.36, 1.08, z + 0.19),
-      0.034,
-      '#423c46',
-    )
-    m.add('ball', '#503d38', x - 0.28, 0.97, z, 0.27, 0.089, 0.17)
-    m.add('rim', '#90938b', crank.x, crank.y, z + 0.055, 0.2, 0.2, 0.23, 0, 0, 0, 'metal')
-    for (const side of [-1, 1]) {
-      const pedal = v(crank.x + side * 0.09, crank.y - side * 0.11, z + side * 0.072)
-      m.beam(v(crank.x, crank.y, pedal.z), pedal, 0.025, iron)
-      m.box(pedal.x, pedal.y, pedal.z + side * 0.05, 0.087, 0.022, 0.12, iron, 0, 'metal')
-      const basketZ = z + side * 0.176
-      for (let i = 0; i < 5; i++) {
-        const bx = x + 0.39 + i * 0.073
-        m.beam(v(bx, 0.7, basketZ), v(bx, 0.92, basketZ), 0.015, bronze)
-      }
-      for (const h of [0.7, 0.81, 0.92])
-        m.box(x + 0.54, h, basketZ, 0.33, 0.015, 0.015, iron, 0, 'metal')
-      m.box(x + 0.54 + side * 0.16, 0.92, z, 0.015, 0.015, 0.36, iron, 0, 'metal')
-    }
-    m.box(x + 0.54, 0.7, z, 0.33, 0.025, 0.36, wood, 0, 'wood')
-    m.beam(crank, v(x - 0.12, 0.17, z + 0.12), 0.026, '#4b4b54')
-    m.box(x - 0.12, 0.17, z + 0.14, 0.12, 0.032, 0.15, '#363c49')
-    reg(x, z, 1.84, 0.43, 0, 1.13)
-    contact(x, 0, z, 2.33, 0.85)
-  }
-  bicycle(-11, -2.77)
+  const sign = addMaleraBillboard(group, m, obstacles)
+  disposables.push(sign)
+  contact(billboard.x, groundAt(billboard.x, billboard.z), billboard.z, 1.52, 1.32)
+  for (const [x,z] of [[-4.6,-3.75],[7.4,-3.75],[-9.1,5.15],[8.4,5.15]]) lamp(x,z)
+  for (const [x,z,a] of [[-8.2,-3.58,0],[11,-3.58,0]]) bench(x,z,a)
+  for (const [x,z,s] of [[-5.35,.47,.91],[8.12,.47,.91],[-5.17,-12,.93],[7.45,-12,.93]]) tree(x,z,s)
   disposables.push(addSquareDirectory(group, m, obstacles))
   contact(directoryMast.x, groundAt(directoryMast.x, directoryMast.z), directoryMast.z, .85, .67)
   disposables.push(streetModel('lamp', makeLamp).finish(group,lampPoses,'Cast quay lanterns'),streetModel('bench', makeBench).finish(group,benchPoses,'Timber quay benches'))
@@ -626,6 +462,7 @@ export function createWorld(
       mesh.setMatrixAt(i, o.matrix)
     })
     mesh.renderOrder = list[0].color === '#25273f' ? 1 : 2
+    mesh.userData.fixedInstances = true
     group.add(mesh)
     disposables.push(g, mat, mesh)
   }
@@ -641,7 +478,7 @@ export function createWorld(
     }
     return setSurfaceQuality(q)
   }
-  const ready = Promise.allSettled([ambientSky.ready, buildings.ready, planting.ready]).then(results => {
+  const ready = Promise.allSettled([ambientSky.ready, buildings.ready, planting.ready, sign.ready]).then(results => {
     group.updateWorldMatrix(true, true)
     // Water animation changes its material uniform. The street geometry itself is fixed.
     group.traverse(node => {

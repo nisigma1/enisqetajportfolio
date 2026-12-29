@@ -1,12 +1,13 @@
 import * as T from 'three'
+import { inflateAsset } from './inflate-asset'
 
 /** Six measured radiance faces per roughness level. Restore the original binary16 samples. */
 const packedFiles = import.meta.glob<string>('../generated/*.bc6.gz',{eager:true,import:'default',query:'?url'})
 
 async function packedReflection(url:string, name:string){
   const response=await fetch(url)
-  if(!response.ok || !response.body)throw Error('Reflection unavailable: '+name)
-  const data=new Uint8Array(await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+  if(!response.ok)throw Error('Reflection unavailable: '+name)
+  const data=new Uint8Array(await inflateAsset(response))
   const header=new DataView(data.buffer)
   const width=header.getUint16(0,true), levels=header.getUint16(2,true)
   if(width!==256 || levels!==6)throw Error('Invalid packed reflection')
@@ -43,9 +44,8 @@ export async function readReflection(name: string, blocks: boolean) {
 
 async function readHalfFloat(name:string) {
   const response = await fetch('/materials/' + name + '.pmrem')
-  if (!response.ok || !response.body) throw new Error('Reflection unavailable: ' + name)
-  const stream = response.body.pipeThrough(new DecompressionStream('gzip'))
-  const bytes = new Uint8Array(await new Response(stream).arrayBuffer())
+  if (!response.ok) throw new Error('Reflection unavailable: ' + name)
+  const bytes = new Uint8Array(await inflateAsset(response))
   const header = new DataView(bytes.buffer)
   const width = header.getUint16(0, true), levels = header.getUint16(2, true)
   if (width !== 256 || levels !== 6) throw new Error('Invalid reflection dimensions')

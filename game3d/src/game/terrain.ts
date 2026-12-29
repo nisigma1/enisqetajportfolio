@@ -3,6 +3,8 @@ export const canal = {
   north: -7.5,
   rampStart: -1.2,
   northHeight: 0.9,
+  pavement: .925,
+  threshold: .34, // sloped expansion plate joins the deck to the finished north walk
 }
 
 // Wall drains share these positions with the current’s near-bank wake.
@@ -19,8 +21,10 @@ const square = { x: axisX, z: 2.35, w: 15, d: 7.1 }
 const frontWalk = { x: 0, z: 7.7, w: 43, d: 3.6 }
 const canalWalk = { x: 0, z: -10, w: 43, d: 5 }
 const trailCourt = { x: axisX, z: -16.6, w: 8.4, d: 8.2 }
+const lane = { x: 0, z: -21.65, w: 51.6, d: 1.85, crossingWidth: 3.12 }
+export const billboard = { x: -4.92, z: -8.5, yaw: .43 }
 export const districtPlan = {
-  axisX, square, frontWalk, canalWalk, trailCourt, northFront: -12.5, southFront: 9.5,
+  axisX, square, frontWalk, canalWalk, trailCourt, lane, northFront: -12.5, southFront: 9.5,
 }
 export const bridges = [
   { x: axisX, width: 4.0 },
@@ -34,8 +38,8 @@ export const bridgeApproaches = [
 export const walkPads = [
   { id: 'square', ...square, base: 0, top: squareTop },
   { id: 'front-walk', ...frontWalk, base: 0, top: squareTop },
-  { id: 'north-walk', ...canalWalk, base: canal.northHeight, top: .925 },
-  { id: 'trail-court', ...trailCourt, base: canal.northHeight, top: .925 },
+  { id: 'north-walk', ...canalWalk, base: canal.northHeight, top: canal.pavement },
+  { id: 'trail-court', ...trailCourt, base: canal.northHeight, top: canal.pavement },
   { id: 'west-quay', x: -7.725, z: -2.85, w: 14.25, d: 3.3, base: 0, top: squareTop },
   { id: 'east-quay', x: 12.45, z: -2.85, w: 18.1, d: 3.3, base: 0, top: squareTop },
 ]
@@ -54,7 +58,7 @@ export function groundAt(x: number, z: number) {
   let height = z <= canal.north ? canal.northHeight : 0
   if (z > canal.north && z < canal.south) {
     return bridges.some(bridge => Math.abs(x - bridge.x) <= bridge.width / 2)
-      ? canal.northHeight
+      ? canal.northHeight + (canal.pavement - canal.northHeight) * Math.max(0, 1 - (z - canal.north) / canal.threshold)
       : -0.85
   }
   if (z >= canal.south && z < canal.rampStart) {
@@ -87,7 +91,7 @@ export function terrainCollision({ left, right, back, front }: Bounds) {
   const stepEdges = bridgeApproaches.filter(approach => approach.steps > 0)
     .flatMap(approach => bridgeTreads(approach).map(tread => tread.z + tread.depth / 2))
   const zs = cuts([
-    back, front, canal.north, canal.south, canal.rampStart, ...stepEdges,
+    back, front, canal.north, canal.north + canal.threshold, canal.south, canal.rampStart, ...stepEdges,
     ...walkPads.flatMap(pad => [pad.z - pad.d / 2, pad.z + pad.d / 2]),
   ])
   const positions: number[] = [], indices: number[] = []
@@ -106,7 +110,7 @@ export function terrainCollision({ left, right, back, front }: Bounds) {
       : undefined
     const halfRise = ramp
       ? (canal.northHeight - ramp.base) / (canal.rampStart - canal.south) * (z1 - z0) / 2
-      : 0
+      : z > canal.north && z < canal.north + canal.threshold ? (canal.pavement - canal.northHeight) / 2 : 0
     const near = height + halfRise, far = height - halfRise
     quad([x0, near, z0], [x0, far, z1], [x1, far, z1], [x1, near, z0])
     return { near, far }

@@ -1,4 +1,4 @@
-import { projectBuildings } from './exhibits'
+import { buildingName, projectBuildings } from './exhibits'
 import { districtHouses, houseEntrance } from './houses'
 import { findCatalogProject } from '../portfolio-projects'
 import { districtPlan } from './terrain'
@@ -45,7 +45,6 @@ export function localPoint(
     z: z - dx * Math.sin(yaw) + dz * Math.cos(yaw),
   }
 }
-export const ballRadius = 0.11
 export const home: XZ = { x: districtPlan.axisX, z: 6.7 }
 const atelier: Venue = {
   id: 'atelier', name: 'Enis Qetaj', place: 'Malera Atelier', action: 'Open the atelier',
@@ -60,9 +59,10 @@ export const venues: Venue[] = [atelier, ...projectBuildings.map((building): Ven
   const { id, house, accent } = building
   const [x,z,width,depth,height,yaw] = districtHouses[house]
   const project = findCatalogProject('work/' + id)!
+  const place = buildingName(building, project.name)
   return {
     id, house, height, x, z, yaw, color: accent, y: z < -7.5 ? .9 : 0,
-    name: project.name, place: project.name, action: 'Explore ' + project.name,
+    name: project.name, place, action: 'Explore ' + place,
     footprint: [width / 2, -depth / 2, depth / 2],
     entrance: houseEntrance(house, 0),
     interact: localPoint(x,z,yaw,0,-depth*.24),

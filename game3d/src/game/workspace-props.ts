@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 const workspaceName = 'Freskim workspace animation'
+export const projectDeskScreen = -1
 type Workspace = { update(frame: number, chairProgress: number): void }
 const workspaces = new WeakMap<T.Object3D, Workspace>()
 
@@ -19,9 +20,47 @@ export function setFreskimWorkspace(scene: T.Object3D, frame: number, chairProgr
 const cellWidth = 512, cellHeight = 288, edge = 5
 const paper = '#e3e7e0', blue = '#9dccde', ochre = '#e7b58d', green = '#c4d1a4'
 
-function codeTexture() {
+function screenMap(canvas: HTMLCanvasElement, density: number) {
+  const map = new T.CanvasTexture(canvas)
+  map.colorSpace = T.SRGBColorSpace
+  map.anisotropy = density * 2
+  return map
+}
+
+function projectTexture(density: number) {
+  const canvas = document.createElement('canvas')
+  canvas.width = cellWidth * density
+  canvas.height = cellHeight * density
+  const ink = canvas.getContext('2d')!
+  ink.scale(density, density)
+  ink.fillStyle = '#182e26'
+  ink.fillRect(0, 0, cellWidth, cellHeight)
+  ink.fillStyle = '#284638'
+  ink.fillRect(0, 0, cellWidth, 48)
+  ink.fillStyle = '#fff5d7'
+  ink.font = '600 21px Arial, sans-serif'
+  ink.fillText('Enis Qetaj', 25, 32)
+  ink.font = '700 58px Georgia, serif'
+  ink.fillStyle = '#ffdd7c'
+  ink.fillText('Project desk', 24, 122, 468)
+  ink.fillStyle = '#f7efd4'
+  ink.font = '20px Arial, sans-serif'
+  ink.fillText('Websites, apps and research tools', 27, 154, 452)
+  ink.fillStyle = '#314b3e'
+  ink.fillRect(25, 179, 222, 46)
+  ink.fillRect(264, 179, 223, 46)
+  ink.fillStyle = '#fff5d7'
+  ink.font = '600 20px Arial, sans-serif'
+  ink.fillText('Malera POS', 42, 208, 184)
+  ink.fillText('ChainLogic', 281, 208, 184)
+  ink.fillStyle = '#ffdd7c'
+  ink.font = '600 22px Arial, sans-serif'
+  ink.fillText(density === 1 ? 'Tap the hand to browse projects' : 'E   Browse projects', 26, 266, 452)
+  return screenMap(canvas, density)
+}
+
+function codeTexture(density: number) {
   const atlas = document.createElement('canvas')
-  const density = matchMedia('(pointer: coarse)').matches ? 1 : 2
   atlas.width = cellWidth * 2 * density
   atlas.height = cellHeight * 2 * density
   const ink = atlas.getContext('2d')!
@@ -80,10 +119,7 @@ function codeTexture() {
     ink.fillText(`Ln 7  Col ${typed.length + 1}`, 360, 276)
     ink.restore()
   }
-  const map = new T.CanvasTexture(atlas)
-  map.colorSpace = T.SRGBColorSpace
-  map.anisotropy = density * 2
-  return map
+  return screenMap(atlas, density)
 }
 
 function buildChair() {
@@ -137,8 +173,10 @@ export function createWorkspaceProps(scene: T.Group, point: (u: number, y: numbe
   const actorProps = new T.Group()
   actorProps.name = workspaceName
   scene.add(actorProps)
-  const map = codeTexture()
-  const screenMaterial = new T.MeshBasicMaterial({ map, toneMapped: false })
+  const density = matchMedia('(pointer: coarse)').matches ? 1 : 2
+  const deskMap = projectTexture(density)
+  let editorMap: T.CanvasTexture | undefined
+  const screenMaterial = new T.MeshBasicMaterial({ map: deskMap, toneMapped: false })
   const screen = new T.Mesh(new T.PlaneGeometry(.932, .524), screenMaterial)
   const screenFace = .037
   screen.position.copy(point(-.34 + Math.sin(screenTurn) * screenFace, 1.27,
@@ -149,15 +187,20 @@ export function createWorkspaceProps(scene: T.Group, point: (u: number, y: numbe
   chair.name = 'Workspace chair'
   actorProps.add(chair)
 
-  const seated = point(-.24, 0, -.66), parked = point(-.60, 0, -.47)
-  let lastFrame = -1, lastProgress = -1
+  const seated = point(-.24, 0, -.77), parked = point(-.60, 0, -.47)
+  let lastFrame = projectDeskScreen, lastProgress = -1
   const workspace: Workspace = {
     update(frame, chairProgress) {
-      const index = Math.max(0, Math.min(3, Math.floor(frame)))
+      const index = Math.max(projectDeskScreen, Math.min(3, Math.floor(frame)))
       if (index !== lastFrame) {
-        map.repeat.set((cellWidth - edge * 2) / (cellWidth * 2), (cellHeight - edge * 2) / (cellHeight * 2))
-        map.offset.set((index % 2 * cellWidth + edge) / (cellWidth * 2),
-          1 - ((Math.floor(index / 2) + 1) * cellHeight - edge) / (cellHeight * 2))
+        if (index === projectDeskScreen) screenMaterial.map = deskMap
+        else {
+          const map = editorMap ??= codeTexture(density)
+          map.repeat.set((cellWidth - edge * 2) / (cellWidth * 2), (cellHeight - edge * 2) / (cellHeight * 2))
+          map.offset.set((index % 2 * cellWidth + edge) / (cellWidth * 2),
+            1 - ((Math.floor(index / 2) + 1) * cellHeight - edge) / (cellHeight * 2))
+          screenMaterial.map = map
+        }
         lastFrame = index
       }
       if (chairProgress !== lastProgress) {
@@ -173,10 +216,11 @@ export function createWorkspaceProps(scene: T.Group, point: (u: number, y: numbe
     },
   }
   actorProps.userData.workspace = workspace
-  workspace.update(0, 1)
+  workspace.update(projectDeskScreen, 1)
   return {
     dispose() {
-      map.dispose()
+      deskMap.dispose()
+      editorMap?.dispose()
       screen.geometry.dispose()
       screenMaterial.dispose()
       for (const object of chair.children) {

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import meshURL from '../generated/district.mesh.gz?url'
+import { inflateAsset } from './inflate-asset'
 export { meshURL as districtMeshURL }
 
 type Attribute = [name: string, size: number, start: number, count: number]
@@ -11,8 +12,8 @@ export type BakedDistrict = Map<string, MeshGroup[]>
  * A build-time index shares only identical vertices. Canvas print layouts stay live. */
 export async function loadDistrictMeshes(): Promise<BakedDistrict> {
   const response = await fetch(meshURL)
-  if (!response.ok || !response.body) throw Error('District mesh file unavailable')
-  const data = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  if (!response.ok) throw Error('District mesh file unavailable')
+  const data = await inflateAsset(response)
   const size = new DataView(data).getUint32(0,true)
   const layout: {[key:string]:Record[][]} = JSON.parse(new TextDecoder().decode(new Uint8Array(data,4,size)))
   const start = Math.ceil((4+size)/4)*4

@@ -3,8 +3,9 @@ import type { Masonry } from './world-kit'
 import { freskimHouse, freskimHouseName, houseDoor, houseDoorHeight, houseDoorWidth, houseSideWindow } from './houses'
 import { buildingByHouse } from './exhibits'
 import { createWorkspaceProps } from './workspace-props'
+import { workspaceDeskOffset } from './workspace-location'
 
-export { setFreskimWorkspace } from './workspace-props'
+export { projectDeskScreen, setFreskimWorkspace } from './workspace-props'
 
 type Interior = {
   index: number; width: number; depth: number; height: number
@@ -24,15 +25,16 @@ export function furnishHouse(m: Masonry, scene: T.Group, room: Interior, exterio
   }
   const resources: { dispose(): void }[] = []
   const print = (u: number, v: number, y: number, w: number, h: number, turn: number,
-    paint: (ink: CanvasRenderingContext2D) => void, pitch = 0, target = scene) => {
+    paint: (ink: CanvasRenderingContext2D) => void, pitch = 0, target = scene,
+    mask = false) => {
     const pad = document.createElement('canvas')
-    pad.width = 384
-    pad.height = Math.round(384 * h / w)
+    pad.width = mask ? 1024 : 384
+    pad.height = Math.round(pad.width * h / w)
     const ink = pad.getContext('2d')!
     paint(ink)
     const map = new T.CanvasTexture(pad)
     map.colorSpace = T.SRGBColorSpace
-    const mat = new T.MeshBasicMaterial({map, toneMapped: false})
+    const mat = new T.MeshBasicMaterial({map, toneMapped: false, alphaTest: mask ? .4 : 0})
     const geometry = new T.PlaneGeometry(w, h)
     const item = new T.Mesh(geometry, mat)
     item.position.copy(point(u, y, v))
@@ -44,7 +46,6 @@ export function furnishHouse(m: Masonry, scene: T.Group, room: Interior, exterio
   const studio = index === freskimHouse
   const project = buildingByHouse.get(index)
   const timber = project?.wood ?? ['#b09573', '#a4805e', '#bb9b79'][index % 3]
-  const textile = ['#697e77', '#92746b', '#677384', '#787957'][index % 4]
   const casing = studio ? '#cfb797' : ['#b7a58b', '#b7ad95', '#ad967d'][index % 3]
   const back = rear + .28
   const face = depth / 2, door = houseDoor(index, width)
@@ -85,73 +86,29 @@ export function furnishHouse(m: Masonry, scene: T.Group, room: Interior, exterio
       box(edge - side * .228, v, sideWindowY, .071, sideWindowHeight - .022, .052, casing)
       box(edge - side * .306, v, sideSill - .052, .22, .093, sideWindowWidth + .21,
         studio ? '#a08763' : timber)
+      if (studio) {
+        // Shallow oak blinds sit inside the window return. Keep the bottom
+        // two thirds free so that the typing silhouette reads against daylight.
+        const e = edge - side * .332, head = sideSill + sideWindowHeight
+        const drops = v < 0 ? 7 : 5
+        box(e, v, head+.051, .094, .095, sideWindowWidth+.19, '#594636')
+        for (let i=0; i<drops; i++) {
+          const p = point(e, head-.018-i*.061, v)
+          m.add('box', i%2 ? '#bd9666' : '#b49168', p.x,p.y,p.z,
+            .074,.013,sideWindowWidth+.082,yaw,side*.66,0,'wood')
+        }
+        box(e,v,head-drops*.061,.071,.024,sideWindowWidth+.084,'#755639')
+        for (const offset of [-.36,.36]) {
+          box(e-side*.02,v+offset*sideWindowWidth,head-drops*.0305,
+            .011,drops*.061,.016,'#d6b688')
+        }
+        box(edge-side*.28,v,sideWindowY-.08,.038,.123,.035,'#b69a62','metal')
+      }
     }
   }
   box(0, 0, height - .208, .52, .060, .28, '#b0a38f', 'neutral')
   box(0, 0, height - .242, .46, .011, .224, '#e5cfa7', 'neutral')
   if (project) return
-  // Furniture follows the rear wall and keeps a clear route from the door.
-  if (!studio) {
-    const side = door < 0 ? 1 : -1
-    const u = side * Math.min(width * .26, 1.48)
-    if (index % 3 === 0) {
-      box(u, back + .42, .24, 1.72, .35, .73, '#6d6353')
-      for (const seat of [-1, 1]) {
-        box(u + seat * .363, back + .37, .455, .707, .15, .70, textile, 'neutral')
-        box(u + seat * .363, back + .10, .712, .705, .35, .188, textile, 'neutral', 0, -.11)
-      }
-      for (const a of [-.785, .785]) {
-        box(u + a, back + .35, .54, .145, .244, .79, textile, 'neutral')
-        box(u + a, back + .42, .043, .116, .089, .63, '#635446')
-      }
-      collision(u, back + .38, 1.77, .85, 0, .92)
-    } else if (index % 3 === 1) {
-      box(u, back + .12, .79, 1.45, 1.50, .26, '#8e755d')
-      for (const side of [-1, 1]) box(u + side * .713, back + .205, .79, .056, 1.53, .43, timber)
-      for (const y of [.27, .69, 1.12, 1.54]) {
-        box(u, back + .22, y, 1.368, .052, .48, timber)
-        for (let j = 0; j < 5; j++)
-          box(u + (j - 2) * .15, back + .24, y + .14, .11, .22 + (j % 3) * .038, .18,
-            ['#597172', '#aba584', '#8e654f', '#737761', '#a38d78'][j], 'neutral')
-      }
-      collision(u, back + .14, 1.49, .61, 0, 1.58)
-    } else {
-      // Leave an actual opening in the worktop for the stainless basin.
-      box(u, back + .265, .353, 1.56, .67, .49, '#817d65', 'neutral')
-      const sinkX = u + .463, sinkZ = back + .344, sinkWidth = .434, sinkDepth = .353
-      const left = u - .8085, right = u + .8085, wall = back + .0045, front = back + .5995
-      const cutLeft = sinkX - sinkWidth / 2, cutRight = sinkX + sinkWidth / 2
-      const cutBack = sinkZ - sinkDepth / 2, cutFront = sinkZ + sinkDepth / 2
-      for (const [a, b, rear, edge] of [
-        [left, cutLeft, wall, front], [cutRight, right, wall, front],
-        [cutLeft, cutRight, wall, cutBack], [cutLeft, cutRight, cutFront, front],
-      ]) box((a + b) / 2, (rear + edge) / 2, .797, b - a, .067, edge - rear, '#c2ab86', 'matte')
-      box(u, back + .256, .993, 1.54, .30, .042, '#bca492', 'matte')
-      for (const x of [-.508, 0, .508]) {
-        box(u + x, back + .52, .384, .48, .647, .044, '#a48a6b')
-        box(u + x, back + .547, .619, .147, .023, .025, '#554e3e', 'metal')
-      }
-      for (const sign of [-1, 1]) {
-        box(sinkX + sign * (sinkWidth / 2 - .011), sinkZ, .777, .022, .106, sinkDepth, '#747c76', 'metal')
-        box(sinkX, sinkZ + sign * (sinkDepth / 2 - .011), .777, sinkWidth - .044, .106, .022, '#747c76', 'metal')
-        box(sinkX + sign * sinkWidth / 2, sinkZ, .833, .032, .010, sinkDepth + .032, '#a09f91', 'metal')
-        box(sinkX, sinkZ + sign * sinkDepth / 2, .833, sinkWidth - .032, .010, .032, '#a09f91', 'metal')
-      }
-      box(sinkX, sinkZ, .728, sinkWidth - .04, .012, sinkDepth - .04, '#6c746d', 'metal')
-      const drain = point(sinkX, .736, sinkZ - .028)
-      m.add('column', '#343b36', drain.x, drain.y, drain.z, .055, .004, .055, 0, 0, 0, 'metal')
-      box(sinkX, back + .128, .910, .023, .155, .023, '#a4a294', 'metal')
-      box(sinkX, back + .186, .985, .027, .022, .130, '#a4a294', 'metal')
-      box(sinkX, back + .247, .972, .027, .041, .023, '#91968a', 'metal')
-      collision(u, back + .302, 1.617, .595, 0, .86)
-    }
-    box(-u * .43, back + .34, .35, .64, .69, .59, timber)
-    box(-u * .43, back + .34, .724, .70, .063, .65, '#b3a385')
-    box(-u * .43, back + .34, .829, .23, .16, .22, '#a88365', 'matte')
-    collision(-u * .43, back + .34, .70, .65, 0, .76)
-    return
-  }
-
   // The painted lining follows the same side openings as the masonry.
   for (const side of [-1, 1]) {
     const wall = side * (width / 2 - .218), col = '#d3c6b1'
@@ -183,9 +140,9 @@ export function furnishHouse(m: Masonry, scene: T.Group, room: Interior, exterio
   glassPad.height = 224
   const glassInk = glassPad.getContext('2d')!
   const frost = glassInk.createLinearGradient(16, 0, 137, glassPad.height)
-  frost.addColorStop(0, '#9daca4')
-  frost.addColorStop(.58, '#78877e')
-  frost.addColorStop(1, '#5e706a')
+  frost.addColorStop(0, '#9fbeca')
+  frost.addColorStop(.52, '#ded8bd')
+  frost.addColorStop(1, '#78877d')
   glassInk.fillStyle = frost
   glassInk.fillRect(0, 0, glassPad.width, glassPad.height)
   const reflectedLight = glassInk.createRadialGradient(35, 46, 7, 35, 46, 118)
@@ -205,6 +162,21 @@ export function furnishHouse(m: Masonry, scene: T.Group, room: Interior, exterio
   rakingLight.addColorStop(.66, 'rgba(237, 241, 224, 0)')
   glassInk.fillStyle = rakingLight
   glassInk.fillRect(0, 0, glassPad.width, glassPad.height)
+  // Soft shadows on the privacy glass from the lower rail and the mullion.
+  for (const axis of [0, 1]) {
+    const falloff = glassInk.createLinearGradient(0,0,axis ? 0 : 160,axis ? 224 : 0)
+    for (const [t, opacity] of [[0,.36],[.08,0],[.92,0],[1,.32]]) {
+      falloff.addColorStop(t,'rgba(65,48,33,' + opacity + ')')
+    }
+    glassInk.fillStyle = falloff
+    glassInk.fillRect(0,0,160,224)
+  }
+  const centre = glassInk.createLinearGradient(65,0,95,0)
+  centre.addColorStop(0,'rgba(71,55,34,0)')
+  centre.addColorStop(.52,'rgba(71,55,34,.36)')
+  centre.addColorStop(1,'rgba(71,55,34,0)')
+  glassInk.fillStyle = centre
+  glassInk.fillRect(65,0,30,224)
   const glassMap = new T.CanvasTexture(glassPad)
   glassMap.colorSpace = T.SRGBColorSpace
   const paneGeometry = new T.PlaneGeometry(sideWindowWidth, sideWindowHeight)
@@ -226,7 +198,7 @@ export function furnishHouse(m: Masonry, scene: T.Group, room: Interior, exterio
   scene.add(panes)
   resources.push(paneGeometry, paneMaterial, glassMap, panes)
 
-  const desktopZ = rear + .70, screenTurn = .27
+  const desktopZ = rear + workspaceDeskOffset, screenTurn = .27
   const walnut = '#9e7655', charcoal = '#384246', brass = '#a68b61'
   // Three acoustic panels and a continuous desk raceway conceal the wiring.
   for (const centre of [-.98, 0, .98]) {
@@ -260,14 +232,44 @@ export function furnishHouse(m: Masonry, scene: T.Group, room: Interior, exterio
 
   box(-.112, -1.157, .821, .87, .007, .240, '#50564d', 'neutral')
   box(-.24, -1.145, .828, .575, .015, .232, '#363e40', 'neutral')
-  for (let row = 0; row < 4; row++) for (let column = 0; column < 12; column++) {
-    if (row === 3 && column >= 3 && column < 8) continue
-    box(-.489 + .0453 * column, -1.2095 + row * .043, .839, .037, .012, .032,
-      column === 0 || column === 11 ? '#a49a80' : '#63716b', 'neutral')
-  }
-  box(-.489 + .0453 * 5, -1.0805, .839, .218, .012, .032, '#999981', 'neutral')
-  box(.242, -1.156, .836, .097, .025, .147, '#424c4d', 'neutral')
-  box(.242, -1.172, .851, .014, .008, .023, '#798280', 'neutral')
+  const keyRows: [string, number][][] = [
+    [['Esc', 1], ...'1234567890'.split('').map(letter => [letter, 1] as [string, number]), ['−', 1], ['=', 1], ['Back', 2]],
+    [['Tab', 1.5], ...'QWERTYUIOP'.split('').map(letter => [letter, 1] as [string, number]), ['[', 1], [']', 1], ['\\', 1.5]],
+    [['Caps', 1.75], ...'ASDFGHJKL'.split('').map(letter => [letter, 1] as [string, number]), [';', 1], ["'", 1], ['Enter', 2.25]],
+    [['Shift', 2.25], ...'ZXCVBNM'.split('').map(letter => [letter, 1] as [string, number]), [',', 1], ['.', 1], ['/', 1], ['Shift', 2.75]],
+    [['Ctrl', 1.25], ['Win', 1.25], ['Alt', 1.25], ['', 6.25], ['Alt', 1.25], ['Fn', 1.25], ['Menu', 1.25], ['Ctrl', 1.25]],
+  ]
+  const keyWidth = .550, keyDepth = .205, unit = keyWidth / 15, rowPitch = keyDepth / keyRows.length
+  const keyCentre = -.24, keyZ = -1.145
+  const keys: {label: string; u: number; v: number; width: number}[] = []
+  keyRows.forEach((row, rowIndex) => {
+    let left = keyCentre - keyWidth / 2
+    for (const [label, width] of row) {
+      const wide = width * unit
+      const u = left + wide / 2, v = keyZ - keyDepth / 2 + (rowIndex + .5) * rowPitch
+      const accent = label === 'Esc' || label === 'Enter'
+      box(u, v, .839, wide - .0038, .012, rowPitch - .0045,
+        accent ? '#72685b' : width > 1 ? '#41494c' : '#535d60', 'neutral')
+      keys.push({label, u, v, width: wide})
+      left += wide
+    }
+  })
+  // One printed mask follows the raised keys without obscuring the joints or fingers.
+  print(keyCentre, keyZ, .8455, keyWidth, keyDepth, 0, ink => {
+    const sw = ink.canvas.width, sh = ink.canvas.height
+    ink.textAlign = 'center'
+    ink.textBaseline = 'middle'
+    ink.fillStyle = '#e6e9e3'
+    for (const key of keys) {
+      ink.font = (key.label.length > 2 ? '21px' : '27px') + ' Arial, sans-serif'
+      ink.fillText(key.label, (key.u - keyCentre + keyWidth / 2) * sw / keyWidth,
+        (key.v - keyZ + keyDepth / 2) * sh / keyDepth)
+    }
+  }, -Math.PI / 2, scene, true)
+  const mouse = point(.242, .847, -1.156)
+  m.add('ball', '#41494d', mouse.x, mouse.y, mouse.z, .102, .044, .147, yaw, 0, 0, 'neutral')
+  box(.242, -1.183, .869, .015, .007, .026, '#798280', 'neutral')
+  box(.242, -1.205, .863, .0018, .003, .016, '#242a2d', 'neutral')
 
   box(-.34, desktopZ - .18, 1.27, .99, .575, .064, '#343839', 'metal', screenTurn)
   box(-.34, desktopZ - .162, .956, .076, .258, .075, '#4b5655', 'metal', screenTurn, -.14)

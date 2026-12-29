@@ -1,9 +1,11 @@
 import { mapDestinations, type MapView } from './game/map'
 import { storyStops } from './game/atlas'
 import { stations } from './game/stations'
+import { buildingByProject } from './game/exhibits'
 import { icon } from './game/icons'
 import { canal } from './game/terrain'
-import { escapeHtml as esc } from './folio'
+import { escapeHtml as esc, projectFacadeImage } from './folio'
+import { findCatalogProject } from './portfolio-projects'
 import './atlas-ui.css'
 
 type MapActions = {
@@ -87,17 +89,45 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
     scale = find('#atlas-scale-line'),
     scaleText = find('#atlas-scale-value'),
     openProject = find<HTMLAnchorElement>('[data-map-open]')
+  const walkGuide = find<HTMLButtonElement>('[data-map-guide]')
   const summary = find('#map-summary')
+  const preview = find('.map-destination-preview')
+  const photo = find<HTMLImageElement>('#map-destination-photo')
+  const cataloguePanel = document.createElement('details')
+  cataloguePanel.className = 'map-catalogue-panel'
+  const catalogueButton = document.createElement('summary')
+  catalogueButton.textContent = 'Choose a destination'
+  cataloguePanel.append(catalogueButton)
   const catalogue = document.createElement('div')
   catalogue.className = 'map-catalogue'
   catalogue.setAttribute('role', 'group')
   catalogue.setAttribute('aria-label', 'Choose a destination')
-  find('.map-select-field').before(catalogue)
+  cataloguePanel.append(catalogue)
+  find('.map-select-field').before(cataloguePanel)
+  // One set of destination controls. Move it into the unused right margin
+  // on widescreen, or the collapsible drawer when space is limited.
+  const wide = matchMedia('(min-width: 1024px) and (min-height: 555px) and (min-aspect-ratio: 3/2)')
+  const guide = document.createElement('aside')
+  guide.className = 'atlas-guide'
+  guide.setAttribute('aria-label', 'District directory')
+  guide.innerHTML = '<h3>Places</h3>'
+  find('.map-console').before(guide)
+  function layoutGuide() {
+    guide.hidden = !wide.matches
+    cataloguePanel.open = false
+    const parent = wide.matches ? guide : cataloguePanel
+    parent.append(catalogue)
+  }
+  layoutGuide()
+  wide.addEventListener('change', () => {
+    layoutGuide()
+    if (latest) render(latest, true)
+  })
   const routeInfo = document.createElement('p')
   routeInfo.className = 'map-route-info'
   routeInfo.setAttribute('role', 'status')
   routeInfo.hidden = true
-  summary.after(routeInfo)
+  preview.after(routeInfo)
   const group = document.createElementNS(ns, 'svg')
   group.setAttribute('aria-hidden', 'true')
   layer.append(group)
@@ -123,6 +153,9 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
     }
   >()
   const texts = new Map<string, HTMLSpanElement>()
+  const pinSizes = new Map<string, { full: Point; compact: Point }>()
+  let pinSizeLayout = ''
+
   let selected = '',
     latest: MapView | undefined,
     ready = false
@@ -130,7 +163,17 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
   const shore = (canal.north + canal.south) / 2
   const places = [...mapDestinations].sort((a, b) =>
     Number(a.venue.z > shore) - Number(b.venue.z > shore) || a.venue.x - b.venue.x)
-  for (const item of places) {
+  let lastBank = ''
+  for (const [i, item] of places.entries()) {
+    const bank = item.venue.z > shore ? 'South' : 'North'
+    if (lastBank !== bank) {
+      const heading = document.createElement('h4')
+      heading.textContent = bank + ' bank'
+      catalogue.append(heading)
+      lastBank = bank
+    }
+    const number = String(i + 1).padStart(2, '0')
+    const badge = '<i aria-hidden="true">' + number + '</i>'
     selector.add(new Option(item.name, item.id))
     const line = document.createElementNS(ns, 'line'),
       dot = document.createElementNS(ns, 'circle')
@@ -144,16 +187,28 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
     button.setAttribute('aria-label', item.name)
     button.title = item.name
     button.style.setProperty('--pin', item.color)
-    button.innerHTML =
-      '<i>' + icon(item.icon) + '</i><span>' + esc(item.name) + '</span>'
+    button.dataset.bank = bank
+    button.innerHTML = badge + '<span>' + esc(item.name) + '</span>'
     button.onclick = () => actions.select(item.id)
     layer.append(button)
     const choice = document.createElement('button')
     choice.type = 'button'
     choice.className = 'map-catalogue-place'
     choice.style.setProperty('--pin', item.color)
-    choice.innerHTML = '<span>' + esc(item.name) + '</span>'
-    choice.onclick = () => actions.select(item.id)
+    choice.dataset.bank = bank
+    choice.innerHTML = badge + '<span>' + esc(item.name) + '</span>'
+    const pair = (highlight: boolean) => {
+      for (const node of [choice, button]) node.classList.toggle('paired', highlight)
+    }
+    for (const node of [choice, button]) {
+      node.onmouseenter = node.onfocus = () => pair(true)
+      node.onmouseleave = node.onblur = () => pair(false)
+    }
+    choice.onclick = () => {
+      cataloguePanel.open = false
+      actions.select(item.id)
+      if (!wide.matches) catalogueButton.focus({ preventScroll: true })
+    }
     catalogue.append(choice)
     pins.set(item.id, { button, choice, line, dot })
   }
@@ -185,26 +240,44 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
       station = child()
     const main = find('#map-place')
     main.textContent = place?.name ?? 'Choose a place'
+    catalogueButton.textContent = place?.name ?? 'Choose a destination'
     const glyph = find('.map-destination-icon')
     glyph.hidden = !place
     glyph.innerHTML = place ? icon(place.icon) : ''
     const field = glyph.parentElement!
     if (place) field.style.setProperty('--destination-tone', place.color)
     else field.style.removeProperty('--destination-tone')
-    summary.hidden = !place
-    summary.textContent = station ? station.label : (place?.summary ?? '')
+    preview.hidden = !place
+    const building = place && buildingByProject.get(place.id)
+    summary.textContent = station?.label ?? building?.label ?? place?.summary ?? ''
     root.dataset.selection = place ? 'selected' : 'overview'
     find('#map-atelier').hidden = selected !== 'atelier'
     find('#map-chapter-field').hidden =
       selected !== 'atelier' || room.value !== 'story'
     const travel = find('[data-map-travel]')
+    walkGuide.hidden = true
+    walkGuide.disabled = true
     travel.hidden = !place
     travel.textContent = station ? 'Go to exhibit' : 'Go to entrance'
     exhibitField.hidden = !place || selected === 'atelier'
-    const project = place?.venue.house !== undefined ? 'work/' + place.id : ''
+    const project = place && findCatalogProject('work/' + place.id)
     openProject.hidden = !project
-    if (project) openProject.setAttribute('href', '#/read/' + project)
-    else openProject.removeAttribute('href')
+    photo.hidden = !project
+    if (project) {
+      const src = projectFacadeImage(project.id)
+      if (photo.getAttribute('src') !== src) {
+        delete photo.dataset.ready
+        photo.setAttribute('src', src)
+        void photo.decode().then(() => {
+          if (photo.getAttribute('src') === src) photo.dataset.ready = 'true'
+        }).catch(() => {})
+      }
+      openProject.setAttribute('href', '#/read/work/' + project.id)
+    } else {
+      delete photo.dataset.ready
+      photo.removeAttribute('src')
+      openProject.removeAttribute('href')
+    }
     if (latest) render(latest, true)
   }
   function select(id: string, savedStop?: string) {
@@ -227,6 +300,7 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
       const pressed = String(key === id)
       button.setAttribute('aria-pressed', pressed)
       choice.setAttribute('aria-pressed', pressed)
+      if (key === id && wide.matches && !root.hidden) choice.scrollIntoView({block: 'nearest'})
     }
     selectionText()
   }
@@ -256,25 +330,47 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
     trail.setAttribute('points', route)
     chevrons.setAttribute('d', routeChevrons(routePoints))
     const distance = destination?.walkingMetres
+    walkGuide.hidden = walkGuide.disabled = distance === undefined || distance < 1
     const caption = !destination ? '' : distance === undefined
       ? 'No walking route from here' : distance < 1 ? 'At the destination'
       : 'Walking route · ' + Math.round(distance) + ' m'
     if (routeInfo.textContent !== caption) routeInfo.textContent = caption
     routeInfo.hidden = !caption
     routeInfo.classList.toggle('has-route', distance !== undefined && distance >= 1)
+    // Measure the label dimensions in two layout passes, then reuse them
+    // while the player, camera or projected route moves.
+    const pinLayout = w + 'x' + h + ':' + document.fonts.status + ':' + selected
+    if (pinSizeLayout !== pinLayout) {
+      pinSizeLayout = pinLayout
+      const buttons = [...pins.values()].map(({ button }) => button)
+      const hidden = buttons.map(button => button.hidden)
+      for (const button of buttons) {
+        button.hidden = false
+        button.classList.remove('compact-pin')
+      }
+      const dimensions = (button: HTMLButtonElement) =>
+        ({ x: button.offsetWidth, y: button.offsetHeight })
+      const full = buttons.map(dimensions)
+      for (const button of buttons) button.classList.add('compact-pin')
+      const compact = buttons.map(dimensions)
+      buttons.forEach((button, index) => {
+        button.hidden = hidden[index]
+        pinSizes.set(button.dataset.pin!, { full: full[index], compact: compact[index] })
+      })
+    }
     const dense = w < 720 || h < 475
-    const catalogueVisible = catalogue.offsetWidth > 0
     const angleDelta = Math.abs(((view.player.cameraBearing - view.player.bearing + 540) % 360) - 180)
     const split = angleDelta > 7.5
     player.classList.toggle('split-bearing', split)
     find('#atlas-view-key').hidden = !split
     const reserved: Box[] = []
     for (const node of [
+      guide,
       find('.atlas-heading'),
       find('.map-console'),
       find('.map-tools'),
     ]) {
-      if (!node) continue
+      if (node.hidden) continue
       const b = node.getBoundingClientRect()
       reserved.push({
         x: b.x - frame.left + b.width / 2,
@@ -360,14 +456,14 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
       if (off) continue
       const anchor = px(pin),
         rooftop = px(pin.roof)
-      button.classList.toggle('compact-pin', catalogueVisible && pin.id !== selected)
+      button.classList.toggle('compact-pin', pin.id !== selected)
       // Candidate edges include true targets, nearby controls and projected bridge bounds.
       const edges = [
         ...reserved,
         ...corridors.map((corridor) => corridor.bounds),
       ]
-      const placePin = () => {
-        const bw = button.offsetWidth, bh = button.offsetHeight
+      const size = pinSizes.get(pin.id)!
+      const placePin = ({ x: bw, y: bh }: Point) => {
         const xs = labelPositions(rooftop.x, bw, w, edges, 'x')
         const ys = labelPositions(rooftop.y, bh, h, edges, 'y')
         const nextRoofs = dense
@@ -395,10 +491,10 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
         }
         return box
       }
-      let box = placePin()
+      let box = placePin(button.classList.contains('compact-pin') ? size.compact : size.full)
       if (!box && !button.classList.contains('compact-pin')) {
         button.classList.add('compact-pin')
-        box = placePin()
+        box = placePin(size.compact)
       }
       if (!box) {
         button.hidden = true
@@ -515,10 +611,13 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
     for (const button of tools) button.disabled = !ready
   }
   function reset() {
+    cataloguePanel.open = false
     clearPointers()
     setReady(false)
     latest = undefined
     player.hidden = true
+    walkGuide.hidden = true
+    walkGuide.disabled = true
     group.style.display = 'none'
     for (const { button } of pins.values()) button.hidden = true
     for (const label of texts.values()) label.hidden = true
@@ -536,6 +635,13 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
   root.onkeydown = (e) => {
     if (!ready) return
     const target = e.target as HTMLElement
+    if (e.key === 'Escape' && cataloguePanel.open) {
+      e.preventDefault()
+      e.stopPropagation()
+      cataloguePanel.open = false
+      catalogueButton.focus({preventScroll:true})
+      return
+    }
     const direction = arrows[e.key]
     const pin = target.closest<HTMLButtonElement>('.world-pin')
     if (direction && pin) {
@@ -560,7 +666,7 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
       next?.focus({ preventScroll: true })
       return
     }
-    if (target.closest('button,select,input,a')) return
+    if (target.closest('button,select,input,a,summary')) return
     const factor = e.shiftKey ? 100 : 40
     if (direction) actions.pan(-direction[0] * factor, -direction[1] * factor)
     else if (e.key === '+' || e.key === '=') actions.zoom(1.25)
@@ -568,6 +674,9 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
     else if (e.key === 'Home') actions.center()
     else return
     e.preventDefault()
+  }
+  cataloguePanel.ontoggle = () => {
+    if (latest) render(latest, true)
   }
   // A swapped-in local font can change a two-line chip after the map has stopped drawing.
   void document.fonts?.ready.then(() => {
@@ -578,6 +687,15 @@ export function createMapUI(root: HTMLElement, actions: MapActions) {
     select,
     child,
     reset,
+    markVisits(visited: ReadonlySet<string>) {
+      for (const { id, name } of places) {
+        const pair = pins.get(id)!
+        for (const node of [pair.choice, pair.button]) {
+          node.classList.toggle('visited', visited.has(id))
+          node.setAttribute('aria-label', name + (visited.has(id) ? ', visited' : ''))
+        }
+      }
+    },
     refresh() {
       if (latest) render(latest, true)
     },

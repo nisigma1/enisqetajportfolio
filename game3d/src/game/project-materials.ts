@@ -53,7 +53,7 @@ export function finishProjectRoom(k: VenueKit, venue: Venue, project: Exhibit) {
     }
   }
 
-  const fullHeight = project.kind==='counter'||project.kind==='chart'||project.kind==='workbench'
+  const fullHeight = project.kind==='counter'||project.kind==='chart'||project.kind==='workbench'||project.kind==='verification'
   const baseLine = project.kind==='table' ? .99 : project.kind==='chair' ? 1.14 : project.kind==='easel' ? .21 : .81
   const sideLength=front-back-.64
   for (const side of [-1,1]) {

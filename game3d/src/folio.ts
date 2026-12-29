@@ -6,6 +6,7 @@ import {
   profile,
 } from './content'
 import { projectCatalog, type CatalogProject } from './portfolio-projects'
+import { buildingByProject, buildingName } from './game/exhibits'
 
 export const escapeHtml = (value: unknown) =>
   String(value ?? '').replace(/[&<>"']/g, (character) => {
@@ -110,15 +111,60 @@ export function personPage(page: 'story' | 'bio') {
     </article>`
 }
 
+const projectGroups = [
+  { id: 'all', label: 'All projects' },
+  { id: 'web', label: 'Websites' },
+  { id: 'hospitality', label: 'Hospitality' },
+  { id: 'tools', label: 'Tools & research' },
+] as const
+
+function projectGroup(project: CatalogProject) {
+  if (['malera-pos', 'duo-bar', 'la-sicilia'].includes(project.id)) return 'hospitality'
+  if (['chainlogic', 'nisigma-onchain'].includes(project.id)) return 'tools'
+  return 'web'
+}
+
+export type ProjectDirectoryView = 'cases' | 'buildings'
+
+export const projectFacadeImage = (id: string) => import.meta.env.BASE_URL + 'media/fronts/' + id + '.webp'
+
+export function projectDirectoryCards(view: ProjectDirectoryView, canExplore: boolean) {
+  const buildings = view === 'buildings'
+  const projects = buildings ? projectCatalog.filter(project => buildingByProject.has(project.id)) : projectCatalog
+  return projects.map((project, index) => {
+    const id = escapeHtml(project.id)
+    const caseUrl = '#/read/work/' + id
+    const visit = buildings && canExplore
+    const image = buildings ? projectFacadeImage(project.id) : project.image
+    const exhibit = buildings ? buildingByProject.get(project.id) : undefined
+    const title = exhibit ? buildingName(exhibit, project.name) : project.name
+    return `
+    <li data-project="${id}" data-project-group="${projectGroup(project)}"><a class="project-entry" href="${visit ? '#/district/' + id : caseUrl}">
+      ${image ? `<img src="${escapeHtml(image)}" alt="" loading="${index < 3 ? 'eager' : 'lazy'}" decoding="async" width="320" height="180">` : '<i class="project-index-placeholder" aria-hidden="true"></i>'}
+      <span class="project-index-copy"><small class="project-index-category">${escapeHtml(project.category)}</small>
+        <strong>${escapeHtml(title)} <i aria-hidden="true">${visit ? '→' : '↗'}</i></strong>
+        <small${visit ? ' class="project-building-action"' : ''}>${visit && exhibit ? escapeHtml(exhibit.label) + ' · Visit in 3D' : escapeHtml(project.short)}</small></span>
+    </a>${visit ? `<a class="building-case-link" data-building-case href="${caseUrl}" aria-label="Read case study for ${escapeHtml(project.name)}">Read case study</a>` : ''}</li>`
+  }).join('')
+}
+
 export function projectIndex() {
-  const cards = projectCatalog.map((project) => `
-    <li data-project="${escapeHtml(project.id)}"><a class="project-entry" href="#/read/work/${escapeHtml(project.id)}">
-      ${project.image ? `<img src="${escapeHtml(project.image)}" alt="" loading="lazy" decoding="async" width="132" height="86">` : ''}
-      <span><strong>${escapeHtml(project.name)}</strong><small>${escapeHtml(project.short)}</small></span>
-    </a></li>`)
   return folioNavigation('work') +
-    `<header class="folio-hero">${heading('Projects')}<p>Explore the apps, websites, hospitality software and research tools from Enis Qetaj’s portfolio.</p></header>
-    ${projectSearch()}<ul class="project-index">${cards.join('')}</ul>`
+    `<header class="folio-hero project-directory-hero">
+      <div>${heading('Projects')}<p>${projectCatalog.length} projects across websites, hospitality software and research tools.</p>
+      <a href="#/welcome" class="project-entry-return">← District entrance</a></div>
+      <picture><source media="(max-width: 520px)" srcset="/media/visit-district-thumb.webp">
+        <img src="/media/visit-district.webp" width="1840" height="1035" alt="" decoding="async">
+      </picture>
+    </header>
+    <div class="project-directory-controls">
+      <div class="project-view-switch" role="group" aria-label="Project view">
+        <button type="button" data-project-view="cases" aria-pressed="true">Case studies</button>
+        <button type="button" data-project-view="buildings" aria-pressed="false">3D buildings</button>
+      </div>
+      <div class="project-filters" role="group" aria-label="Filter by type">
+      ${projectGroups.map(({id, label}) => `<button type="button" data-project-filter="${id}" aria-pressed="${id === 'all'}">${escapeHtml(label)}</button>`).join('')}
+    </div>${projectSearch()}</div><ul class="project-index" data-directory-view="cases">${projectDirectoryCards('cases', false)}</ul>`
 }
 
 export function projectSearch() {
@@ -129,6 +175,7 @@ export function projectSearch() {
 
 export function projectPage(project: CatalogProject, canExplore: boolean) {
   const index = projectCatalog.indexOf(project)
+  const canTry = buildingByProject.has(project.id)
   const neighbour = (offset: number, label: string) => {
     const next = projectCatalog[index + offset]
     return next ? `<a href="#/read/work/${escapeHtml(next.id)}"><small>${label}</small><strong>${escapeHtml(next.name)}</strong></a>` : ''
@@ -161,14 +208,21 @@ export function projectPage(project: CatalogProject, canExplore: boolean) {
         <p>${escapeHtml(project.description)}</p>
         ${project.launch ? `<p class="case-category">${escapeHtml(project.launch)}</p>` : ''}
       </header>
-      <div class="links project-links" aria-label="Project links">${links}${canExplore ?
-        `<a class="linklike case-district-link" href="#/district/${escapeHtml(project.id)}">Visit the building</a>` : ''}</div>
+      <div class="links project-links" aria-label="Project links">
+        ${canTry ? `<button type="button" class="case-demo-trigger" data-project-demo="${escapeHtml(project.id)}" aria-expanded="false" aria-controls="project-demo">Try demo</button>` : ''}
+        ${links}
+      </div>
       ${project.image ? `<figure class="product-figure">
         <img src="${escapeHtml(project.image)}" decoding="async" alt="${escapeHtml(project.imageAlt)}">
         ${project.caption || project.imageCredit ? `<figcaption><span>${escapeHtml(project.caption)}</span><small>${escapeHtml(project.imageCredit)}</small></figcaption>` : ''}
       </figure>` : ''}
       </div>
+      ${canTry ? '<section class="project-demo case-demo" id="project-demo" aria-label="Project demonstration" hidden></section>' : ''}
       ${caseNotes.length ? `<dl class="case-notes">${caseNotes.join('')}</dl>` : ''}
+      ${canExplore ? `<a class="case-district-link" href="#/district/${escapeHtml(project.id)}">
+        <img src="${escapeHtml(projectFacadeImage(project.id))}" alt="" width="320" height="180" loading="lazy" decoding="async">
+        <span>Visit in 3D</span><span aria-hidden="true">→</span>
+      </a>` : ''}
       ${material || collaborators || release ? `<details class="fold"><summary>Project notes</summary><dl>${material}${collaborators}${release}</dl></details>` : ''}
       <nav class="case-pagination" aria-label="Browse projects">${neighbour(-1, 'Previous project')}<a class="case-index-link" href="#/read/work">All projects</a>${neighbour(1, 'Next project')}</nav>
     </article>`

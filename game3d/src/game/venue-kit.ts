@@ -1,9 +1,10 @@
 import * as T from 'three'
 import { displayFace, textFace } from '../type'
-import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { MeshGroup } from './baked-mesh'
 import type { Obstacle } from './level'
 import { cutBlock } from './street-model'
+import { specializeSurface, surfaceReflectionBasis } from './surface-light'
 import {
   surfaceMaterial,
   metreUV,
@@ -44,6 +45,48 @@ const origin = new T.Vector3(),
 const unit = new T.Vector3(1, 1, 1),
   rotation = new T.Quaternion()
 const boxGeo = new T.BoxGeometry()
+
+// Venue batches are freshly merged, non-indexed Float32 triangles. Compact
+// them in place: each write is at or behind the current read cursor. Positions
+// select candidates only. All attributes must match, including seam normals.
+function indexVenueBatch(geometry: T.BufferGeometry) {
+  const attributes = Object.values(geometry.attributes)
+  if (attributes.some(attribute => attribute instanceof T.InterleavedBufferAttribute)) return
+  const position = geometry.getAttribute('position')
+  const buckets = new Map<number, number>()
+  const next = new Int32Array(position.count)
+  const indices = new Uint32Array(position.count)
+  let count = 0
+  function matches(a: number, b: number) {
+    for (const { array, itemSize } of attributes) {
+      for (let j = 0; j < itemSize; ++j) {
+        if (array[a * itemSize + j] !== array[b * itemSize + j]) return false
+      }
+    }
+    return true
+  }
+  for (let i = 0; i < position.count; i++) {
+    const key = position.getX(i) + position.getY(i) * 31 + position.getZ(i) * 997
+    const first = buckets.get(key) ?? -1
+    let match = first
+    while (match !== -1 && !matches(i, match)) match = next[match]
+    if (match === -1) {
+      match = count++
+      next[match] = first
+      buckets.set(key, match)
+      for (const { array, itemSize } of attributes) {
+        for (let j = 0; j < itemSize; ++j) array[match * itemSize + j] = array[i * itemSize + j]
+      }
+    }
+    indices[i] = match
+  }
+  for (const [name, attribute] of Object.entries(geometry.attributes)) {
+    const { array, itemSize } = attribute
+    geometry.setAttribute(name, new T.BufferAttribute(array.slice(0, count * itemSize), itemSize, attribute.normalized))
+  }
+  geometry.setIndex(new T.BufferAttribute(count < 65536 ? new Uint16Array(indices) : indices, 1))
+}
+
 const makeCanvas = (w: number, h: number) => {
   const c = document.createElement('canvas')
   c.width = w
@@ -59,10 +102,8 @@ type PrintRecipe = {
 }
 type CompactScreen = { url: string; width: number; height: number; use: (width: number, height: number) => boolean }
 
-/** Shared geometry and painted signage keep the five venues economical to draw. */
-export class VenueKit {
-  readonly root = new T.Group()
-  printLayer = 0
+/** All venue finishes use per-vertex tints and share the same texture set. */
+export class VenuePalette {
   readonly mats = {
     stone: surfaceMaterial('stone', { vertexColors: true }),
     quarry: surfaceMaterial('quarry', { vertexColors: true }),
@@ -74,6 +115,40 @@ export class VenueKit {
     paint: new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.76 }),
     lamp: new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
   }
+
+  constructor() {
+    // Sign lettering, fittings and painted panels use the same dielectric
+    // lighting as the street. Share its per-camera reflection transform.
+    const paint = this.mats.paint
+    paint.onBeforeCompile = shader => {
+      shader.uniforms.surfaceReflectionBasis = surfaceReflectionBasis
+      shader.fragmentShader = specializeSurface(shader.fragmentShader, true, true)
+    }
+    paint.customProgramCacheKey = () => 'venue enamel'
+    const glass = this.mats.glass
+    glass.opacity = 0.12
+    const baseCompile = glass.onBeforeCompile
+    glass.onBeforeCompile = (shader, renderer) => {
+      baseCompile.call(glass, shader, renderer)
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+        float grazing = 1.0 - abs(dot(normalize(normal),normalize(vViewPosition)));
+        diffuseColor.a += 0.55 * pow(clamp(grazing,0.0,1.0), 3.0);
+        #include <opaque_fragment>`,
+      )
+    }
+    glass.customProgramCacheKey = () => 'venue architectural glazing'
+  }
+
+  dispose() {
+    Object.values(this.mats).forEach(releaseSurface)
+  }
+}
+
+export class VenueKit {
+  readonly root = new T.Group()
+  printLayer = 0
   readonly owned: T.Material[] = []
   readonly maps: T.Texture[] = []
   private pictureMaterials = new Map<string, {
@@ -103,6 +178,8 @@ export class VenueKit {
     screen: T.MeshBasicMaterial
     columns: number
     count: number
+    restore: () => void
+    paint: (() => void)[]
   }
   private nextBatch = 0
   readonly world: T.Matrix4
@@ -114,6 +191,7 @@ export class VenueKit {
     readonly yaw: number,
     readonly obstacles: Obstacle[],
     private readonly stagePicture: (texture: T.Texture, released: () => boolean) => Promise<void>,
+    readonly mats: VenuePalette['mats'],
     private readonly baked?: MeshGroup[],
     signRows = 4,
   ) {
@@ -127,20 +205,9 @@ export class VenueKit {
     this.world = this.root.matrix.clone()
     this.atlasTexture.colorSpace = T.SRGBColorSpace
     this.atlasTexture.anisotropy = 4
-    const glass = this.mats.glass
-    glass.opacity = 0.12
-    const baseCompile = glass.onBeforeCompile
-    glass.onBeforeCompile = (shader, renderer) => {
-      baseCompile.call(glass, shader, renderer)
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <opaque_fragment>',
-        `
-        float grazing = 1.0 - abs(dot(normalize(normal),normalize(vViewPosition)));
-        diffuseColor.a += 0.55 * pow(clamp(grazing,0.0,1.0), 3.0);
-        #include <opaque_fragment>`,
-      )
-    }
-    glass.customProgramCacheKey = () => 'venue architectural glazing'
+  }
+  get hasBakedGeometry() {
+    return this.baked !== undefined
   }
   ge(
     g: T.BufferGeometry,
@@ -156,9 +223,14 @@ export class VenueKit {
     mesh.applyMatrix4(
       new T.Matrix4().compose(origin.set(...pos), rotation, unit.set(...scale)),
     )
-    if (finish !== 'lamp' && finish !== 'paint') {
+    // Solid enamel, metal and glass use vertex colour and environment light.
+    // No texture samples use the extruder's UVs or a tangent basis here.
+    if (finish === 'lamp' || finish === 'paint' || finish === 'metal' || finish === 'glass') {
+      mesh.deleteAttribute('uv')
+      mesh.deleteAttribute('tangent')
+    } else {
       metreUV(mesh, finish)
-      if (finish !== 'glass') this.surfaceTangents(mesh)
+      this.surfaceTangents(mesh)
     }
     const col = new T.Color(c)
     const colors = new Float32Array(mesh.attributes.position.count * 3)
@@ -200,6 +272,13 @@ export class VenueKit {
     }
     mesh.setAttribute('tangent', new T.BufferAttribute(tangents, 4))
   }
+  signBacklight(geometry: T.BufferGeometry, map: T.Texture) {
+    const material = new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false })
+    this.maps.push(map)
+    this.owned.push(material)
+    this.batch(material, geometry)
+  }
+
   private batch(m: T.Material, g: T.BufferGeometry) {
     let batch = this.geometries.get(m)
     if (!batch) {
@@ -501,10 +580,13 @@ export class VenueKit {
     draw: (ctx: CanvasRenderingContext2D, tile: number) => void,
   ) {
     this.prints.set(id, { centre, w, h, rotation, screen, draw })
-    const tile = 768
+    const tile = capacity > 1 ? 512 : 768
+    // Preserve the raster density along the physical plate, regardless of
+    // aspect ratio. A narrow title strip does not need a square texture.
+    const tileHeight = capacity === 1 ? Math.ceil(tile * h / w / 16) * 16 : tile
     if (!this.pages) {
       const columns = Math.ceil(Math.sqrt(capacity))
-      const canvas = makeCanvas(tile * columns, tile * Math.ceil(capacity / columns))
+      const canvas = makeCanvas(tile * columns, tileHeight * Math.ceil(capacity / columns))
       const map = new T.CanvasTexture(canvas)
       map.colorSpace = T.SRGBColorSpace
       map.anisotropy = 8
@@ -514,26 +596,43 @@ export class VenueKit {
       display.name = 'Station screen'
       this.maps.push(map)
       this.owned.push(paper, display)
-      this.pages = { canvas, map, paper, screen: display, columns, count: 0 }
+      // Retain the recipes for close reading and device recovery. Once all
+      // pages are on the GPU, the CPU copies cost more than 40 MB on the tour.
+      const { width, height } = canvas
+      const paint: (() => void)[] = []
+      map.onUpdate = () => { canvas.width = canvas.height = 1 }
+      const restore = () => {
+        if (canvas.width === width) return
+        canvas.width = width
+        canvas.height = height
+        for (const drawTile of paint) drawTile()
+        map.needsUpdate = true
+      }
+      this.pages = { canvas, map, paper, screen: display, columns, count: 0, restore, paint }
     }
     const page = this.pages
     const index = page.count++
     if (index >= capacity) throw new Error('Station atlas full')
-    const left = (index % page.columns) * tile, top = Math.floor(index / page.columns) * tile
-    const ctx = page.canvas.getContext('2d')!
-    ctx.save()
-    ctx.translate(left, top)
-    ctx.beginPath()
-    ctx.rect(0, 0, tile, tile)
-    ctx.clip()
-    draw(ctx, tile)
-    ctx.restore()
+    const left = (index % page.columns) * tile, top = Math.floor(index / page.columns) * tileHeight
+    const drawTile = () => {
+      const ctx = page.canvas.getContext('2d')!
+      ctx.save()
+      ctx.translate(left, top)
+      ctx.beginPath()
+      ctx.rect(0, 0, tile, tileHeight)
+      ctx.clip()
+      ctx.scale(1, tileHeight / tile)
+      draw(ctx, tile)
+      ctx.restore()
+    }
+    page.paint.push(drawTile)
+    drawTile()
     page.map.needsUpdate = true
     const geometry = new T.PlaneGeometry(w, h).toNonIndexed()
     const uv = geometry.attributes.uv
     for (let i = 0; i < uv.count; i++) {
       uv.setXY(i, (left + 2 + uv.getX(i) * (tile - 4)) / page.canvas.width,
-        1 - (top + 2 + (1 - uv.getY(i)) * (tile - 4)) / page.canvas.height)
+        1 - (top + 2 + (1 - uv.getY(i)) * (tileHeight - 4)) / page.canvas.height)
     }
     geometry.rotateX(rotation[0]).rotateY(rotation[1]).translate(...centre)
     this.batch(screen ? page.screen : page.paper, geometry)
@@ -562,7 +661,7 @@ export class VenueKit {
     material.polygonOffsetFactor = -1
     material.polygonOffsetUnits = -1
     const geometry = new T.PlaneGeometry(page.w, page.h)
-    geometry.rotateX(page.rotation[0]).rotateY(page.rotation[1]).translate(...page.centre)
+    geometry.translate(0,0,.006).rotateX(page.rotation[0]).rotateY(page.rotation[1]).translate(...page.centre)
     const mesh = new T.Mesh(geometry, material)
     mesh.name = 'Inspection print / ' + id
     mesh.receiveShadow = !page.screen
@@ -577,6 +676,7 @@ export class VenueKit {
     } }
   }
 
+  restorePrints() { this.pages?.restore() }
   resizeScreen(width: number, height: number) { return this.fitScreen?.(width, height) }
   private async loadPicture(url: string) {
     const map = await new T.TextureLoader().loadAsync(url)
@@ -757,7 +857,7 @@ export class VenueKit {
     const add = (mat: T.Material, joined: T.BufferGeometry) => {
       const mesh = new T.Mesh(joined, mat)
       mesh.castShadow =
-        mat !== this.mats.lamp &&
+        !mat.transparent && mat !== this.mats.lamp &&
         mat !== this.mats.glass &&
         mat !== this.signMat &&
         mat !== this.plates?.material && mat !== this.pages?.paper && mat !== this.pages?.screen
@@ -770,13 +870,8 @@ export class VenueKit {
     for (const [mat, batch] of this.geometries) {
       const joined = mergeGeometries(batch)
       if (!joined) throw new Error('Incompatible venue geometry')
-      // Reuse fully identical corners in large static room batches. UV, color,
-      // normal and tangent all participate in the key, preserving finish seams.
-      if (!joined.index && joined.attributes.position.count >= 384) {
-        const indexed = mergeVertices(joined, 1e-7)
-        add(mat, indexed)
-        joined.dispose()
-      } else add(mat, joined)
+      if (!joined.index && joined.attributes.position.count >= 384) indexVenueBatch(joined)
+      add(mat, joined)
       batch.forEach((geo) => geo.dispose())
     }
     this.geometries.clear()
@@ -789,7 +884,6 @@ export class VenueKit {
       if (o instanceof T.Mesh) o.geometry.dispose()
     })
     this.disposed = true
-    Object.values(this.mats).forEach(releaseSurface)
     this.owned.forEach((m) => m.dispose())
     this.maps.forEach((t) => t.dispose())
     this.atlasTexture.dispose()

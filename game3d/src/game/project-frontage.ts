@@ -1,16 +1,19 @@
 import * as T from 'three'
+import { displayFace, textFace } from '../type'
 import { houseColumns, houseDoorHeight, type DoorOpening } from './houses'
 import type { Exhibit } from './exhibits'
 import type { Venue } from './level'
 import { architecture, displayBays, storeyHeight, type Architecture } from './project-architecture'
 import type { V3, VenueKit } from './venue-kit'
+import { buildWordmark } from './project-wordmarks'
+import { putWindowPoster } from './window-posters'
 
 type Bay = ReturnType<typeof displayBays>[number]
 const flat: V3 = [0, 0, 0]
-const cream = '#eee3c8'
 
 function archPane(k: VenueKit, x: number, z: number, w: number, low: number, high: number, style: Architecture) {
   const r = w / 2, spring = high - Math.min(.32, r * .49)
+  if (k.hasBakedGeometry) return spring
   const arch = new T.Shape()
   arch.moveTo(-r, low)
   arch.lineTo(r, low)
@@ -84,17 +87,125 @@ function canopy(k: VenueKit, centre: number, width: number, y: number, z: number
   }
 }
 
+function serviceSign(k: VenueKit, x: number, y: number, z: number, width: number, height: number,
+  text: string, background: string, trim: string, display = false) {
+  k.box(x, y, z-.028, width+.055, height+.050, .095, trim, flat, 'metal')
+  k.box(x, y, z+.021, width+.017, height+.016, .025, background, flat, 'wood')
+  k.paint(x, y, z+.037, width, height, (ctx, w, h) => {
+    ctx.scale(w/512, h/112)
+    ctx.fillStyle = background
+    ctx.fillRect(0,0,512,112)
+    ctx.strokeStyle = trim
+    ctx.lineWidth = 2.4
+    ctx.strokeRect(9,8,494,96)
+    ctx.fillStyle = '#fae8c6'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.font = display ? displayFace(62) : textFace(49, 600)
+    ctx.fillText(text,256,58,455)
+  })
+}
+
+type FrontTreatment = { name: string; panel: string; trim: string; panelHeight: number }
+const serviceFronts: Record<Exhibit['kind'], FrontTreatment> = {
+  counter: {name:'COFFEE BAR',panel:'#354239',trim:'#bf9155',panelHeight:.16},
+  table: {name:'PIZZERIA',panel:'#653b32',trim:'#dcc196',panelHeight:.18},
+  lightbox: {name:'PORTRAIT STUDIO',panel:'#3d5553',trim:'#c4d4cb',panelHeight:.15},
+  easel: {name:'PAINTING GALLERY',panel:'#694e49',trim:'#b59372',panelHeight:.14},
+  facade: {name:'MATERIAL SHOWROOM',panel:'#3c5146',trim:'#a8afa1',panelHeight:.16},
+  workbench: {name:'ENGINEERING WORKSHOP',panel:'#414c51',trim:'#c1a472',panelHeight:.17},
+  verification: {name:'DOCUMENT LAB',panel:'#3a4e61',trim:'#9cb8bd',panelHeight:.16},
+  ledger: {name:'FINANCE OFFICE',panel:'#475848',trim:'#c0a377',panelHeight:.14},
+  chair: {name:'BARBERSHOP',panel:'#283b3e',trim:'#bc9867',panelHeight:.14},
+  reception: {name:'APPOINTMENTS',panel:'#6f5665',trim:'#cab3a6',panelHeight:.15},
+  rack: {name:'SECONDHAND FASHION',panel:'#6b5051',trim:'#d3af96',panelHeight:.14},
+  chart: {name:'MARKET RESEARCH',panel:'#2d4055',trim:'#99b6bf',panelHeight:.16},
+  terminal: {name:'POINT-OF-SALE DEMOS',panel:'#405147',trim:'#a9ab76',panelHeight:.16},
+}
+
+function serviceFront(k: VenueKit, project: Exhibit, style: Architecture, display: Bay[],
+  front: number, centre: number, doorWidth: number) {
+  const spec = serviceFronts[project.kind]
+  const hospitality = project.kind === 'counter' || project.kind === 'table'
+  serviceSign(k, centre, 2.422, front + (hospitality ? .234 : .145), doorWidth-.099,
+    spec.panelHeight, spec.name, spec.panel, spec.trim)
+  for (const bay of display) {
+    const x = bay.centre, w = bay.windowWidth
+    switch (project.kind) {
+      case 'counter':
+        // Timber shopfront with an enamel-green apron and a broad canvas valance.
+        canopy(k,x,w+.15,bay.top+.183,front+.023,.48,['#415348','#617160'],true)
+        for (const side of [-1,1])
+          k.box(x+side*(w/2+.044),1.07,front+.093,.13,2.02,.103,'#415247',flat,'wood')
+        k.box(x,bay.bottom-.095,front+.213,w+.146,.069,.18,'#9d7350',flat,'wood')
+        break
+      case 'table':
+        // Brick piers and terracotta sill identify the pizzeria from down the street.
+        for (const side of [-1,1]) for (let n=0;n<10;n++)
+          k.box(x+side*(w/2+.035+(n%2)*.014),.17+n*.167,front+.097,
+            .105,.151,.115,n%2?'#a3614c':'#93604f',flat,'quarry')
+        k.box(x,bay.bottom-.013,front+.172,w+.155,.067,.156,'#b57756',flat,'quarry')
+        break
+      case 'lightbox':
+        for (const side of [-1,1])
+          k.box(x+side*(w/2-.075),(bay.top+bay.bottom)/2,front+.096,.067,
+            bay.top-bay.bottom-.14,.034,'#d3d9ca',flat,'paint')
+        break
+      case 'easel':
+        k.box(x,bay.top+.089,front+.098,w+.236,.107,.146,'#c0a892',flat,'quarry')
+        k.box(x,bay.bottom*.51,front+.082,w-.11,bay.bottom*.62,.046,'#886a58',flat,'wood')
+        break
+      case 'facade':
+        k.box(x,bay.bottom-.088,front+.137,w+.139,.063,.187,'#8a978a',flat,'metal')
+        break
+      case 'workbench':
+        k.box(x,bay.bottom*.42,front+.071,w+.091,bay.bottom*.42,.043,'#707c7b',flat,'metal')
+        k.box(x,bay.bottom*.66,front+.105,w-.11,.036,.026,spec.trim,flat,'metal')
+        break
+      case 'verification':
+        k.box(x,bay.bottom-.074,front+.096,w+.15,.069,.157,'#657889',flat,'metal')
+        break
+      case 'ledger':
+        for (const side of [-1,1])
+          k.box(x+side*(w/2+.019),(bay.top+.06)/2,front+.087,.077,bay.top+.06,.104,'#7d7764',flat,'quarry')
+        break
+      case 'chair':
+        k.box(x,bay.top+.081,front+.09,w+.14,.106,.157,style.frame,flat,'wood')
+        k.box(x,bay.bottom*.54,front+.053,w-.052,bay.bottom*.58,.051,'#536662',flat,'wood')
+        break
+      case 'reception':
+        k.box(x,bay.bottom-.073,front+.096,w+.17,.065,.161,'#b49c8d',flat,'wood')
+        break
+      case 'rack':
+        k.box(x,bay.bottom*.51,front+.066,w-.071,bay.bottom*.55,.061,'#876060',flat,'wood')
+        break
+      case 'chart':
+        for (const side of [-1,1])
+          k.box(x+side*(w/2+.017),(bay.top+bay.bottom)*.5,front+.121,.063,
+            bay.top-bay.bottom+.052,.108,'#405369',flat,'metal')
+        break
+      case 'terminal':
+        k.box(x,bay.top+.062,front+.086,w+.114,.091,.15,'#68725e',flat,'metal')
+        break
+    }
+  }
+}
+
 export function buildProjectFrontage(k: VenueKit, venue: Venue, project: Exhibit, door: DoorOpening) {
   const [half,,front] = venue.footprint
   const storey = storeyHeight(venue.height), style = architecture[project.kind]
   const total = half*2, columns = houseColumns(total)
   const bays = displayBays(total,columns,project.house%columns,style,storey)
   const centre = door.centre, halfDoor = door.width/2, trim=style.trim
-  const signY = Math.min(2.65,storey+.031), paneZ = front+.18
-  const gallery = project.kind === 'lightbox' || project.kind === 'easel'
-  const signWidth = Math.min(total-.27,gallery ? 3.37 : 2.73)
-  const signX = T.MathUtils.clamp(centre,-half+signWidth/2+.08,half-signWidth/2-.08)
+  const signY = 2.80
+  const projection = project.house % 4 === 1 && signY + .27 > storey
+  const mount = projection && signY - .27 < storey
+  const paneZ = front + (projection ? .26 : .055)
+  const signWidth = Math.min(total - .72, 3.80)
+  const signX = T.MathUtils.clamp(centre, -half + signWidth/2 + .32, half - signWidth/2 - .32)
   const display = bays.filter(bay=>!bay.entry)
+  const posterBay = display.at(-1)
+  if (posterBay) putWindowPoster(k, project, posterBay.centre, front-.169, posterBay.bottom, posterBay.windowWidth)
 
   for (const bay of bays) {
     if (!bay.entry) { windowBay(k,bay,front,storey,style); continue }
@@ -111,22 +222,13 @@ export function buildProjectFrontage(k: VenueKit, venue: Venue, project: Exhibit
     k.box(centre,.023,front+.032,door.width-.077,.013,.223,trim,flat,style.surface)
   }
 
-  const historic = ['table','ledger','easel'].includes(project.kind)
-  const signHeight = project.kind==='ledger' ? .269 : .312
-  k.box(signX,signY,paneZ-.038,signWidth+.073,signHeight+.049,.086,trim,flat,style.frameSurface)
-  k.paint(signX,signY,paneZ+.008,signWidth,signHeight,(ctx,w,h)=>{
-    ctx.fillStyle=gallery ? '#e5dbc7' : style.frame
-    ctx.fillRect(0,0,w,h)
-    ctx.fillStyle=gallery ? '#202b2a' : cream
-    ctx.textAlign='center'
-    ctx.textBaseline='middle'
-    const ratio=signWidth/signHeight
-    ctx.scale(w/(h*ratio),1)
-    ctx.font = historic ? '600 55px Georgia, serif' : '600 59px Inter, sans-serif'
-    ctx.fillText(venue.name,h*ratio/2,h/2+1,h*ratio*.94)
-  })
-  for (const side of [-1,1])
-    k.cylinder(signX+side*(signWidth/2+.007),signY,paneZ+.013,.024,.024,.013,trim,8,'metal',[Math.PI/2,0,0])
+  if (project.kind === 'terminal') {
+    serviceSign(k, signX, signY, paneZ + .083, Math.min(signWidth,3.36), .399,
+      venue.place, '#394b43', '#baab78', true)
+  } else {
+    buildWordmark(k,project.id,signX,signY,paneZ,signWidth,.53,mount)
+  }
+  serviceFront(k,project,style,display,front,centre,door.width)
 
   switch (project.kind) {
     case 'terminal':
@@ -135,6 +237,7 @@ export function buildProjectFrontage(k: VenueKit, venue: Venue, project: Exhibit
         k.box(bay.centre+bay.windowWidth*(i/5-.5),bay.bottom/2,front+.041,.026,bay.bottom-.12,.017,trim,flat,'metal')
       break
     case 'counter':
+      canopy(k,centre,door.width+.31,2.36,front+.012,.55,['#415348','#617160'],true)
       for (const bay of display) {
         k.box(bay.centre,.306,front+.037,bay.windowWidth-.13,.402,.050,style.frame,flat,'wood')
         for (const side of [-1,1])
@@ -147,8 +250,9 @@ export function buildProjectFrontage(k: VenueKit, venue: Venue, project: Exhibit
       }
       break
     case 'table':
+      canopy(k,centre,door.width+.33,2.36,front+.012,.52,['#823e32','#ded0ad'],true)
       for (const bay of display) {
-        canopy(k,bay.centre,bay.windowWidth+.095,bay.top+.133,front,.48,['#a76c53','#ded0ad'],true)
+        canopy(k,bay.centre,bay.windowWidth+.095,bay.top+.133,front,.48,['#823e32','#ded0ad'],true)
         k.box(bay.centre,bay.bottom-.128,front+.221,bay.windowWidth*.68,.184,.29,'#9d6652',flat,'quarry')
         for (let n=0;n<5;n++)
           k.ball(bay.centre+(n-2)*bay.windowWidth*.118,bay.bottom-.015,front+.241,.121,n%2?'#667553':'#7d8a59',[1.08,.53,.73])
@@ -184,6 +288,16 @@ export function buildProjectFrontage(k: VenueKit, venue: Venue, project: Exhibit
             k.box(bay.centre+(n+(i%2?.22:-.25))*bay.windowWidth*.29,y-.048,front+.029,.011,.085,.015,trim,flat,'quarry')
         }
         canopy(k,bay.centre,bay.windowWidth+.105,bay.top+.10,front,.305,['#565855'],false)
+      }
+      break
+    case 'verification':
+      // A recessed anodised metal frame and a consistent illuminated lintel.
+      for (const bay of display) {
+        k.box(bay.centre,bay.top+.072,front+.129,bay.windowWidth+.12,.135,.21,style.frame,flat,'metal')
+        k.box(bay.centre,bay.top+.010,front+.232,bay.windowWidth*.89,.014,.013,'#b6e0d8',flat,'lamp')
+        for (const side of [-1,1]) {
+          k.box(bay.centre+side*(bay.windowWidth*.38),bay.bottom*.5,front+.049,.035,bay.bottom-.055,.056,trim,flat,'metal')
+        }
       }
       break
     case 'ledger':

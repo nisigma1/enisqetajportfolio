@@ -86,6 +86,29 @@ export class SunShadowCache {
     this.dirty = true
     this.renderer.shadowMap.needsUpdate = true
   }
+  prime(camera: T.Camera) {
+    // The light uses its own caster layers. On this submission the viewport
+    // has no drawables, so only the shadow pass builds programs and buffers.
+    const lightLayer = 31
+    const cameraMask = camera.layers.mask
+    const sunMask = this.sun.layers.mask
+    const scissor = this.renderer.getScissor(new T.Vector4())
+    const scissorTest = this.renderer.getScissorTest()
+    camera.layers.set(lightLayer)
+    this.sun.layers.enable(lightLayer)
+    this.renderer.setScissor(0, 0, 0, 0)
+    this.renderer.setScissorTest(true)
+    try {
+      this.beforeRender()
+      this.renderer.render(this.scene, camera)
+      this.afterRender()
+    } finally {
+      camera.layers.mask = cameraMask
+      this.sun.layers.mask = sunMask
+      this.renderer.setScissor(scissor)
+      this.renderer.setScissorTest(scissorTest)
+    }
+  }
 
   beforeRender() {
     this.bindShadowMap()

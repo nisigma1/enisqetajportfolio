@@ -75,7 +75,71 @@ function hitDistance(
   }
   return Math.max(0.12, lo - 0.055)
 }
+/** The world is fixed except for the interactive doors. Index the fixed
+ * camera obstacles once; always query moving leaves at their live positions. */
+class CameraObstacles {
+  private readonly cells = new Map<number, number[]>()
+  private readonly moving: number[] = []
+  private readonly seen: Uint32Array
+  private readonly result: number[] = []
+  private stamp = 0
+  private readonly cellSize = 4
+
+  constructor(private readonly obstacles: Obstacle[]) {
+    this.seen = new Uint32Array(obstacles.length)
+    obstacles.forEach((box, id) => {
+      if (box.enabled !== undefined || box.opensOnApproach) {
+        this.moving.push(id)
+        return
+      }
+      const extent = (box.w + box.d) * .5
+      this.visit(box.x - extent, box.z - extent, box.x + extent, box.z + extent, key => {
+        const cell = this.cells.get(key)
+        if (cell) cell.push(id)
+        else this.cells.set(key, [id])
+      })
+    })
+  }
+
+  private visit(left: number, back: number, right: number, front: number, cb: (key: number) => void) {
+    for (let z = Math.floor(back / this.cellSize); z <= Math.floor(front / this.cellSize); z++)
+      for (let x = Math.floor(left / this.cellSize); x <= Math.floor(right / this.cellSize); x++)
+        cb(z * 65536 + x)
+  }
+
+  query(left: number, back: number, right: number, front: number) {
+    this.result.length = 0
+    if (++this.stamp === 0xffffffff) {
+      this.seen.fill(0)
+      this.stamp = 1
+    }
+    this.visit(left, back, right, front, key => {
+      const cell = this.cells.get(key)
+      if (!cell) return
+      for (const id of cell) {
+        if (this.seen[id] === this.stamp) continue
+        this.seen[id] = this.stamp
+        this.result.push(id)
+      }
+    })
+    this.result.push(...this.moving)
+    return this.result.sort((a, b) => a - b).map(id => this.obstacles[id])
+  }
+}
 export class FollowCamera {
+  private collisionIndex?: CameraObstacles
+  private indexedObstacles?: Obstacle[]
+  private indexedCount = 0
+
+  private nearby(obstacles: Obstacle[], left: number, back: number, right: number, front: number) {
+    if (this.indexedObstacles !== obstacles || this.indexedCount !== obstacles.length) {
+      this.indexedObstacles = obstacles
+      this.indexedCount = obstacles.length
+      this.collisionIndex = new CameraObstacles(obstacles)
+    }
+    return this.collisionIndex!.query(left, back, right, front)
+  }
+
   readonly camera = new T.PerspectiveCamera(55, 1, 0.045, 155)
   yaw = 0
   pitch = 0.163
@@ -203,7 +267,8 @@ export class FollowCamera {
       const endY = y + limit * this.turning.y
       const minY = Math.min(y, endY) - padding, maxY = Math.max(y, endY) + padding
       let arm = limit
-      for (const box of obstacles) {
+      const reach = limit + padding * 1.42
+      for (const box of this.nearby(obstacles, x - reach, z - reach, x + reach, z + reach)) {
         const extent = (box.w + box.d) * .5 + padding * 1.42 + limit
         if (Math.abs(box.x - x) > extent || Math.abs(box.z - z) > extent ||
             box.maxY < minY || box.minY > maxY) continue
@@ -295,6 +360,9 @@ export class FollowCamera {
     // The follow lens stays inside the room composition. A fixed portrait
     // can use open doorway space past that framing limit, with collision intact.
     const roomArm = portrait ? undefined : indoorCameraArm(x, z, this.direction.x, this.direction.z)
+    const nextRoomArm = !portrait && grounded && Math.hypot(velocityX, velocityZ) > .25
+      ? indoorCameraArm(x + velocityX * .17, z + velocityZ * .17, this.direction.x, this.direction.z)
+      : undefined
     const requestedArm = portrait ? 1.59 : this.freeDistance
     const instantViewChange = reduced && Math.abs(requestedArm - this.desiredArm) > 0.3
     this.desiredArm = immediate ? requestedArm : T.MathUtils.damp(this.desiredArm, requestedArm, 6, dt)
@@ -309,8 +377,11 @@ export class FollowCamera {
     const minX = Math.min(this.anchor.x, endX, aheadX), maxX = Math.max(this.anchor.x, endX, aheadX)
     const minY = Math.min(this.anchor.y, endY) - caution, maxY = Math.max(this.anchor.y, endY) + caution
     const minZ = Math.min(this.anchor.z, endZ, aheadZ), maxZ = Math.max(this.anchor.z, endZ, aheadZ)
-    let hard = Math.min(limit, roomArm ?? limit), soft = limit, forecast = limit
-    for (const box of obstacles) {
+    // Pull in gently before reaching the tight framing at the doorway.
+    // The current sweep still limits the camera against the actual walls.
+    let hard = Math.min(limit, roomArm ?? limit), soft = Math.min(limit, nextRoomArm ?? limit), forecast = limit
+    const margin = caution * 1.42
+    for (const box of this.nearby(obstacles, minX - margin, minZ - margin, maxX + margin, maxZ + margin)) {
       // Conservative world-space rejection also works for the sliding gallery doors.
       const extent = (box.w + box.d) * 0.5 + caution * 1.42
       if (box.enabled === false || box.x + extent < minX || box.x - extent > maxX ||

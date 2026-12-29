@@ -12,3 +12,9 @@
 
 /og.png
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/explore-3d/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/explore-3d/assets/*
+  Cache-Control: public, max-age=31536000, immutable

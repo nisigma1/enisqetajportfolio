@@ -2,7 +2,7 @@ import * as T from 'three'
 import type { BakedDistrict } from './baked-mesh'
 import { StreetDepth } from './street-depth'
 import { venues, type Obstacle } from './level'
-import { VenueKit } from './venue-kit'
+import { VenueKit, VenuePalette } from './venue-kit'
 import type { VenueMotion } from './venue-motion'
 import { buildAtelier } from './atelier'
 import { residentialLayer } from './house-visibility'
@@ -21,33 +21,35 @@ export function createVenues(
   baked?: BakedDistrict,
 ) {
   const depth = new StreetDepth()
+  const palette = new VenuePalette()
   let sketchElapsed: number | undefined
   const buildings = new Map<
     string,
     { kit: VenueKit; animate: VenueMotion | undefined; active: number; target: number; sincePress: number; door?: ReturnType<typeof buildProjectDoor> }
   >()
   for (const v of venues) {
-    // A project needs one full sign row. Trim unused rows without resampling the signage.
-    const kit = new VenueKit(v.x, v.y, v.z, v.yaw, obstacles, stagePicture, baked?.get(v.id), v.house === undefined ? 4 : 1)
+    // The labs also reserve space for functional screens or a wide storefront sign.
+    const largeAtlas = v.id === 'chainlogic' || v.id === 'nisigma-onchain' || v.id === 'malera-pos'
+    const signRows = v.house === undefined ? 1 : largeAtlas ? 3 : 2
+    const kit = new VenueKit(v.x, v.y, v.z, v.yaw, obstacles, stagePicture, palette.mats, baked?.get(v.id), signRows)
     const animate = v.id === 'atelier' ? buildAtelier(kit) : undefined
     const door = v.house === undefined ? undefined : buildProjectDoor(kit, v)
     if (v.house !== undefined) {
       const project = buildingByProject.get(v.id)!
       const frontage = kit.dynamic(() => buildProjectFrontage(kit,v,project,projectDoorOpening(v.house!)))
       delete frontage.userData.dynamicShadow
-      depth.addVenue(frontage)
       frontage.traverse(node => { node.userData.streetFacing = true })
       buildProjectRoom(kit, v)
     }
     kit.root.name = v.name
     kit.finish()
-    if (v.house === undefined) depth.addVenue(kit.root)
-    else {
+    if (v.house !== undefined) {
       kit.printLayer = residentialLayer(v.house)
       kit.root.traverse(node => {
         if (!node.userData.streetFacing) node.layers.set(kit.printLayer)
       })
     }
+    depth.addVenue(kit.root)
     scene.add(kit.root)
     kit.root.updateWorldMatrix(true, true)
     // Only animated parts need their transforms updated after the first frame.
@@ -62,7 +64,12 @@ export function createVenues(
   }
   return {
     updateDoors(player: { x: number; z: number }, dt: number, reduced: boolean) {
-      for (const { door } of buildings.values()) door?.update(player, dt, reduced)
+      let changed = false
+      for (const { door } of buildings.values()) if (door?.update(player, dt, reduced)) changed = true
+      return changed
+    },
+    restorePrints() {
+      for (const { kit } of buildings.values()) kit.restorePrints()
     },
     focusPrint(id: string | undefined, width: number, height: number) {
       for (const { kit } of buildings.values()) kit.focusPrint(id, width, height)
@@ -103,6 +110,7 @@ export function createVenues(
     },
     dispose() {
       depth.dispose()
+      palette.dispose()
       for (const b of buildings.values()) {
         scene.remove(b.kit.root)
         b.kit.dispose()

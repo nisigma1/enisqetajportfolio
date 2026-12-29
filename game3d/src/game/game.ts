@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { SunShadowCache } from './shadow-cache'
+import { RestingView } from './resting-view'
 import { HouseVisibility } from './house-visibility'
 import { setSurfaceReflectionBasis } from './surface-light'
 import { Graphics, readGraphics, type GraphicsPreferences } from './graphics'
@@ -9,13 +10,12 @@ import { createVenues } from './venues'
 import { initPhysics, DistrictPhysics, stepTime } from './physics'
 import { FollowCamera } from './camera'
 import { DistrictCinematic, introDuration, introExit, introHeading, type IntroIntent, type IntroOutcome, type IntroPhase } from './cinematic'
-import { setFreskimWorkspace } from './house-interior'
+import { projectDeskScreen, setFreskimWorkspace } from './house-interior'
 import { WorldView, closestStation, type MapView } from './world-view'
 import { sketchStationId, stations } from './stations'
 export type { MapView } from './world-view'
 import { Player } from './player'
 import { GameInput, orbitSlop } from './input'
-import { createFootball } from './football'
 import { currentPlace, interactionAt } from './interactions'
 import { groundAt, home, venues, type Obstacle, type Venue, type XZ } from './level'
 import type { DistrictSound } from './sound'
@@ -24,6 +24,13 @@ import { endSurfacePriming, primeSurfaces, restoreSurfaceSources } from './surfa
 import { frameComplete, queueExhibitUploads, uploadFirstView } from './startup'
 import { nearestDirectory, type DirectoryAction } from './directory'
 import { loadDistrictFonts } from '../type'
+import type { resolveArrival } from './atlas'
+import { WalkGuide, type WalkHint } from './walk-guide'
+import { workspaceInReach } from './workspace-location'
+
+type WorldAction = DirectoryAction | 'workspace'
+const nearbyUtility = (x: number, y: number, z: number): WorldAction | undefined =>
+  workspaceInReach(x, y, z) ? 'workspace' : nearestDirectory(x, y, z)
 
 export interface Snapshot {
   x: number
@@ -32,21 +39,23 @@ export interface Snapshot {
   yaw: number
   grounded: boolean
   movementIntent?: GameInput['intent']
-  utility?: DirectoryAction
+  utility?: WorldAction
   near?: Venue
   station?: string
   place: string
+  walking?: WalkHint
 }
 export interface GameEvents {
   loading: (label: string) => void
   state: (s: Snapshot) => void
   introIntent: () => IntroIntent | undefined
+  openingArrival: () => ReturnType<typeof resolveArrival>
   intro: (phase?: IntroPhase, outcome?: IntroOutcome) => void
   use: (v: Venue) => void
   station: (id: string) => void
   openLink: (id: string) => void
   sketch: (state: 'idle' | 'playing' | 'complete') => void
-  utility: (id: DirectoryAction) => void
+  utility: (id: WorldAction) => void
   mapFrame: (view: MapView) => void
   map: () => void
   hud: () => void
@@ -111,6 +120,7 @@ export async function startGame(
   const scene = new T.Scene(),
     obstacles: Obstacle[] = []
   const baked = await meshes
+  if (baked) performance.mark('origin:district-pack-loaded')
   const district = createWorld(scene, obstacles, baked, gpuBlocks)
   if (firstQuality !== 'low') void district.prepareGlass().catch(() => {})
   performance.mark('origin:district-geometry-built')
@@ -139,7 +149,7 @@ export async function startGame(
   let startCompleted = false
   let requestRedraw: (() => void) | undefined
   const detailExtras = district.ready.then((results) => {
-    results.forEach((r, i) => { if (r.status === 'rejected') unavailable(['sky','joinery','trees'][i]) })
+    results.forEach((r, i) => { if (r.status === 'rejected') unavailable(['sky','joinery','trees','billboard'][i]) })
     shadows?.invalidate()
     host.dataset.streetReady = 'true'
     performance.mark('origin:street-extras-settled')
@@ -197,19 +207,17 @@ export async function startGame(
   const physics = new DistrictPhysics(obstacles),
     avatar = new Player(scene),
     cam = new FollowCamera(),
-    view = new WorldView(obstacles),
-    football = createFootball()
+    view = new WorldView(obstacles)
   performance.mark('origin:collision-and-avatar-ready')
   // Object close-ups have their own lens. The sun still sees the photographer's body.
   cam.camera.layers.enable(Player.bodyLayer)
   view.atlas.layers.enable(Player.bodyLayer)
   district.sun.shadow.camera.layers.enable(Player.bodyLayer)
-  const interiors = new HouseVisibility()
+  const interiors = new HouseVisibility(scene)
   interiors.illuminate(district.sun.shadow.camera)
-  avatar.root.userData.dynamicShadow = football.userData.dynamicShadow = true
+  avatar.root.userData.dynamicShadow = true
   visibleAvatar = avatar
   avatar.setQuality(graphics.detail)
-  scene.add(football)
   if (import.meta.env.VITE_FULL_SHADOW_PASS !== '1')
     shadows = new SunShadowCache(renderer, scene, district.sun)
   let starting = true
@@ -219,6 +227,7 @@ export async function startGame(
     lost = false,
     destroyed = false,
     frozen = false,
+    unfocused = false,
     raf = 0,
     prior = 0,
     lastPresentation = 0,
@@ -240,7 +249,6 @@ export async function startGame(
   let lastShadowX = Infinity,
     lastShadowZ = Infinity,
     shadowUntil = 0
-  const lastBallShadow = new T.Vector3(Infinity, Infinity, Infinity)
   const doorShadows = obstacles.filter(door => door.enabled !== undefined)
     .map(door => ({ door, x: door.x, z: door.z }))
   const atlasFacing = new T.Vector3()
@@ -273,7 +281,9 @@ export async function startGame(
       } else interact()
     },
   )
+  const resting = new RestingView()
   requestRedraw = () => {
+    resting.reset()
     panelDirty = true
     nextPausedFrame = 0
     schedule()
@@ -317,6 +327,7 @@ export async function startGame(
   observer.observe(host)
   const nearbyLoaded = new Set<string>()
   const painted = new Set<string>()
+  let walkingGuide: WalkGuide | undefined
   let nextExhibitLoad = 0, exhibitLoading = false, lastMotion = -Infinity
   const moving = () => input.intent !== 'idle' || Math.abs(xVel) + Math.abs(zVel) >= .08 || !physics.grounded
   const streetIdle = (now: number) => !moving() && now - lastMotion >= 200
@@ -328,6 +339,9 @@ export async function startGame(
       host.dataset.exhibitsReady = 'true'
       performance.mark('origin:exhibits-ready')
     }
+  }
+  function prepareArrivalArtwork(venue: Venue) {
+    return prepareVenue(venue).catch(() => unavailable(venue.name + ' image'))
   }
   function status() {
     const { x, y, z, grounded } = physics,
@@ -353,6 +367,9 @@ export async function startGame(
         void prepareVenue(upcoming).catch(() => {}).finally(() => { exhibitLoading = false })
       }
     }
+    const walking = !paused && !transferring && !cinema && view.mode === 'walk' && !cam.isPortrait
+      ? walkingGuide?.update(physics, cam.movementYaw, input.intent !== 'idle') : undefined
+    if (walking?.kind === 'arrived') walkingGuide = undefined
     events.state({
       x,
       y,
@@ -361,9 +378,10 @@ export async function startGame(
       grounded,
       movementIntent: input.intent,
       near,
-      utility: nearestDirectory(x, y, z),
+      utility: nearbyUtility(x, y, z),
       station: closestStation(x, y, z)?.id,
       place: currentPlace(x, z),
+      walking,
     })
     const readings = {
       x: x.toFixed(3),
@@ -374,8 +392,6 @@ export async function startGame(
       grounded: String(grounded),
       near: near?.id ?? '',
       cameraDistance: cam.distance.toFixed(3),
-      ballX: physics.ball.translation().x.toFixed(2),
-      ballZ: physics.ball.translation().z.toFixed(2),
       locomotion: avatar.root.userData.locomotion ?? 'Idle',
       followView: cam.isPortrait ? 'portrait' : 'normal',
       verticalVelocity: physics.vy.toFixed(3),
@@ -403,7 +419,7 @@ export async function startGame(
     graphics.commitDetail()
     if (v) {
       events.loading('Preparing ' + v.place)
-      const artwork = prepareVenue(v).catch(() => unavailable(v.name + ' image'))
+      const artwork = prepareArrivalArtwork(v)
       await Promise.race([
         artwork,
         new Promise<void>((resolve) => {
@@ -516,8 +532,8 @@ export async function startGame(
     if (lost || transferring) return
     if (view.station) { useContactOrProduct(); return }
     if (paused) return
-    const directory = nearestDirectory(physics.x, physics.y, physics.z)
-    if (directory) { events.utility(directory); return }
+    const utility = nearbyUtility(physics.x, physics.y, physics.z)
+    if (utility) { events.utility(utility); return }
     const station = closestStation(physics.x, physics.y, physics.z)
     if (station) { sound.signal(station.venueId); events.station(station.id); return }
     const venue = interactionAt(physics.x, physics.y, physics.z)
@@ -530,12 +546,15 @@ export async function startGame(
     sound.signal(venue.id)
     events.use(venue)
   }
-  function drawView(c: T.Camera) {
+  function drawView(c: T.Camera, idle = false) {
     renderer.info.reset()
-    interiors.prepare(c)
-    setSurfaceReflectionBasis(scene,c)
+    if (idle) resting.align(c, avatar.root.position)
     shadows?.beforeRender()
+    const partial = resting.begin(renderer, c, avatar.root.position, idle)
+    interiors.prepare(c, partial ? resting.crop : undefined)
+    setSurfaceReflectionBasis(scene,c)
     renderer.render(scene, c)
+    resting.finish(renderer, partial)
     // Each camera clears depth on its next frame. Only color is presented.
     graphics.gl.invalidateFramebuffer(graphics.gl.FRAMEBUFFER,[graphics.gl.DEPTH])
     shadows?.afterRender()
@@ -587,7 +606,7 @@ export async function startGame(
   function finishIntro(outcome: IntroOutcome, pendingSkip = false) {
     if (!cinema && !pendingSkip) return
     cinema = undefined
-    setFreskimWorkspace(scene, 0, 1)
+    setFreskimWorkspace(scene, projectDeskScreen, 1)
     alignPlayer()
     clearMotion()
     input.pause(starting || paused || lost)
@@ -633,7 +652,7 @@ export async function startGame(
   }
   function frame(now: number) {
     raf = 0
-    if (destroyed || lost || frozen || document.hidden) return
+    if (destroyed || lost || frozen || unfocused || document.hidden) return
     const sketchRunning = view.station?.id === sketchStationId && sites.sketchState() === 'playing'
     if (!cinema && paused && !sketchRunning && !panelDirty && now > shadowUntil) return
     raf = requestAnimationFrame(frame)
@@ -686,7 +705,7 @@ export async function startGame(
         oldZ = physics.z
         const { dx, dz, jump } = input.read(cam.movementYaw)
         if (dx || dz || jump) cam.resumeFollow()
-        sites.updateDoors(physics, stepTime, reduced)
+        if (sites.updateDoors(physics, stepTime, reduced)) resting.reset()
         const v = physics.step(dx, dz, jump)
         if (physics.respawned) {
           cam.reset()
@@ -724,10 +743,6 @@ export async function startGame(
       physics.vy,
     )
     if (strike && !paused && !transferring) sound.step(Math.hypot(xVel, zVel) > 4, strike.x, strike.z)
-    const ball = physics.ball.translation(),
-      orientation = physics.ball.rotation()
-    football.position.set(ball.x, ball.y, ball.z)
-    football.quaternion.copy(orientation)
     receptionFocus.visible = view.mode === 'walk' && !paused && !transferring &&
       Math.hypot(x - reception.spawn.x, z - reception.spawn.z) <= reception.radius &&
       closestStation(x, y, z, 'atelier') === reception
@@ -739,14 +754,11 @@ export async function startGame(
     avatar.root.visible = view.mode !== 'walk' || cam.distance > 0.48
     if (now >= nextShadow) {
       const playerMoved = Math.abs(x - lastShadowX) + Math.abs(z - lastShadowZ) > .025
-      const ballMoved = Math.abs(ball.x - lastBallShadow.x) + Math.abs(ball.y - lastBallShadow.y) +
-        Math.abs(ball.z - lastBallShadow.z) > .016
       const doorMoved = doorShadows.some(mark => Math.abs(mark.x - mark.door.x) + Math.abs(mark.z - mark.door.z) > .012)
-      if (playerMoved || ballMoved || doorMoved || !physics.grounded || now < shadowUntil || !nextShadow) {
+      if (playerMoved || doorMoved || !physics.grounded || now < shadowUntil || !nextShadow) {
         renderer.shadowMap.needsUpdate = true
         lastShadowX = x
         lastShadowZ = z
-        lastBallShadow.set(ball.x, ball.y, ball.z)
         for (const mark of doorShadows) {
           mark.x = mark.door.x
           mark.z = mark.door.z
@@ -754,7 +766,9 @@ export async function startGame(
         nextShadow = now + (graphics.detail === 'low' ? 75 : graphics.detail === 'ultra' ? 20 : 34)
       }
     }
-    drawView(view.camera(cam.camera))
+    drawView(view.camera(cam.camera), startCompleted && !mobile && !paused && !transferring &&
+      !detailLoading && !exhibitLoading && !sketchRunning && view.mode === 'walk' &&
+      avatar.root.visible && now > shadowUntil && now - lastMotion > 1200 && !moving())
     if (limitQueue) queuePresentation()
     if (view.mode === 'map') events.mapFrame(view.projectMap(physics, avatar.root.rotation.y, atlasCameraYaw))
     if (host.dataset.renderer !== 'webgl') {
@@ -774,7 +788,7 @@ export async function startGame(
     if (!paused && !transferring && !detailLoading) graphics.tick(raw, now)
   }
   function schedule() {
-    if (!starting && !raf && !destroyed && !lost && !frozen && !document.hidden)
+    if (!starting && !raf && !destroyed && !lost && !frozen && !unfocused && !document.hidden)
       raf = requestAnimationFrame(frame)
   }
   const scope = new AbortController(),
@@ -829,11 +843,14 @@ export async function startGame(
     oldY = physics.y
     oldZ = physics.z
   }
-  function suspend() {
-    frozen = true
+  function stopDrawing() {
     clearMotion()
     cancelAnimationFrame(raf)
     raf = 0
+  }
+  function suspend() {
+    frozen = true
+    stopDrawing()
   }
   function resume() {
     frozen = false
@@ -843,17 +860,27 @@ export async function startGame(
   document.addEventListener(
     'visibilitychange',
     () => {
-      clearMotion()
-      if (document.hidden) {
-        cancelAnimationFrame(raf)
-        raf = 0
-      } else schedule()
+      if (document.hidden) stopDrawing()
+      else {
+        clearMotion()
+        schedule()
+      }
     },
     { signal },
   )
   document.addEventListener('freeze', suspend, { signal })
   document.addEventListener('resume', resume, { signal })
-  window.addEventListener('blur', clearMotion, { signal })
+  // Two side-by-side windows may both be visible. Let the active one use
+  // the GPU, retaining the last presented frame and the current intro pose.
+  window.addEventListener('blur', () => {
+    unfocused = true
+    stopDrawing()
+  }, { signal })
+  window.addEventListener('focus', () => {
+    unfocused = false
+    graphics.resetTiming()
+    schedule()
+  }, { signal })
   window.addEventListener('pagehide', suspend, { signal })
   window.addEventListener('pageshow', resume, { signal })
   let contextGeneration = 0
@@ -861,6 +888,7 @@ export async function startGame(
     'webglcontextlost',
     (e) => {
       e.preventDefault()
+      resting.reset()
       contextGeneration++
       releaseFrameFences()
       lost = true
@@ -882,6 +910,7 @@ export async function startGame(
       const generation = ++contextGeneration
       void restoreSurfaceSources().then(() => {
         if (destroyed || generation !== contextGeneration) return
+        sites.restorePrints()
         lost = false
         prior = accum = nextShadow = 0
         shadows?.invalidate()
@@ -893,11 +922,15 @@ export async function startGame(
     },
     { signal },
   )
-  try {
-    resize()
-    await travel()
+  let openingArrival = events.openingArrival()
+  async function positionOpening(arrival: typeof openingArrival) {
+    await travel(undefined, arrival?.position, arrival?.heading)
     avatar.update(physics.x, physics.y, physics.z, 0, 0, true, 0, reduced, groundAt(physics.x, physics.z))
     cam.update(physics.x, physics.y, physics.z, stepTime, obstacles, true, physics.grounded)
+  }
+  try {
+    resize()
+    await positionOpening(openingArrival)
     events.loading('Preparing graphics and textures')
     performance.mark('origin:shader-preparation-start')
     if (events.introIntent() === 'play') prepareIntro()
@@ -912,27 +945,28 @@ export async function startGame(
     await programs
     const firstIntent = events.introIntent()
     if (cinema && firstIntent !== 'play') {
+      openingArrival = undefined
       if (firstIntent === 'skip') finishIntro('skipped')
       else {
         cinema = undefined
-        setFreskimWorkspace(scene, 0, 1)
+        setFreskimWorkspace(scene, projectDeskScreen, 1)
         alignPlayer(home, 0)
       }
     } else if (!cinema && firstIntent === 'skip') finishIntro('skipped', true)
+    if (!firstIntent) {
+      const requested = events.openingArrival()
+      if (requested?.hash !== openingArrival?.hash) {
+        openingArrival = requested
+        await positionOpening(openingArrival)
+        interiors.prepare(cam.camera)
+        await uploadFirstView(renderer, scene, cam.camera)
+      }
+    } else openingArrival = undefined
     const firstCamera = cinema?.camera ?? cam.camera
     events.loading('Drawing the district')
     performance.mark('origin:first-gpu-submit-start')
     if (shadows && !(mobile && graphics.detail === 'low')) {
-      // Prime the full static sunlight target before drawing the visible frame.
-      // Three restores this scissor only on the screen, so the shadow pass
-      // keeps all its pixels. The next render adds the moving character.
-      const screenScissor = renderer.getScissor(new T.Vector4())
-      renderer.setScissor(0, 0, 0, 0)
-      renderer.setScissorTest(true)
-      try { drawView(firstCamera) } finally {
-        renderer.setScissorTest(false)
-        renderer.setScissor(screenScissor)
-      }
+      shadows.prime(firstCamera)
       performance.mark('origin:static-sun-submitted')
     }
     drawView(firstCamera)
@@ -962,6 +996,8 @@ export async function startGame(
   host.dataset.renderer = 'webgl'
   events.renderer('webgl')
   performance.mark('district:first-world-frame')
+  if (openingArrival?.venue)
+    void prepareArrivalArtwork(openingArrival.venue).then(() => requestRedraw?.())
   schedule()
   function dispose() {
     destroyed = true
@@ -975,18 +1011,26 @@ export async function startGame(
     scope.abort()
     input.dispose()
     shadows?.dispose()
+    interiors.dispose()
     district.dispose()
     sites.dispose()
     avatar.dispose()
-    football.geometry.dispose()
-    football.material.dispose()
     receptionFocus.geometry.dispose()
     receptionFocus.material.dispose()
     physics.dispose()
+    resting.dispose()
     renderer.dispose()
     canvas.remove()
   }
   return {
+    openingArrival: openingArrival?.hash,
+    startWalkingGuide(destination: XZ) {
+      const guide = new WalkGuide(physics, destination, obstacles)
+      if (!guide.available) return false
+      walkingGuide = guide
+      return true
+    },
+    stopWalkingGuide() { walkingGuide = undefined },
     travel,
     beginIntro,
     finishIntro,

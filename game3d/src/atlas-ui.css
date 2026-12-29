@@ -33,7 +33,7 @@
   min-block-size: 0;
 }
 
-#world-map .map-catalogue {
+#world-map .map-catalogue-panel {
   display: none;
 }
 
@@ -59,8 +59,24 @@
   text-wrap: balance;
 }
 
-#world-map #map-summary {
-  margin-inline: .12rem;
+#world-map .map-destination-preview:not([hidden]) { display: grid; }
+#world-map .map-destination-preview:has(img:not([hidden])) {
+  grid-template-columns: minmax(4.5rem, 34%) minmax(0, 1fr);
+  gap: .5rem;
+  align-items: center;
+}
+#map-destination-photo {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border: 1px solid #899b9a;
+  border-radius: .32rem;
+}
+#map-destination-photo:not([data-ready]) { visibility: hidden; }
+#world-map #map-summary { margin: 0 .12rem; }
+@media (max-height: 460px) {
+  #world-map .map-destination-preview:not([hidden]) { display: none; }
 }
 
 #world-map .map-route-info {
@@ -99,13 +115,15 @@
   text-align: center;
 }
 
-#world-map .map-decisions .action {
+#world-map [data-map-guide] { grid-column: 1 / -1; }
+#world-map [data-map-guide]:disabled { opacity: .55; cursor: default; }
+#world-map :is(.map-decisions .action, .map-decisions:has([data-map-guide][hidden]) [data-map-travel]) {
   background: #ffcb9f;
   color: #281c18;
   border-radius: .6rem;
   box-shadow: inset 0 1px #fff0e4;
 }
-#world-map .map-decisions .action:hover { background: #ffe0c4; }
+#world-map :is(.map-decisions .action, .map-decisions:has([data-map-guide][hidden]) [data-map-travel]):hover { background: #ffe0c4; }
 #world-map .map-decisions .ghost-action { border-radius: .6rem; background: #253543; }
 
 #world-map .map-tools button {
@@ -234,7 +252,7 @@
 #world-map .map-destination-icon svg { width: 1.12rem; height: 1.12rem; }
 
 @media (max-width: 650px) and (orientation: portrait) {
-  #world-map .map-console:has(.map-catalogue) {
+  #world-map .map-console:has(.map-catalogue-panel) {
     width: auto;
     right: var(--ui-right);
   }
@@ -243,36 +261,44 @@
     display: none;
   }
 
-  #world-map .map-catalogue {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: .33rem;
+  #world-map .map-catalogue-panel {
+    display: block;
   }
 
-  #world-map .map-catalogue-place {
-    display: grid;
-    place-items: center;
-    min-width: 0;
+  #world-map .map-catalogue-panel summary {
     min-height: 44px;
-    padding: .22rem .26rem;
+    padding: .65rem .7rem;
     border: 1px solid #a8bfce5c;
-    border-inline-start: 2px solid var(--pin);
     border-radius: .38rem;
     background: #263443;
     color: #fff4e2;
-    text-align: center;
-    font: 600 .78rem/1.1 var(--text);
+    cursor: pointer;
+    font-weight: 600;
   }
 
-  #world-map .map-catalogue-place[aria-pressed='true'] {
-    background: #ffcfaa;
-    color: #281c18;
-    border-color: #fff0e4;
+  #world-map:has(.map-catalogue-panel[open]) :is(#map-pins, .map-tools) {
+    visibility: hidden;
+  }
+  #world-map .map-console:has(.map-catalogue-panel[open]) {
+    max-height: calc(100svh - var(--ui-top) - var(--ui-bottom) - 96px);
+    overflow: auto;
+  }
+  #world-map .map-console:has(.map-catalogue-panel[open]) .map-fields {
+    display: block;
+  }
+  #world-map .map-catalogue-panel[open] ~ *,
+  #world-map .map-console:has(.map-catalogue-panel[open]) .map-decisions {
+    display: none;
+  }
+  #world-map .map-catalogue-panel[open] summary {
+    margin-bottom: .4rem;
   }
 
-  #world-map .map-catalogue-place:focus-visible {
-    outline: 2px solid #b8f0e0;
-    outline-offset: 1px;
+  #world-map .map-catalogue {
+    display: grid;
+    overscroll-behavior: contain;
+    max-height: min(calc(100svh - 212px), 31rem);
+    overflow-y: auto;
   }
 
   #world-map .map-tools[aria-label] {
@@ -287,7 +313,169 @@
 }
 
 @media (max-width: 650px) and (max-height: 590px) and (orientation: portrait) {
-  #world-map #map-summary {
+  #world-map .map-destination-preview:not(:has(img:not([hidden]))) {
     display: none;
   }
+}
+
+/* Pin numbers follow the west-to-east walking order on each bank. */
+#world-map [data-bank='North'] { --bank: #a4e9d8; }
+#world-map [data-bank='South'] { --bank: #ffd1a8; }
+#world-map .world-pin i,
+#world-map .map-catalogue-place i {
+  display: inline-grid;
+  place-items: center;
+  font: 730 .91rem/1 var(--text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+  color: var(--bank);
+  background: transparent;
+}
+#world-map .world-pin { border-color: var(--bank); }
+#world-map .world-pin[aria-pressed='true'] i {
+  flex: 0 0 1.72rem;
+  width: 1.72rem;
+  margin-right: .15rem;
+  color: #1b2530;
+  background: #e7ae80;
+}
+#world-map .world-pin[aria-pressed='false'].paired {
+  border-color: #ffddb6;
+  box-shadow: 0 0 0 4px #ffc88a62;
+}
+#world-map .world-pin.visited::after {
+  content: '';
+  position: absolute;
+  width: .55rem;
+  height: .55rem;
+  top: 0;
+  right: 0;
+  background: #92e7ca;
+  border: 2px solid #192431;
+  border-radius: 50%;
+}
+#world-map .atlas-guide:not([hidden]) {
+  position: absolute;
+  z-index: 4;
+  top: var(--ui-top);
+  right: var(--ui-right);
+  max-height: calc(100% - var(--ui-top) - var(--ui-bottom) - 4.5rem);
+  width: clamp(13rem, 18vw, 17.5rem);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #b6c6da69;
+  border-radius: .95rem;
+  background: #111b27f7;
+  box-shadow: 0 .35rem 1.45rem #080f1b73;
+  pointer-events: auto;
+  padding: .5rem;
+  color: #fcf5e9;
+}
+#world-map .atlas-guide h3 {
+  font: 700 1.12rem/1.25 var(--text);
+  letter-spacing: -.045em;
+  padding: .38rem .6rem .55rem;
+  margin: 0;
+}
+#world-map .atlas-guide .map-catalogue {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #697789 transparent;
+  overscroll-behavior: contain;
+}
+#world-map .map-catalogue h4 {
+  grid-column: 1/-1;
+  color: #adc1d6;
+  font: 650 .72rem/1.2 var(--text);
+  text-align: left;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  border-top: 1px solid #b6c6da38;
+  margin: 0;
+  padding: .66rem .6rem .36rem;
+}
+#world-map .atlas-guide .map-catalogue h4 {
+  background: #121c28;
+  position: sticky;
+  top: 0;
+}
+#world-map .atlas-guide .map-catalogue-place { scroll-margin-top: 2.1rem; }
+#world-map .atlas-guide .map-catalogue-place,
+#world-map .map-catalogue-panel .map-catalogue-place {
+  display: flex;
+  align-items: center;
+  gap: .46rem;
+  min-height: 44px;
+  width: 100%;
+  padding: .26rem .48rem;
+  border: 1px solid transparent;
+  border-radius: .52rem;
+  background: transparent;
+  color: #f7f3eb;
+  font: 600 .87rem/1.18 var(--text);
+  text-align: left;
+}
+#world-map .map-catalogue-place span { overflow-wrap: anywhere; }
+#world-map .map-catalogue-place i {
+  flex: 0 0 1.9rem;
+  height: 1.9rem;
+  font-size: .79rem;
+  background: #263544;
+  border-radius: 50%;
+}
+#world-map .map-catalogue-place.visited::after {
+  content: '✓';
+  margin-left: auto;
+  color: var(--bank);
+}
+#world-map .map-catalogue .map-catalogue-place.paired {
+  border-color: #b6c6da83;
+  background: #273646;
+}
+#world-map .map-catalogue .map-catalogue-place[aria-pressed='true'] {
+  background: #ffcfaa;
+  border-color: #ffe3ca;
+  color: #281c18;
+}
+#world-map .map-catalogue-place[aria-pressed='true']::after { color: #113b34; }
+#world-map .map-catalogue .map-catalogue-place:focus-visible {
+  outline: 2px solid #91eed6;
+  outline-offset: -3px;
+}
+@media (max-width: 650px) and (orientation: portrait) {
+  #world-map .map-catalogue-panel .map-catalogue {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .16rem;
+    overscroll-behavior: contain;
+  }
+  #world-map .map-catalogue-panel .map-catalogue-place {
+    padding-inline: .19rem;
+    gap: .28rem;
+    font-size: .79rem;
+    background: #1e2a39;
+  }
+  #world-map .map-catalogue-place i {
+    flex-basis: 1.48rem;
+    height: 1.48rem;
+    font-size: .72rem;
+  }
+}
+#world-map #map-surface {
+  background: radial-gradient(ellipse at 50% 46%, transparent 36%, #0d182331 71%, #0b141f9c 97%);
+}
+#world-map .map-decisions :is(button, a) { font-size: .86rem; line-height: 1.2; }
+#world-map #map-pins .map-landmark {
+  padding: .2rem .42rem;
+  background: #111c29db;
+  border-radius: .28rem;
+  font-size: .7rem;
+  letter-spacing: .045em;
+}
+@media (max-width: 480px) {
+  #world-map .world-pin[aria-pressed='true'] {
+    max-width: 8.55rem;
+    gap: .3rem;
+    padding: .22rem .45rem .22rem .3rem;
+  }
+  #world-map .world-pin[aria-pressed='true'] i { flex: 0 0 1.52rem; }
 }
