@@ -91,10 +91,37 @@ try {
   }), [3840,2160,4,'ultra',0])
   await desk.close()
 
-  const mobile = await browser.newPage({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' })
+  const mobile = await browser.newPage({ viewport: { width: 320, height: 568 }, deviceScaleFactor: 3,
+    hasTouch: true, isMobile: true, reducedMotion: 'reduce' })
+  await mobile.addInitScript(() => {
+    const gl = WebGL2RenderingContext.prototype
+    const discard = gl.invalidateFramebuffer
+    const mask = gl.colorMask
+    window.touchRender = { depthDiscards: 0, depthOnlyPasses: 0 }
+    gl.invalidateFramebuffer = function (target, attachments) {
+      if (this.canvas.parentElement?.id === 'stage' && attachments.includes(this.DEPTH))
+        window.touchRender.depthDiscards++
+      return discard.call(this, target, attachments)
+    }
+    gl.colorMask = function (red, green, blue, alpha) {
+      if (!red && !green && !blue && !alpha && this.canvas.parentElement?.id === 'stage' &&
+          this.getParameter(this.DRAW_FRAMEBUFFER_BINDING) === null)
+        window.touchRender.depthOnlyPasses++
+      return mask.call(this, red, green, blue, alpha)
+    }
+  })
   await mobile.goto(new URL('/explore-3d/#/district/duo-bar', origin).href)
   await mobile.locator(walk).waitFor({ timeout: 75000 })
   await mobile.locator('#arrival-guide').getByRole('heading', { name: 'DUO Bar' }).waitFor()
+  const touch = await mobile.locator(walk).evaluate(stage => ({
+    ...window.touchRender,
+    mode: stage.dataset.resolutionMode,
+    pixels: Number(stage.dataset.bufferWidth) * Number(stage.dataset.bufferHeight),
+  }))
+  assert.equal(touch.mode, 'auto')
+  assert(touch.pixels > 0 && touch.pixels < 500000)
+  assert.equal(touch.depthDiscards, 0)
+  assert.equal(touch.depthOnlyPasses, 0)
   await openMap(mobile, 'besastore', 'BesaStore')
   await mobile.locator('#map-exhibit').selectOption('work/besastore')
   await mobile.getByRole('button', { name: 'Walk there', exact: true }).tap()

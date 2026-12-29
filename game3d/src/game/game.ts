@@ -121,7 +121,7 @@ export async function startGame(
     obstacles: Obstacle[] = []
   const baked = await meshes
   if (baked) performance.mark('origin:district-pack-loaded')
-  const district = createWorld(scene, obstacles, baked, gpuBlocks)
+  const district = createWorld(scene, obstacles, baked, gpuBlocks, !mobile)
   if (firstQuality !== 'low') void district.prepareGlass().catch(() => {})
   performance.mark('origin:district-geometry-built')
   try {
@@ -137,7 +137,7 @@ export async function startGame(
   }
   const sites = createVenues(scene, obstacles, queueExhibitUploads(renderer, () =>
     startCompleted && !paused && !transferring && !document.hidden && !streetIdle(performance.now()),
-  ), baked)
+  ), baked, !mobile)
   performance.mark('origin:street-geometry-built')
   const assetWarnings = new Set<string>()
   function unavailable(name: string) {
@@ -555,8 +555,9 @@ export async function startGame(
     setSurfaceReflectionBasis(scene,c)
     renderer.render(scene, c)
     resting.finish(renderer, partial)
-    // Each camera clears depth on its next frame. Only color is presented.
-    graphics.gl.invalidateFramebuffer(graphics.gl.FRAMEBUFFER,[graphics.gl.DEPTH])
+    // On touch browsers, retain the default attachment lifecycle for the
+    // compositor. Each camera still clears depth at the start of its frame.
+    if (!mobile) graphics.gl.invalidateFramebuffer(graphics.gl.FRAMEBUFFER,[graphics.gl.DEPTH])
     shadows?.afterRender()
   }
   function queuePresentation() {

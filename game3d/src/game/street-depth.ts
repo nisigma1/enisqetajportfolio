@@ -5,6 +5,8 @@ export class StreetDepth {
   private material = new T.MeshBasicMaterial({ colorWrite: false })
   private copies: T.Mesh[] = []
 
+  constructor(private readonly depthPrepass = true) {}
+
   addVenue(root: T.Group) {
     const walls: T.Mesh[] = []
     root.traverse(node => {
@@ -17,6 +19,7 @@ export class StreetDepth {
         node.renderOrder = -8
         return
       }
+      if (!this.depthPrepass) return
       if (!['District / plaster','District / stone','District / slate','District / wood','District / quarry'].includes(mat.name)) return
       walls.push(node)
     })

@@ -19,8 +19,9 @@ export function createVenues(
   obstacles: Obstacle[],
   stagePicture: (texture: T.Texture, released: () => boolean) => Promise<void>,
   baked?: BakedDistrict,
+  depthPrepass = true,
 ) {
-  const depth = new StreetDepth()
+  const depth = new StreetDepth(depthPrepass)
   const palette = new VenuePalette()
   let sketchElapsed: number | undefined
   const buildings = new Map<

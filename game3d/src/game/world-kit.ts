@@ -75,6 +75,9 @@ export class Masonry {
   private layer = 0
   private occlusion = new T.MeshBasicMaterial({ colorWrite: false })
   private temp = new T.Object3D()
+
+  constructor(private readonly depthPrepass = true) {}
+
   inLayer<TValue>(layer: number, build: () => TValue): TValue {
     const previous = this.layer
     this.layer = layer
@@ -156,7 +159,8 @@ export class Masonry {
         m = this.finishes[finish as keyof Masonry['finishes']]
       // A few large opaque wall and roof surfaces reject hidden fragments before
       // the street's normal maps, reflection samples and PCF are evaluated.
-      if ((shape === 'box' || shape === 'gable' || shape === 'offsetGable' || shape === 'pyramid') && finish !== 'glass') {
+      if (this.depthPrepass && finish !== 'glass' &&
+        (shape === 'box' || shape === 'gable' || shape === 'offsetGable' || shape === 'pyramid')) {
         const large = data.filter(({ matrix }) => {
           const e = matrix.elements
           const x = Math.hypot(e[0], e[1], e[2]), y = Math.hypot(e[4], e[5], e[6]), z = Math.hypot(e[8], e[9], e[10])

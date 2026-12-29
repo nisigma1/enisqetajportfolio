@@ -138,6 +138,7 @@ input:focus-visible {
 }
 #stage {
   outline: none;
+  overscroll-behavior: none;
   touch-action: none;
   cursor: grab;
 }

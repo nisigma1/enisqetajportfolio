@@ -40,7 +40,7 @@ export function readGraphics(): GraphicsPreferences {
 const uhd = { long: 3840, short: 2160 }
 const targetPixels = { hd: 1920 * 1080, qhd: 2560 * 1440, '4k': uhd.long * uhd.short }
 const scales = [0.72, 0.85, 1]
-const mobilePixels = [340000, 485000, 620000]
+const mobilePixels = [280000, 370000, 485000]
 export class Graphics {
   preferences = readGraphics()
   readonly gl: WebGL2RenderingContext
@@ -90,7 +90,7 @@ export class Graphics {
       // Inspection is mostly still and includes small print. Give it the
       // display's pixel density without carrying that cost into walking.
       const pixels = this.inspecting
-        ? this.mobile ? 1100000 : targetPixels['4k']
+        ? this.mobile ? 720000 : targetPixels['4k']
         : this.mobile ? mobilePixels[this.scaleIndex] : targetPixels.hd
       scale = Math.min(dpr, Math.sqrt(pixels / (w * h)))
       if (!this.inspecting && !this.mobile) scale *= scales[this.scaleIndex]
@@ -171,8 +171,6 @@ export class Graphics {
       p85 = sorted[Math.floor(sorted.length * 0.85)]
     const old = this.scaleIndex
     if (this.preferences.resolution === 'auto') {
-      // Below these factors the display stretches the street by more than
-      // one third, obscuring brick, paving and signs even at rest.
       if (median > 0.029 || p85 > 0.046) this.scaleIndex = Math.max(this.mobile ? 0 : 1, old - 1)
       else if (p85 < 0.02 && (!this.mobile || now - this.resolutionChangedAt > 9500))
         this.scaleIndex = Math.min(scales.length - 1, old + 1)

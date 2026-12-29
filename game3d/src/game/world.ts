@@ -29,6 +29,7 @@ export function createWorld(
   obstacles: Obstacle[],
   baked?: BakedDistrict,
   blocks = false,
+  depthPrepass = true,
 ) {
   const streetModel = (name: string, recipe: () => StreetModel) => {
     const group = baked?.get(name)?.[0]
@@ -37,7 +38,7 @@ export function createWorld(
   const group = new T.Group()
   group.name = 'Canal Quarter'
   scene.add(group)
-  const m = new Masonry()
+  const m = new Masonry(depthPrepass)
   group.add(m.group)
   const ambientSky = sky(scene, blocks)
   const planting = createPlanting(group)
@@ -92,8 +93,8 @@ export function createWorld(
     disposables.push(geometry)
     return mesh
   }
-  const streetDepth = new T.MeshBasicMaterial({ colorWrite: false })
-  disposables.push(streetDepth)
+  const streetDepth = depthPrepass ? new T.MeshBasicMaterial({ colorWrite: false }) : undefined
+  if (streetDepth) disposables.push(streetDepth)
   const pavingMat = surfaceMaterial('paving', { color: '#f1eee5' })
   const asphalt = surfaceMaterial('asphalt', { color: '#b5b3ac' })
   const outskirts = surfaceMaterial('asphalt', { color: '#828277' })
@@ -139,7 +140,9 @@ export function createWorld(
         (-z - d / 2 + uv.getY(i) * d) / tile,
       )
     mesh.geometry.computeTangents()
+    if (!streetDepth) return
     const depth = new T.Mesh(mesh.geometry, streetDepth)
+    depth.name = 'Street surface depth'
     depth.layers.set(streetSurfaceLayer)
     depth.renderOrder = -9
     depth.position.copy(mesh.position)
